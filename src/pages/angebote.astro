@@ -29,11 +29,11 @@ for (const offer of matches) {
 const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'));
 ---
 <Interior title="Angebote & Gruppen" description="Suche nach Angeboten und Gruppen der Apostel-Kirchengemeinde Kiel und finde heraus, wie du mitmachen kannst.">
-  <header class="in-tint"><div class="wrap in-head">
+  <header class="wrap in-head">
     <h1>Angebote &amp; Gruppen</h1>
     <p class="in-lead">Gemeinsam etwas unternehmen, beten oder über den Glauben sprechen: Was interessiert dich?</p>
-  </div></header>
-  <div class="wrap in-section in-columns">
+  </header>
+  <div class="in-columns">
     <section aria-label="Gruppen finden" class="in-prose">
       <ContentState result={groups} subject="Gruppenangebote">
         <CurrentSiteLink to="groups">Angebote und Gruppen</CurrentSiteLink>

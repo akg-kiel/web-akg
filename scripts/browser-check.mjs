@@ -106,6 +106,8 @@ async function capture(page, name, { fullPage = true } = {}) {
           })
       )
     : [];
+  // Each screenshot waits for another paint. An in-page animation frame won't
+  // run with JavaScript disabled, including in the failed-photo check.
   for (let attempt = 0; attempt < 5; attempt++) {
     const png = await page.screenshot({ path: `${evidence}/${name}.png`, fullPage });
     const painted = await Promise.all(
@@ -118,9 +120,6 @@ async function capture(page, name, { fullPage = true } = {}) {
       screenshots.push(`${name}.png`);
       return;
     }
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    );
   }
   assert.fail(`${name}: photograph missing from the painted screenshot`);
 }
@@ -270,8 +269,8 @@ async function checkHome(page) {
   }
   await checkLinks(
     page.getByRole('main'),
-    ['/gottesdienste', '/angebote', '/aktuelles'],
-    'Full listings'
+    ['/gottesdienste', '/angebote', '/aktuelles', '/kontakt', ...placePaths],
+    'Full listings and local places'
   );
   const figure = hero(page).locator('figure:has(img)');
   assert.equal(

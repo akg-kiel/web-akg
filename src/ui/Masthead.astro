@@ -5,13 +5,12 @@ import { externalLinks } from '../lib/site';
 const intern = externalLinks.find(link => link.label === 'Intern (ChurchTools)');
 ---
 <header class="mast">
-  <div class="mast-status"><div class="wrap"><span>Evangelisch-lutherisch in Kiel</span><span>Website-Vorschau</span></div></div>
   <div class="wrap mast-row">
-    <a href="/" class="brand" aria-label="Apostel-Kirchengemeinde Kiel – Startseite"><img src="/images/apostel-logo.png" width="500" height="272" alt="Apostel" /><span>Apostel-Kirchengemeinde Kiel</span></a>
+    <a href="/" class="brand" aria-label="Apostel-Kirchengemeinde Kiel – Startseite"><img src="/images/apostel-logo.png" width="500" height="272" alt="Apostel" /></a>
     <nav class="wide-nav" aria-label="Hauptnavigation"><PrimaryLinks /></nav>
     {intern && <a class="intern-link" href={intern.href}>Intern <Arrow external /></a>}
     <details class="menu" data-menu>
-      <summary><svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 5h16M2 12h16" /></svg>Menü</summary>
+      <summary><svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 5h18" /><path d="M1 13h18" /></svg>Menü</summary>
       <div class="menu-sheet">
         <div class="wrap">
           <nav aria-label="Hauptnavigation mobil"><PrimaryLinks /></nav>
