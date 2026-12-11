@@ -14,6 +14,7 @@ const routes = [
   '/spenden',
   '/impressum',
   '/datenschutz',
+  '/bildnachweise',
   '/petruskirche',
   '/gemeindehaus-mitte',
   '/gemeindehaus-wik'

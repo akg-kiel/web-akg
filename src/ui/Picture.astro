@@ -6,22 +6,8 @@ const photo = photos[view];
 const widths = [640, 960, 'large' in photo ? photo.large : 1440];
 ---
 {photo.publicApproved && <figure class="parish-photo">
-  <div class="photo-frame">
-    <img data-view={view} src={`/images/${photo.name}-960.webp`}
-      srcset={widths.map(w => `/images/${photo.name}-${w}.webp ${w}w`).join(', ')} sizes={sizes}
-      width="960" height={photo.height} alt={photo.alt} loading={priority ? 'eager' : 'lazy'}
-      fetchpriority={priority ? 'high' : 'auto'} decoding={priority ? 'auto' : 'async'} />
-  </div>
-  {'license' in photo ? (
-    <figcaption class="photo-license">
-      <a href={photo.source}>{photo.author}</a>
-      <a href={`https://creativecommons.org/licenses/by-sa/${photo.license}/`}>CC BY-SA {photo.license}</a>
-      <span>Ausschnitt, komprimiert</span>
-    </figcaption>
-  ) : (
-    <figcaption>
-      {photo.caption} · {'author' in photo ? 'Foto: ' : 'Quelle: '}
-      <a href={photo.source}>{'author' in photo ? photo.author : 'akg-kiel.de'}</a>
-    </figcaption>
-  )}
+  <img src={`/images/${photo.name}-960.webp`}
+    srcset={widths.map(w => `/images/${photo.name}-${w}.webp ${w}w`).join(', ')} sizes={sizes}
+    width="960" height={photo.height} alt={photo.alt} loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'auto'} decoding={priority ? 'auto' : 'async'} />
 </figure>}

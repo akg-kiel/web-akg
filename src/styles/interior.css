@@ -96,6 +96,26 @@
 .in-detail > .in-prose {
   margin-top: 2rem;
 }
+.in-credits {
+  margin-top: var(--space);
+}
+.in-credits ul {
+  display: grid;
+  gap: 1.25rem;
+}
+.in-credits p {
+  color: var(--muted);
+}
+.in-credits a {
+  display: inline-block;
+  color: var(--blue);
+  min-height: 28px;
+}
+.in-credits svg {
+  display: inline;
+  width: 1em;
+  height: 1em;
+}
 .in-detail .in-panel,
 .in-detail .in-notice {
   background: white;
@@ -179,6 +199,15 @@
   display: none;
 }
 @media (min-width: 52rem) {
+  .in-credits section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1.75rem;
+    max-width: none;
+  }
+  .in-credits ul {
+    margin-top: 0;
+  }
   .in-head {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: var(--space);

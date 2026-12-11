@@ -24,6 +24,7 @@ const routes = [
   '/spenden',
   '/impressum',
   '/datenschutz',
+  '/bildnachweise',
   ...placePaths,
   ...(fixtures ? ['/gottesdienste/synthetic-service', '/aktuelles/synthetic-news-b'] : [])
 ];
@@ -40,7 +41,7 @@ const thirdPartyRequests = new Set();
 const screenshots = [];
 const report = { routes: routes.length, widths, violations, errors, assetFailures, screenshots };
 const hero = (page) => page.locator('main section.welcome');
-const heroActions = (page) => hero(page).getByRole('link').and(page.locator('a:not(figcaption a)'));
+const heroActions = (page) => hero(page).getByRole('link');
 const homeOffers = (page) => page.locator('main a[href^="/angebote?angebot="]');
 const offerDetails = (page) => page.locator('main details[id^="angebot-"]');
 async function goto(page, path) {
@@ -98,7 +99,7 @@ async function capture(page, name, { fullPage = true } = {}) {
             const r = im.getBoundingClientRect();
             return {
               left: Math.floor(scrollX + r.left + r.width / 4),
-              // Credits may overlay the lower half. Sample photo, not caption text.
+              // The welcome headline can overlap the bottom of the photograph.
               top: Math.floor(scrollY + r.top + r.height / 8),
               width: Math.max(1, Math.floor(r.width / 2)),
               height: Math.max(1, Math.floor(r.height / 4))
@@ -198,7 +199,7 @@ async function checkImages(page, label) {
   assert.equal(
     await page.locator('main img:not(figure img)').count(),
     0,
-    `${label}: photo without a credit figure`
+    `${label}: photo outside its figure`
   );
   for (const figure of await page.locator('main figure:has(img)').all()) {
     const img = figure.locator('img');
@@ -206,26 +207,15 @@ async function checkImages(page, label) {
     const basename = filename.match(/^\/images\/(.+)-\d+\.webp$/)?.[1];
     const photo = Object.values(photos).find((candidate) => candidate.name === basename);
     assert.ok(photo?.publicApproved, `${label}: unapproved photograph ${filename}`);
-    assert.equal(await img.getAttribute('alt'), photo.alt, `${label}: missing archive description`);
-    const caption = figure.locator('figcaption');
-    assert.ok(await caption.isVisible(), `${label}: visible photo attribution`);
-    if (photo.author)
-      assert.ok(
-        (await caption.innerText()).includes(photo.author),
-        `${label}: missing photographer`
-      );
-    const links = [photo.source];
-    if (photo.license) links.push(`https://creativecommons.org/licenses/by-sa/${photo.license}/`);
-    await checkLinks(caption, links, `${label}: photo attribution`);
+    assert.equal(await img.getAttribute('alt'), photo.alt, `${label}: missing image description`);
+    assert.equal((await figure.innerText()).trim(), '', `${label}: no inline photo credits`);
   }
-  // Source/license links belong in captions. The photographs themselves are not controls.
+  await checkLinks(page.getByRole('contentinfo'), ['/bildnachweise'], label);
   assert.equal(
     await page
       .locator('main figure:has(img)')
       .locator('a,button,summary,[role="link"],[role="button"],[tabindex]:not([tabindex^="-"])')
-      .evaluateAll(
-        (controls) => controls.filter((control) => !control.matches('figcaption a[href]')).length
-      ),
+      .count(),
     0,
     `${label}: interactive photo`
   );
@@ -240,6 +230,30 @@ async function checkImages(page, label) {
     false,
     `${label}: photo inside a control`
   );
+}
+
+async function checkCredits(page) {
+  const credits = page.getByRole('main').getByRole('listitem');
+  const published = Object.values(photos).filter((photo) => photo.publicApproved);
+  assert.equal(await credits.count(), published.length);
+  for (const photo of published) {
+    const entry = credits.filter({ hasText: photo.caption });
+    assert.ok(await entry.isVisible(), `Visible credit for ${photo.name}`);
+    const credit = await entry.innerText();
+    if (photo.generatedWith) {
+      assert.match(credit, /generiertes Symbolbild/);
+      assert.ok(credit.includes(photo.generatedWith));
+      assert.equal(await entry.getByRole('link').count(), 0, 'No private generation link');
+      continue;
+    }
+    if (photo.author) assert.ok(credit.includes(photo.author), `Photographer for ${photo.name}`);
+    const links = [photo.source];
+    if (photo.license) {
+      links.push(`https://creativecommons.org/licenses/by-sa/${photo.license}/`);
+      assert.match(credit, /Ausschnitt, komprimiert/);
+    }
+    await checkLinks(entry, links, photo.name);
+  }
 }
 
 async function checkHome(page) {
@@ -279,14 +293,9 @@ async function checkHome(page) {
     'One service archive photograph, not a gallery'
   );
   assert.equal(await figure.count(), 1, 'An archival hero figure');
-  await checkLinks(figure.locator('figcaption'), [photos.service.source], 'Service archive hero');
-  assert.equal(await figure.locator('img').getAttribute('alt'), photos.service.alt);
-  const caption = figure.locator('figcaption');
-  assert.match(
-    await caption.innerText(),
-    /archiv|\b20\d{2}\b/i,
-    'Distinguish the archive from a current event'
-  );
+  const alt = await figure.locator('img').getAttribute('alt');
+  assert.equal(alt, photos.service.alt);
+  assert.match(alt, /archiv/i, 'Distinguish the archive from a current event');
   await checkLinks(
     page.locator('main, footer'),
     [
@@ -320,7 +329,7 @@ async function checkVisit(page) {
   );
   // No approved building website, contact details, map, office hours or address yet (AKG-79).
   const destinations = await main
-    .locator('a[href]:not(figcaption a)')
+    .locator('a[href]')
     .evaluateAll((links) => links.map((link) => link.href));
   for (const href of destinations)
     assert.ok(
@@ -678,6 +687,7 @@ try {
         await checkHomePreviews(page, true);
       }
       if (route === '/besuch') await checkVisit(page);
+      if (route === '/bildnachweise') await checkCredits(page);
       if (fixtures && route === '/gottesdienste')
         await checkLinks(
           page.getByRole('main'),

@@ -112,9 +112,12 @@ main:focus {
   background: var(--blue);
   color: white;
   text-decoration: none;
-  border-radius: 100vmax;
-  padding: 0.95em 1.45em;
+  border-radius: 2rem;
+  padding: 0.95em min(1.45em, 4.5vw);
+  gap: min(0.8em, 3.2vw);
   justify-content: center;
+  text-align: center;
+  text-wrap: balance;
 }
 .action:hover {
   background: var(--ink);
@@ -131,41 +134,16 @@ main:focus {
 }
 .parish-photo {
   min-width: 0;
-}
-/* The semicircular crown echoes the brick arches above the Petruskirche doors. */
-.photo-frame {
-  border-radius: 100vmax 100vmax 0 0;
   overflow: clip;
-  aspect-ratio: var(--crop, 7 / 6);
+  border-top-right-radius: clamp(2.5rem, 7vw, 7.5rem);
+  aspect-ratio: var(--crop, 4 / 3);
 }
-.photo-frame img {
+.parish-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Keep the fallback text clear of the arch if an image fails to load. */
   align-content: center;
   text-align: center;
-}
-.photo-frame img[data-view='service'] {
-  object-position: 96% center;
-}
-.photo-license {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.1em 0.8em;
-}
-.photo-license a {
-  min-height: 28px;
-  width: fit-content;
-}
-.parish-photo figcaption a {
-  display: inline-block;
-}
-.parish-photo figcaption {
-  font-size: var(--small);
-  line-height: 1.45;
-  color: var(--muted);
-  margin-top: 0.65rem;
 }
 .skip {
   position: fixed;
@@ -411,10 +389,15 @@ main:focus {
     grid-template-columns: 1fr;
   }
   .menu-extra ul,
+  .foot-end nav,
   .foot-columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 40%)), 1fr));
     column-gap: 1rem;
+  }
+  .foot-end nav {
+    width: 100%;
+    row-gap: 0;
   }
   .menu-extra a {
     font-size: var(--small);

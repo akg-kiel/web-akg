@@ -1,0 +1,43 @@
+---
+import { publishedPhotos } from '../lib/photos.mjs';
+import Interior from '../ui/interior/Interior.astro';
+import Arrow from '../ui/Arrow.astro';
+
+export const prerender = true;
+const sections = [
+  { title: 'Gemeindearchiv', images: publishedPhotos.filter(photo => !('license' in photo || 'generatedWith' in photo)) },
+  { title: 'Petruskirche', images: publishedPhotos.filter(photo => 'license' in photo) },
+  { title: 'KI-Symbolbilder', images: publishedPhotos.filter(photo => 'generatedWith' in photo) }
+];
+---
+<Interior title="Bildnachweise" description="Quellen und Lizenzen der Fotos sowie Hinweise zu den KI-Symbolbildern dieser Website.">
+  <div class="wrap in-detail">
+    <h1>Bildnachweise</h1>
+    <div class="in-chapters in-credits">
+      {sections.filter(section => section.images.length).map(({title, images}) => (
+        <section class="in-prose">
+          <h2>{title}</h2>
+          <ul role="list">
+            {images.map(photo => (
+              <li>
+                <strong>{photo.caption}</strong>
+                {'generatedWith' in photo ? (
+                  <p>Mit {photo.generatedWith} generiertes Symbolbild, keine Aufnahme aus der Gemeinde.</p>
+                ) : (
+                  <p>
+                    {'author' in photo && <>{photo.author} · </>}
+                    <a href={photo.source}>{'license' in photo ? 'Wikimedia Commons' : new URL(photo.source).hostname} <Arrow external /></a>
+                    {'license' in photo && <>
+                      {' · '}<a href={`https://creativecommons.org/licenses/by-sa/${photo.license}/`}>CC BY-SA {photo.license} <Arrow external /></a>
+                      {' · '}Ausschnitt, komprimiert
+                    </>}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</Interior>

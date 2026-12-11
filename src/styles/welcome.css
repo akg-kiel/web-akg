@@ -2,7 +2,57 @@
 .places {
   background: var(--sky);
 }
-.welcome-band,
+.welcome {
+  --edge: max(var(--gutter), (100vw - var(--measure)) / 2);
+  --overlap: clamp(2.25rem, 4.5vw, 4.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: clamp(2.75rem, 4vw, 4rem);
+}
+.welcome .parish-photo {
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  height: clamp(12rem, 59vw, 22rem);
+}
+.welcome img {
+  object-position: center 6%;
+}
+.welcome h1 {
+  width: fit-content;
+  padding: 1.25rem min(2rem, 8vw) 0 var(--edge);
+  background: var(--sky);
+  border-top-right-radius: var(--overlap);
+  z-index: 1;
+  font-size: clamp(2rem, 9vw, 3.8rem);
+  font-weight: 640;
+}
+.welcome .parish-photo + h1 {
+  margin-top: calc(-1 * var(--overlap));
+}
+.welcome h1 strong {
+  display: block;
+  font-size: clamp(2rem, 19vw, 6.6rem);
+  font-weight: 735;
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+}
+.invitation {
+  margin: 1.25rem var(--edge) 0;
+}
+.invitation p,
+.together-copy > p,
+.places-layout p {
+  max-width: 37ch;
+  font-size: var(--lead);
+  line-height: 1.45;
+}
+.invitation .actions {
+  margin-top: 1.25rem;
+  column-gap: min(1.5rem, 4vw);
+}
+.invitation .route-link {
+  color: var(--ink);
+}
 .together,
 .places-layout {
   display: grid;
@@ -11,33 +61,9 @@
   gap: 2rem;
   padding-block: var(--space);
 }
-.welcome-band {
-  padding-block: clamp(2rem, 3.5vw, 3.5rem);
-}
-.invitation h1 {
-  font-size: clamp(2.6rem, 13.5vw, 5rem);
-  line-height: 0.99;
-  font-weight: 700;
-}
-.invitation p,
 .together-copy > p,
 .places-layout p {
-  max-width: 37ch;
-  font-size: var(--lead);
   margin-top: clamp(1.25rem, 2.2vw, 2rem);
-  line-height: 1.45;
-}
-.invitation .actions {
-  margin-top: clamp(1.5rem, 2.8vw, 2.75rem);
-}
-.invitation .route-link {
-  color: var(--ink);
-}
-.welcome .parish-photo {
-  --crop: 6 / 5;
-}
-.welcome figcaption {
-  text-align: right;
 }
 .bulletin {
   display: grid;
@@ -77,31 +103,19 @@
 .places-photos {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: end;
   gap: clamp(0.75rem, 1.5vw, 1.5rem);
-}
-.places-photos .parish-photo {
-  display: grid;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
-  row-gap: 0;
   --crop: 4 / 5;
 }
 .places-photos .parish-photo:last-child {
   --crop: 2 / 3;
-}
-.places-photos .photo-frame {
-  align-self: end;
-}
-.places-photos figcaption {
-  align-self: start;
-  flex-direction: column;
 }
 .place-links {
   margin-top: 1rem;
   max-width: 27rem;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .invitation h1,
+  .welcome h1 strong,
   .invitation p,
   .invitation .actions {
     animation: arrive 580ms var(--ease) backwards;
@@ -112,8 +126,8 @@
   .invitation .actions {
     animation-delay: 120ms;
   }
-  .welcome .photo-frame img {
-    animation: open-portal 1s var(--ease);
+  .welcome img {
+    animation: settle 1s var(--ease);
   }
   @supports (animation-timeline: view()) {
     .bulletin > *,
@@ -132,14 +146,9 @@
     transform: translateY(1rem);
   }
 }
-@keyframes open-portal {
+@keyframes settle {
   from {
-    transform: scale(1.09);
-    clip-path: inset(0 0 15%);
-  }
-  to {
-    transform: scale(1);
-    clip-path: inset(0);
+    transform: scale(1.035);
   }
 }
 
@@ -152,12 +161,23 @@
   }
 }
 @media (min-width: 48rem) {
-  .welcome-band {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    column-gap: 3vw;
+  .welcome {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .invitation h1 {
-    font-size: clamp(3rem, 6.6vw, 6rem);
+  .welcome .parish-photo {
+    height: clamp(16rem, 31vw, 42rem);
+  }
+  .welcome h1 {
+    width: auto;
+    padding-top: clamp(1.75rem, 2.9vw, 3rem);
+    font-size: clamp(2.25rem, 4.4vw, 4.5rem);
+  }
+  .welcome h1 strong {
+    font-size: clamp(4rem, 10.2vw, 9.5rem);
+  }
+  .invitation {
+    margin-top: min(2.75vw, 3rem);
+    margin-left: min(3vw, 3rem);
   }
   .together,
   .places-layout {
