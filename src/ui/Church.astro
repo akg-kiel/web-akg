@@ -1,0 +1,12 @@
+<svg class="church" viewBox="0 0 300 240" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M150 5v28m-7-21h14m-20 30 13-9 13 9v23h-26zM137 42h26" />
+  <circle cx="150" cy="53.5" r="8" />
+  <path d="M150 49v5l4 2M109 83l11-18h60l11 18zM109 83v96m82-96v96" />
+  <path d="M131 144v-36q0-8 19-14 19 6 19 14v36zM131 115h38m-28 29v-39m9 39v-44m9 44v-39" />
+  <path d="M99 223v-32h102v32m-102-32 10-12h82l10 12M92 223h116m-121 6h126m-132 6h138" />
+  {[120, 150, 180].map(x => <path d={`M${x - 12} 223v-12a12 12 0 0 1 24 0v12`} />)}
+  {[false, true].map(mirror => <g transform={mirror ? 'translate(300 0) scale(-1 1)' : undefined}>
+    <path d="M99 191v-25l-11-12-11 12v57h15M77 166h22m-22 24h22m-15-17v10m8-10v10M77 223H12m65-44H29l-17 13h65" />
+    <path d="M18 223v-12a13 13 0 0 1 26 0v12m2 0v-12a13 13 0 0 1 26 0v12" />
+  </g>)}
+</svg>

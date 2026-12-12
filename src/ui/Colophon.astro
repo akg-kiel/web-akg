@@ -1,6 +1,7 @@
 ---
 import { navigation, externalLinks, places, siteName } from '../lib/site';
 import Arrow from './Arrow.astro';
+import Church from './Church.astro';
 const groups = [
   { title: 'In der Gemeinde', links: [{href:'/besuch',label:'Erster Besuch'}, ...navigation] },
   { title: 'Unsere Orte', links: places },
@@ -9,10 +10,21 @@ const groups = [
 ---
 <footer class="colophon">
   <div class="wrap">
-    <div class="foot-head"><p>{siteName}</p><a href="#">Zum Seitenanfang <span aria-hidden="true">↑</span></a></div>
+    <div class="foot-head">
+      <div><p>{siteName}</p><span>Evangelisch-lutherisch in Kiel</span></div>
+      <a href="#">Zum Seitenanfang <Arrow /></a>
+    </div>
     <div class="foot-columns">{groups.map(({title,links}) => <nav aria-label={title + ' im Footer'}>
       <h2>{title}</h2><ul role="list">{links.map(({href,label}) => <li><a href={href}>{label}{href.startsWith('https:') && <Arrow external />}</a></li>)}</ul>
-    </nav>)}</div>
-    <div class="foot-end"><p>Website-Entwurf · Inhalte und Rechtstexte sind noch in Prüfung.</p><nav aria-label="Weitere Informationen"><a href="/spenden">Spenden</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav></div>
+    </nav>)}<Church /></div>
+    <div class="foot-end">
+      <p>Vorschau mit KI-Symbolbildern · Inhalte und Rechtstexte sind noch in Prüfung.</p>
+      <nav aria-label="Weitere Informationen">
+        <a href="/spenden">Spenden</a>
+        <a href="/impressum">Impressum</a>
+        <a href="/datenschutz">Datenschutz</a>
+        <a href="/bildnachweise">Bildnachweise</a>
+      </nav>
+    </div>
   </div>
 </footer>

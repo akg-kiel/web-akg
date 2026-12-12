@@ -1,6 +1,10 @@
 export const siteName = 'Apostel-Kirchengemeinde Kiel';
 export const siteOrigin = 'https://akg-kiel.de';
 
+// A shared aspiration, not a formally adopted wording of the parish vision.
+export const vision =
+  'Wir wünschen uns eine Gemeinde, in der Menschen Jesus kennenlernen und im Glauben wachsen können.';
+
 export const navigation = [
   { href: '/gottesdienste', label: 'Gottesdienste' },
   { href: '/aktuelles', label: 'Aktuelles' },

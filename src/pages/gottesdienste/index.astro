@@ -18,7 +18,7 @@ const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
     <h1>Gottesdienste</h1>
     <p class="in-lead">Wir kommen zusammen, um zu beten, zu singen und auf Gottes Wort zu hören. Du bist eingeladen, auch wenn dir Gottesdienst noch nicht vertraut ist.</p>
   </header>
-  <div class="wrap in-columns">
+  <div class="in-columns">
     <section class="in-prose" aria-labelledby="termine">
       <h2 id="termine">Nächste Termine</h2>
       <ContentState result={services} subject="Gottesdiensttermine">
@@ -28,7 +28,7 @@ const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
       <Go href="/besuch">Tipps für deinen ersten Besuch</Go>
     </section>
     <aside class="in-side-feature">
-      <Picture view="service" priority />
+      <Picture view="worship" priority />
       <h2>Zu Hause mitfeiern</h2>
       <p>Gottesdienste und Predigten kannst du auf unserem YouTube-Kanal ansehen.</p>
       {youtube && <Go href={youtube.href} external>Zum YouTube-Kanal</Go>}

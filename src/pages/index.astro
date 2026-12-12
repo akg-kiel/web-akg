@@ -1,10 +1,12 @@
 ---
 import Site from '../layouts/Site.astro';
 import Picture from '../ui/Picture.astro';
-import Arrow from '../ui/Arrow.astro';
 import FeedNote from '../ui/FeedNote.astro';
+import Go from '../ui/interior/Go.astro';
+import NewsRows from '../ui/interior/NewsRows.astro';
+import ServiceDates from '../ui/interior/ServiceDates.astro';
 import { loadGroups, loadNews, loadServices } from '../lib/content';
-import { detailPath, formatDate, formatNewsExcerpt, formatServiceTime } from '../lib/site';
+import { places, vision } from '../lib/site';
 import '../styles/welcome.css';
 
 export const prerender = false;
@@ -13,48 +15,75 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 const next = services.items[0];
 ---
 <Site title="Willkommen" description="Willkommen in der Apostel-Kirchengemeinde Kiel. Plane deinen ersten Besuch, entdecke Gottesdienste und lerne Menschen aus der Gemeinde kennen.">
-  <section class="welcome" aria-labelledby="moin">
-    <div class="wrap welcome-band">
-      <h1 id="moin">Moin, wir sind <strong>Apostel.</strong></h1>
-      <div class="welcome-invite">
-        <p>Bei uns in Kiel kommen Menschen zusammen, um Gottesdienst zu feiern und ihren Glauben zu teilen. Du bist eingeladen.</p>
-        <div class="welcome-actions"><a class="action" href="/besuch">Mein erster Besuch <Arrow /></a><a class="route-link" href="/gemeinde">Unsere Gemeinde</a></div>
+  <section class="welcome" aria-labelledby="willkommen">
+    <Picture view="worship" priority sizes="100vw" />
+    <div class="wrap">
+      <h1 id="willkommen">
+        <span>Wir sind Gemeinde Jesu.</span>
+        <span>Wir sind ein Ort der Gnade.</span>
+      </h1>
+      <div class="actions">
+        <Go href="/besuch" primary>Mein erster Besuch</Go>
+        <a class="route-link" href="/gemeinde">Über uns</a>
       </div>
-    </div>
-    <Picture view="service" priority sizes="100vw" />
-  </section>
-
-  <section class="sunday" aria-labelledby="gottesdienste">
-    <div class="wrap sunday-line">
-      <h2 id="gottesdienste">{next ? 'Nächster Gottesdienst' : 'Gottesdienste'}</h2>
-      <div class="sunday-when">
-        <FeedNote result={services} subject="Gottesdiensttermine" />
-        {next && <ul role="list"><li><time datetime={next.start}>{formatServiceTime(next)}</time><h3><a href={detailPath('gottesdienste', next.id)}>{next.title}</a></h3></li></ul>}
-      </div>
-      <a class="route-link" href="/gottesdienste">Zur Gottesdienstübersicht <Arrow /></a>
     </div>
   </section>
 
-  <section class="community" aria-labelledby="miteinander"><div class="wrap together">
-    <div class="together-picture"><Picture view="conversation" /></div>
-    <div class="together-text">
-      <h2 id="miteinander">Menschen <br />kennen<wbr />lernen.</h2>
-      <p>Gemeinde ist mehr als der Gottesdienst. In unseren Gruppen teilen Menschen, was sie beschäftigt – im Glauben und im Alltag.</p>
-      <div class="together-choices">
-        <a href="/angebote">Angebote &amp; Gruppen <Arrow /></a>
-        <a href="/kontakt">Zum Gemeindebüro <Arrow /></a>
-      </div>
-      <FeedNote result={groups} subject="Gruppen" />
-      {groups.items.length > 0 && <ul role="list" class="group-samples">{groups.items.slice(0,3).map(g => <li><h3><a href={`/angebote?angebot=${encodeURIComponent(g.id)}#angebot-${g.id}`}>{g.name}</a></h3></li>)}</ul>}
+  <section class="wrap bulletin" aria-labelledby="gottesdienste">
+    <h2 id="gottesdienste">{next ? 'Nächster Gottesdienst' : 'Gottesdienste'}</h2>
+    <div>
+      <FeedNote result={services} subject="Gottesdiensttermine" />
+      {next && <ServiceDates items={[next]} />}
     </div>
-  </div></section>
+    <Go href="/gottesdienste">{next ? 'Alle Gottesdienste' : 'Termine & Videos'}</Go>
+  </section>
 
-  <section class="updates" aria-labelledby="nachrichten"><div class="wrap">
-    <div class="update-intro"><h2 id="nachrichten">Neues aus der Gemeinde</h2><a class="route-link" href="/aktuelles">Alle Meldungen <Arrow /></a></div>
-    <FeedNote result={news} subject="Meldungen" />
-    {news.items.length > 0 && <ul role="list" class="update-list">{news.items.slice(0,3).map(item => <li>
-      <time datetime={item.publishedAt}>{formatDate(item.publishedAt)}</time>
-      <div><h3><a href={detailPath('aktuelles', item.id)}>{item.title} <Arrow /></a></h3>{item.body && <p>{formatNewsExcerpt(item.body)}</p>}</div>
-    </li>)}</ul>}
-  </div></section>
+  <section class="community" aria-labelledby="miteinander">
+    <div class="wrap together">
+      <div class="together-copy">
+        <h2 id="miteinander">Menschen kennenlernen</h2>
+        <p>Du möchtest mit anderen etwas unternehmen, beten oder über deinen Glauben sprechen? In unseren Gruppen ist Raum dafür.</p>
+        <Go href="/angebote">Angebote &amp; Gruppen</Go>
+        <FeedNote result={groups} subject="Gruppen" />
+        {groups.items.length > 0 && <ul role="list" class="group-samples">
+          {groups.items.slice(0, 3).map(group => <li><h3>
+            <a href={`/angebote?angebot=${encodeURIComponent(group.id)}#angebot-${group.id}`}>{group.name}</a>
+          </h3></li>)}
+        </ul>}
+      </div>
+      <Picture view="welcome" />
+    </div>
+  </section>
+
+  <section class="wrap bulletin" aria-labelledby="nachrichten">
+    <h2 id="nachrichten">Neues aus der Gemeinde</h2>
+    <div>
+      <FeedNote result={news} subject="Meldungen" />
+      {news.items.length > 0 && <NewsRows items={news.items.slice(0, 3)} />}
+    </div>
+    <Go href="/aktuelles">Alle Meldungen</Go>
+  </section>
+
+  <section class="places" aria-labelledby="orte">
+    <div class="wrap places-layout">
+      <div>
+        <h2 id="orte">Unsere Orte</h2>
+        <p>Seit 2016 ist die Petruskirche in Kiel-Wik ein Zuhause unserer Gemeinde.</p>
+        <ul role="list" class="place-links">
+          {places.map(place => <li><Go href={place.href}>{place.label}</Go></li>)}
+        </ul>
+        <p>Fragen zur Anfahrt oder zum Zugang?<br /><a href="/kontakt">Zum Gemeindebüro</a></p>
+      </div>
+      <div class="places-photos">
+        <Picture view="arches" sizes="(min-width: 80rem) 26rem, (min-width: 48rem) 32vw, 56vw" />
+        <Picture view="door" sizes="(min-width: 48rem) 20vw, 36vw" />
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap bulletin" aria-labelledby="vision">
+    <h2 id="vision">Was uns bewegt</h2>
+    <p>{vision}</p>
+    <Go href="/gemeinde#leitbild">Unser Glaube im Alltag</Go>
+  </section>
 </Site>

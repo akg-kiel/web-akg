@@ -11,11 +11,11 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 const news = await loadNews();
 ---
 <Interior title="Aktuelles" description="Meldungen und Hinweise aus dem Leben der Apostel-Kirchengemeinde Kiel.">
-  <header class="in-band"><div class="wrap in-head">
+  <header class="wrap in-head">
     <h1>Aktuelles</h1>
     <p class="in-lead">Was ist los in der Gemeinde? Hier findest du unsere Nachrichten und Hinweise.</p>
-  </div></header>
-  <div class="wrap in-section in-columns">
+  </header>
+  <div class="in-columns">
     <section class="in-prose" aria-labelledby="meldungen">
       <h2 id="meldungen">Meldungen</h2>
       <ContentState result={news} subject="Meldungen">
