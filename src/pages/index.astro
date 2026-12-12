@@ -6,7 +6,7 @@ import Go from '../ui/interior/Go.astro';
 import NewsRows from '../ui/interior/NewsRows.astro';
 import ServiceDates from '../ui/interior/ServiceDates.astro';
 import { loadGroups, loadNews, loadServices } from '../lib/content';
-import { places } from '../lib/site';
+import { places, vision } from '../lib/site';
 import '../styles/welcome.css';
 
 export const prerender = false;
@@ -15,11 +15,13 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 const next = services.items[0];
 ---
 <Site title="Willkommen" description="Willkommen in der Apostel-Kirchengemeinde Kiel. Plane deinen ersten Besuch, entdecke Gottesdienste und lerne Menschen aus der Gemeinde kennen.">
-  <section class="welcome" aria-labelledby="moin">
-    <Picture view="service" priority sizes="100vw" />
-    <h1 id="moin">Moin, wir sind <strong>Apostel.</strong></h1>
-    <div class="invitation">
-      <p>In der Apostel-Kirchen&shy;gemeinde Kiel feiern wir gemeinsam Gottesdienst. Du bist willkommen, auch wenn du hier noch niemanden kennst.</p>
+  <section class="welcome" aria-labelledby="willkommen">
+    <Picture view="worship" priority sizes="100vw" />
+    <div class="wrap">
+      <h1 id="willkommen">
+        <span>Wir sind Gemeinde Jesu.</span>
+        <span>Wir sind ein Ort der Gnade.</span>
+      </h1>
       <div class="actions">
         <Go href="/besuch" primary>Mein erster Besuch</Go>
         <a class="route-link" href="/gemeinde">Über uns</a>
@@ -49,7 +51,7 @@ const next = services.items[0];
           </h3></li>)}
         </ul>}
       </div>
-      <Picture view="coffee" />
+      <Picture view="welcome" />
     </div>
   </section>
 
@@ -73,9 +75,15 @@ const next = services.items[0];
         <p>Fragen zur Anfahrt oder zum Zugang?<br /><a href="/kontakt">Zum Gemeindebüro</a></p>
       </div>
       <div class="places-photos">
-        <Picture view="outside" sizes="(min-width: 80rem) 26rem, (min-width: 48rem) 32vw, 56vw" />
-        <Picture view="portal" sizes="(min-width: 48rem) 20vw, 36vw" />
+        <Picture view="arches" sizes="(min-width: 80rem) 26rem, (min-width: 48rem) 32vw, 56vw" />
+        <Picture view="door" sizes="(min-width: 48rem) 20vw, 36vw" />
       </div>
     </div>
+  </section>
+
+  <section class="wrap bulletin" aria-labelledby="vision">
+    <h2 id="vision">Was uns bewegt</h2>
+    <p>{vision}</p>
+    <Go href="/gemeinde#leitbild">Unser Glaube im Alltag</Go>
   </section>
 </Site>

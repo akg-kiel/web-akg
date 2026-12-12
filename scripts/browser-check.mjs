@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
-import { photos } from '../src/lib/photos.mjs';
+import { photos, publishedPhotos } from '../src/lib/photos.mjs';
 
 const require = createRequire(import.meta.url);
 assert.equal(
@@ -207,6 +207,7 @@ async function checkImages(page, label) {
     const basename = filename.match(/^\/images\/(.+)-\d+\.webp$/)?.[1];
     const photo = Object.values(photos).find((candidate) => candidate.name === basename);
     assert.ok(photo?.publicApproved, `${label}: unapproved photograph ${filename}`);
+    assert.ok(photo.generatedWith, `${label}: real photograph in the draft ${filename}`);
     assert.equal(await img.getAttribute('alt'), photo.alt, `${label}: missing image description`);
     assert.equal((await figure.innerText()).trim(), '', `${label}: no inline photo credits`);
   }
@@ -234,15 +235,15 @@ async function checkImages(page, label) {
 
 async function checkCredits(page) {
   const credits = page.getByRole('main').getByRole('listitem');
-  const published = Object.values(photos).filter((photo) => photo.publicApproved);
-  assert.equal(await credits.count(), published.length);
-  for (const photo of published) {
+  assert.equal(await credits.count(), publishedPhotos.length);
+  for (const photo of publishedPhotos) {
     const entry = credits.filter({ hasText: photo.caption });
     assert.ok(await entry.isVisible(), `Visible credit for ${photo.name}`);
     const credit = await entry.innerText();
     if (photo.generatedWith) {
-      assert.match(credit, /generiertes Symbolbild/);
-      assert.ok(credit.includes(photo.generatedWith));
+      const section = await entry.locator('xpath=ancestor::section[1]').innerText();
+      assert.match(section, /KI-Symbolbilder/);
+      assert.ok(section.includes(photo.generatedWith));
       assert.equal(await entry.getByRole('link').count(), 0, 'No private generation link');
       continue;
     }
@@ -260,7 +261,35 @@ async function checkHome(page) {
   assert.equal(await hero(page).count(), 1, 'One welcome hero');
   const title = hero(page).getByRole('heading', { level: 1 });
   assert.ok(await title.isVisible(), 'Visible homepage title');
-  assert.equal((await title.innerText()).replace(/\s+/g, ' ').trim(), 'Moin, wir sind Apostel.');
+  assert.equal(await hero(page).locator('p').count(), 0, 'No additional introductory paragraph');
+  const statements = title.locator('span');
+  assert.deepEqual(await statements.allInnerTexts(), [
+    'Wir sind Gemeinde Jesu.',
+    'Wir sind ein Ort der Gnade.'
+  ]);
+  await title.evaluate((el) =>
+    Promise.all(el.getAnimations().map((animation) => animation.finished))
+  );
+  const [first, second] = await statements.evaluateAll((lines) =>
+    lines.map((line) => {
+      const { fontSize, fontWeight, lineHeight, color } = getComputedStyle(line);
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      return {
+        top: line.getBoundingClientRect().top,
+        width: range.getBoundingClientRect().width,
+        lines: range.getClientRects().length,
+        style: { fontSize, fontWeight, lineHeight, color }
+      };
+    })
+  );
+  assert.deepEqual([first.lines, second.lines], [1, 1], 'One line each at normal text size');
+  assert.deepEqual(first.style, second.style, 'Equal emphasis for both statements');
+  const contentWidth = await page
+    .locator('header .wrap')
+    .first()
+    .evaluate((el) => el.clientWidth);
+  assert.ok(second.width > 0.9 * contentWidth, 'Headline spans the content width');
   const actions = heroActions(page);
   // These are the agreed UI colors, not samples from the original logo artwork.
   const color = (locator, property) =>
@@ -283,19 +312,24 @@ async function checkHome(page) {
   }
   await checkLinks(
     page.getByRole('main'),
-    ['/gottesdienste', '/angebote', '/aktuelles', '/kontakt', ...placePaths],
+    ['/gottesdienste', '/angebote', '/aktuelles', '/kontakt', '/gemeinde#leitbild', ...placePaths],
     'Full listings and local places'
   );
   const figure = hero(page).locator('figure:has(img)');
   assert.equal(
     await hero(page).locator('img').count(),
     1,
-    'One service archive photograph, not a gallery'
+    'One service illustration, not a gallery'
   );
-  assert.equal(await figure.count(), 1, 'An archival hero figure');
+  assert.equal(await figure.count(), 1, 'A single hero figure');
+  const photoBottom = await figure.evaluate((el) => el.getBoundingClientRect().bottom);
+  assert.ok(
+    first.top < photoBottom && Math.abs(second.top - photoBottom) < 1,
+    'Only the first line sits in the raised photo edge'
+  );
   const alt = await figure.locator('img').getAttribute('alt');
-  assert.equal(alt, photos.service.alt);
-  assert.match(alt, /archiv/i, 'Distinguish the archive from a current event');
+  assert.equal(alt, photos.worship.alt);
+  assert.match(alt, /KI-Symbolbild/, 'Distinguish the illustration from a real event');
   await checkLinks(
     page.locator('main, footer'),
     [
@@ -607,7 +641,7 @@ async function checkNoScriptFallback() {
         image.alt.trim()
       );
     }),
-    'Preserve the archival photo slot and alternative when the asset cannot load'
+    'Preserve the photo slot and alternative when the asset cannot load'
   );
   await checkReflow(page, 'Failed photo should not cause overflow');
   await capture(page, 'home-failed-photo-no-js-320');
@@ -705,8 +739,12 @@ try {
           await page.getByText('<script>not executable</script>', { exact: true }).isVisible(),
           'Render source markup as text at the actual news destination'
         );
-      if (route === '/gemeinde')
+      if (route === '/gemeinde') {
         await checkLinks(page.getByRole('main'), placePaths, 'Local place directory');
+        const vision = await page.locator('#leitbild').innerText();
+        assert.match(vision, /Jesus kennenlernen/);
+        assert.match(vision, /im Glauben wachsen/);
+      }
       if (route === '/petruskirche')
         await checkLinks(
           page.getByRole('main'),

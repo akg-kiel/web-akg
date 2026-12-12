@@ -2,7 +2,7 @@
 import Interior from '../ui/interior/Interior.astro';
 import Go from '../ui/interior/Go.astro';
 import Picture from '../ui/Picture.astro';
-import { places } from '../lib/site';
+import { places, vision } from '../lib/site';
 
 export const prerender = true;
 ---
@@ -18,8 +18,10 @@ export const prerender = true;
   <div class="in-columns">
     <div class="in-chapters">
       <section id="leitbild" class="in-prose">
-        <h2>Woran wir glauben</h2>
-        <p>Wir möchten Jesus nachfolgen. Für uns heißt das: nicht nur von seiner Liebe erzählen, sondern sie auch im Alltag zeigen. Wir beten miteinander, achten einander und wollen barmherzig mit Fehlern umgehen.</p>
+        <h2>Was uns bewegt</h2>
+        <p class="in-lead">{vision}</p>
+        <p>Wir glauben, dass Gott uns in Jesus Christus seine Gnade schenkt. Wir müssen sie uns nicht verdienen. Deshalb soll bei uns Platz für jeden Menschen sein, mit der eigenen Geschichte und auch mit Fehlern.</p>
+        <p>Im Gottesdienst und in kleinen Gruppen sprechen wir darüber, was das für unseren Alltag heißt. Manchmal fängt es damit an, nach einem Streit den ersten Schritt zu machen und um Verzeihung zu bitten.</p>
       </section>
       <section class="in-prose">
         <h2>Wer hier mitmacht</h2>

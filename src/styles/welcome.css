@@ -3,55 +3,51 @@
   background: var(--sky);
 }
 .welcome {
-  --edge: max(var(--gutter), (100vw - var(--measure)) / 2);
-  --overlap: clamp(2.25rem, 4.5vw, 4.5rem);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding-bottom: clamp(2.75rem, 4vw, 4rem);
+  padding-bottom: clamp(2rem, 4vw, 4rem);
 }
 .welcome .parish-photo {
-  grid-column: 1 / -1;
   aspect-ratio: auto;
-  height: clamp(12rem, 59vw, 22rem);
+  height: clamp(15rem, 74vw, 22rem);
 }
 .welcome img {
-  object-position: center 6%;
+  object-position: 55% 40%;
+}
+.welcome .wrap {
+  container-type: inline-size;
 }
 .welcome h1 {
-  width: fit-content;
-  padding: 1.25rem min(2rem, 8vw) 0 var(--edge);
-  background: var(--sky);
-  border-top-right-radius: var(--overlap);
-  z-index: 1;
-  font-size: clamp(2rem, 9vw, 3.8rem);
-  font-weight: 640;
+  --cap: 0.36em;
+  position: relative;
+  font-size: max(1.5rem, 8.7cqi);
+  font-weight: 700;
 }
-.welcome .parish-photo + h1 {
-  margin-top: calc(-1 * var(--overlap));
+/* Raise exactly one line into the photo. Extra lines at text zoom flow below it. */
+.welcome .parish-photo + .wrap h1 {
+  margin-top: calc(-1lh - var(--cap));
 }
-.welcome h1 strong {
+.welcome h1 span {
   display: block;
-  font-size: clamp(2rem, 19vw, 6.6rem);
-  font-weight: 735;
-  line-height: 0.96;
-  letter-spacing: -0.03em;
 }
-.invitation {
-  margin: 1.25rem var(--edge) 0;
+.welcome h1 span:first-child {
+  --edge: calc(50vw - 50%);
+  width: fit-content;
+  margin-left: calc(-1 * var(--edge));
+  padding: var(--cap) min(0.65em, 6cqi) 0 var(--edge);
+  border-top-right-radius: 0.65em;
+  background: var(--sky);
 }
-.invitation p,
+.welcome .actions {
+  margin-top: clamp(1.25rem, 2.1vw, 2rem);
+  column-gap: min(1.5rem, 4vw);
+}
+.welcome .route-link {
+  color: var(--ink);
+}
 .together-copy > p,
 .places-layout p {
   max-width: 37ch;
   font-size: var(--lead);
   line-height: 1.45;
-}
-.invitation .actions {
-  margin-top: 1.25rem;
-  column-gap: min(1.5rem, 4vw);
-}
-.invitation .route-link {
-  color: var(--ink);
 }
 .together,
 .places-layout {
@@ -115,16 +111,12 @@
   max-width: 27rem;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .welcome h1 strong,
-  .invitation p,
-  .invitation .actions {
+  .welcome h1,
+  .welcome .actions {
     animation: arrive 580ms var(--ease) backwards;
   }
-  .invitation p {
+  .welcome .actions {
     animation-delay: 60ms;
-  }
-  .invitation .actions {
-    animation-delay: 120ms;
   }
   .welcome img {
     animation: settle 1s var(--ease);
@@ -153,6 +145,9 @@
 }
 
 @media (max-width: 30rem) {
+  .bulletin h2 {
+    font-size: clamp(1.45rem, 6.7vw, 2rem);
+  }
   .places-photos {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   }
@@ -161,23 +156,12 @@
   }
 }
 @media (min-width: 48rem) {
-  .welcome {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .welcome .parish-photo {
-    height: clamp(16rem, 31vw, 42rem);
+    /* Keep the cross above the raised title and the links in view on laptops. */
+    height: clamp(max(21rem, 33vw), 100svh - 23rem, 42vw);
   }
-  .welcome h1 {
-    width: auto;
-    padding-top: clamp(1.75rem, 2.9vw, 3rem);
-    font-size: clamp(2.25rem, 4.4vw, 4.5rem);
-  }
-  .welcome h1 strong {
-    font-size: clamp(4rem, 10.2vw, 9.5rem);
-  }
-  .invitation {
-    margin-top: min(2.75vw, 3rem);
-    margin-left: min(3vw, 3rem);
+  .welcome img {
+    object-position: 55% 54%;
   }
   .together,
   .places-layout {

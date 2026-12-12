@@ -77,6 +77,56 @@ export const photos = {
     author: 'Yosua Pandelaki',
     caption: 'Konzert in der Petruskirche · Archivfoto'
   },
+  worship: {
+    publicApproved: true,
+    name: 'symbolbild-gottesdienst',
+    height: 480,
+    large: 1920,
+    alt: 'KI-Symbolbild: Menschen blicken über die Kirchenbänke zu einer Band und einem Holzkreuz.',
+    source: 'https://www.canva.com/M/MAHdeFYL-cY',
+    generatedWith: 'Canva',
+    caption: 'Gottesdienst mit Musik'
+  },
+  welcome: {
+    publicApproved: true,
+    name: 'symbolbild-begegnung',
+    height: 640,
+    large: 1280,
+    alt: 'KI-Symbolbild: Drei junge Erwachsene lachen bei einer Tasse Kaffee im Freien.',
+    source: 'https://www.canva.com/M/MAHdeEwnw7I',
+    generatedWith: 'Canva',
+    caption: 'Begegnung im Freien'
+  },
+  arches: {
+    publicApproved: true,
+    name: 'symbolbild-bogen',
+    height: 1196,
+    large: 1280,
+    alt: 'KI-Symbolbild: Sonnenlicht fällt durch drei Backsteinbögen in einen Innenhof.',
+    source: 'https://www.canva.com/M/MAHdeLe7MMU',
+    generatedWith: 'Canva',
+    caption: 'Backsteinbögen im Sonnenlicht'
+  },
+  door: {
+    publicApproved: true,
+    name: 'symbolbild-tuer',
+    height: 1440,
+    large: 1280,
+    alt: 'KI-Symbolbild: Durch eine offene Holztür fällt warmes Licht auf die Schwelle.',
+    source: 'https://www.canva.com/M/MAHdeKyuxx8',
+    generatedWith: 'Canva',
+    caption: 'Offene Kirchentür'
+  },
+  music: {
+    publicApproved: true,
+    name: 'symbolbild-musik',
+    height: 640,
+    large: 1280,
+    alt: 'KI-Symbolbild: Blick über eine Gitarre und ein Mikrofon ins Publikum einer Kirche.',
+    source: 'https://www.canva.com/M/MAHdeLe1an4',
+    generatedWith: 'Canva',
+    caption: 'Konzert in einer Kirche'
+  },
   coffee: {
     publicApproved: true,
     name: 'symbolbild-kaffee',
@@ -108,8 +158,9 @@ export const photos = {
   }
 };
 
+// This draft uses illustrations only. Preserve the separate rights decisions for real photos.
 export const publishedPhotos = Object.values(photos).filter(
-  (photo) => photo.publicApproved === true
+  (photo) => photo.publicApproved === true && 'generatedWith' in photo
 );
 
 export const publishedPhotoPaths = publishedPhotos.flatMap((photo) =>
@@ -117,5 +168,5 @@ export const publishedPhotoPaths = publishedPhotos.flatMap((photo) =>
 );
 
 export const withheldPhotoNames = Object.values(photos)
-  .filter((photo) => photo.publicApproved !== true)
+  .filter((photo) => !publishedPhotos.includes(photo))
   .map((photo) => photo.name);

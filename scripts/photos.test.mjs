@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { photos, withheldPhotoNames } from '../src/lib/photos.mjs';
+import { photos, publishedPhotos, withheldPhotoNames } from '../src/lib/photos.mjs';
 
 const commons = ['outside', 'ceiling', 'portal', 'side'];
 const archive = ['service', 'conversation', 'gathering', 'cafe', 'concert'];
@@ -14,7 +14,9 @@ test('selected photographs have a publication decision, alternative text and an 
     assert.ok(photo.alt.trim(), view);
     assert.ok(photo.caption.trim(), view);
     assert.equal(new URL(photo.source).protocol, 'https:', view);
-    assert.equal(withheldPhotoNames.includes(photo.name), photo.publicApproved !== true, view);
+    const inDraft = photo.publicApproved === true && Boolean(photo.generatedWith);
+    assert.equal(publishedPhotos.includes(photo), inDraft, view);
+    assert.equal(withheldPhotoNames.includes(photo.name), !inDraft, view);
   }
 });
 

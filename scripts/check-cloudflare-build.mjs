@@ -80,7 +80,7 @@ if (origin) {
     '/server/wrangler.json',
     '/server/.dev.vars',
     ...withheldPhotoNames.flatMap((name) =>
-      [640, 960, 1280].map((width) => `/images/${name}-${width}.webp`)
+      [640, 960, 1280, 1440, 1920].map((width) => `/images/${name}-${width}.webp`)
     )
   ]) {
     const response = await fetch(new URL(path, origin), {
