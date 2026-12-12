@@ -276,8 +276,8 @@ async function checkHome(page) {
       const range = document.createRange();
       range.selectNodeContents(line);
       return {
-        top: line.getBoundingClientRect().top,
-        width: range.getBoundingClientRect().width,
+        box: line.getBoundingClientRect().toJSON(),
+        textWidth: range.getBoundingClientRect().width,
         lines: range.getClientRects().length,
         style: { fontSize, fontWeight, lineHeight, color }
       };
@@ -285,11 +285,7 @@ async function checkHome(page) {
   );
   assert.deepEqual([first.lines, second.lines], [1, 1], 'One line each at normal text size');
   assert.deepEqual(first.style, second.style, 'Equal emphasis for both statements');
-  const contentWidth = await page
-    .locator('header .wrap')
-    .first()
-    .evaluate((el) => el.clientWidth);
-  assert.ok(second.width > 0.9 * contentWidth, 'Headline spans the content width');
+  assert.ok(second.textWidth > 0.9 * second.box.width, 'Text fills the raised area');
   const actions = heroActions(page);
   // These are the agreed UI colors, not samples from the original logo artwork.
   const color = (locator, property) =>
@@ -322,10 +318,16 @@ async function checkHome(page) {
     'One service illustration, not a gallery'
   );
   assert.equal(await figure.count(), 1, 'A single hero figure');
-  const photoBottom = await figure.evaluate((el) => el.getBoundingClientRect().bottom);
+  const photo = await figure.boundingBox();
+  const panel = await title.boundingBox();
+  assert.ok(first.box.bottom <= second.box.top, 'Each statement starts on its own line');
   assert.ok(
-    first.top < photoBottom && Math.abs(second.top - photoBottom) < 1,
-    'Only the first line sits in the raised photo edge'
+    Math.abs(second.box.bottom - (photo.y + photo.height)) < 1,
+    'Both lines fit the raised photo edge'
+  );
+  assert.ok(
+    panel.width < photo.width * (photo.width >= 1024 ? 0.8 : 0.9),
+    'Keep the right side of the panorama open'
   );
   const alt = await figure.locator('img').getAttribute('alt');
   assert.equal(alt, photos.worship.alt);
