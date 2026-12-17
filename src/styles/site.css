@@ -1,4 +1,6 @@
 @import 'tailwindcss/index.css';
+@source not "../ui/admin";
+@source not "../pages/admin";
 
 @font-face {
   font-family: Figtree;

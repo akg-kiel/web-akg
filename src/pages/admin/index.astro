@@ -1,0 +1,86 @@
+---
+import { adminConfig } from '../../lib/server/admin-config';
+import { isEditor } from '../../lib/server/admin-auth';
+import { readSelection } from '../../lib/server/editorial';
+import { groupWeek } from '../../lib/featured';
+import { loadGroups } from '../../lib/content';
+import { siteName } from '../../lib/site';
+import Church from '../../ui/Church.astro';
+import Dashboard from '../../ui/admin/Dashboard';
+import { Button, Input } from '../../ui/admin/shadcn/controls';
+import '../../styles/admin.css';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const config = adminConfig(Astro.url);
+const login = Astro.url.searchParams.get('login');
+let signedIn = false;
+let unavailable = false;
+let editor;
+try {
+  if (config && await isEditor(config, Astro.cookies)) {
+    signedIn = true;
+    const source = await loadGroups();
+    if (source.status === 'ready' || source.status === 'empty') {
+      const groups = source.items.map(({ id, name, type }) => ({ id, name, type }));
+      const saved = await readSelection(config.db, groups.map(group => group.id));
+      editor = { groups, ...saved, week: groupWeek() };
+    } else {
+      unavailable = true;
+    }
+  }
+} catch {
+  unavailable = true;
+}
+if (!signedIn && login === 'unavailable') unavailable = true;
+if (unavailable) Astro.response.status = 503;
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/images/apostel-logo.png" />
+    <title>Website-Redaktion · {siteName}</title>
+  </head>
+  <body>
+    <header class="border-b border-[#d6e2e8] bg-white">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-8">
+        <div class="flex items-center gap-4">
+          <img width="80" height="44" src="/images/apostel-logo.png" alt={siteName} />
+          <span class="border-l border-[#d6e2e8] pl-4 font-semibold">Redaktion · Vorschau</span>
+        </div>
+        <div class="flex items-center gap-5">
+          <a class="py-3 text-sm font-semibold text-[#006c9e] hover:underline" href="/">Zur Website</a>
+          {signedIn && <form method="post" action="/admin/logout">
+            <Button type="submit" variant="outline">Abmelden</Button>
+          </form>}
+        </div>
+      </div>
+    </header>
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
+      {editor ? <>
+        <noscript>Bitte aktiviere JavaScript, um die Gruppenauswahl zu bearbeiten.</noscript>
+        <Dashboard client:load {...editor} />
+      </> : <section class="mx-auto mt-6 max-w-md text-center sm:mt-16">
+        <div class="mx-auto mb-7 w-40 text-[#006c9e]"><Church /></div>
+        <h1 class="text-3xl font-bold tracking-tight">{unavailable ? 'Redaktion nicht verfügbar' : 'Startseite bearbeiten'}</h1>
+        {unavailable ? <>
+          <p>Die Redaktion lässt sich gerade nicht öffnen. Deine gespeicherte Auswahl bleibt erhalten.</p>
+          <a href="/admin" class="inline-block py-3 font-semibold text-[#006c9e] underline">Erneut versuchen</a>
+        </> : !config ?
+          <p>Die Redaktion ist für diese Website nicht eingerichtet.</p>
+        : <>
+          <p>Hier wählst du die Gruppen für die öffentliche Vorschau aus. Die Website auf akg-kiel.de bleibt unverändert.</p>
+          <form method="post" action="/admin/login" class="mx-auto mt-6 grid max-w-sm gap-2 text-left">
+            <label for="password" class="font-semibold">Vorschau-Passwort</label>
+            <Input id="password" name="password" type="password" required autoComplete="current-password" aria-describedby={login ? 'login-error' : undefined} />
+            {login && <p id="login-error" role="alert" class="text-[#962b22]">Das Vorschau-Passwort stimmt nicht.</p>}
+            <Button type="submit" className="mt-2">Anmelden</Button>
+          </form>
+        </>}
+      </section>}
+    </main>
+  </body>
+</html>

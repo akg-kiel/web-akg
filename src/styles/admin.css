@@ -1,0 +1,29 @@
+@import 'tailwindcss/index.css' source(none);
+@source "../ui/admin";
+@source "../pages/admin";
+
+@font-face {
+  font-family: Figtree;
+  src: url('/fonts/figtree-latin-variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+}
+body {
+  font-family: Figtree, system-ui, sans-serif;
+  color: #173b50;
+  background: #f4f7f8;
+  overflow-wrap: anywhere;
+}
+:focus-visible {
+  outline: 3px solid #aa420d;
+  outline-offset: 3px;
+}
+main > section > p {
+  margin-top: 1rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none;
+  }
+}

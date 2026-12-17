@@ -15,6 +15,12 @@ for (const config of [source, built]) {
   assert.equal(config.vars.SERVICES_APPROVED, 'false');
   assert.equal(config.vars.GROUPS_APPROVED, 'false');
   assert.equal(config.vars.CHURCHTOOLS_TOKEN, undefined, 'Token must be a server-side secret');
+  assert.equal(config.vars.PREVIEW_ADMIN_SHA256, undefined);
+  assert.equal(config.vars.PREVIEW_ADMIN_ORIGIN, undefined);
+  assert.ok(
+    !config.d1_databases?.some((db) => db.binding === 'EDITORIAL'),
+    'No preview database in production'
+  );
   assert.equal(config.route, undefined);
   assert.deepEqual(config.routes ?? [], [], 'No production routes');
   assert.deepEqual(config.send_email ?? [], [], 'No mail bindings');
@@ -45,7 +51,7 @@ for (const path of publicFiles) {
   assert(!/(^|\/)(?:wrangler\.[^/]+|\.dev\.vars[^/]*|\.env[^/]*)$/.test(path), path);
   if (/\.(?:html|js|css|json|map|txt|xml)$/.test(path)) {
     const content = await readFile(join('dist', path), 'utf8');
-    assert.doesNotMatch(content, /CHURCHTOOLS_TOKEN/, path);
+    assert.doesNotMatch(content, /CHURCHTOOLS_TOKEN|PREVIEW_ADMIN_SHA256/, path);
     assert.doesNotMatch(content, /\/entwuerfe\//, `${path}: reference to retired prototypes`);
     for (const name of withheldPhotoNames)
       assert(!content.includes(`/images/${name}-`), `${path}: unapproved photo reference`);
@@ -69,6 +75,7 @@ if (origin) {
   const missingPaths = ['/__missing__', '/sitemap.xml', '/entwuerfe', '/.dev.vars', '/.env'];
   for (const path of [
     '/',
+    '/admin',
     '/gottesdienste',
     '/aktuelles',
     '/angebote',
@@ -90,7 +97,16 @@ if (origin) {
     assertPreviewRobots(response.headers.get('x-robots-tag'), origin, path);
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff', path);
     assert.equal(response.headers.get('x-frame-options'), 'DENY', path);
-    assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', path);
+    if (path === '/admin') {
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('cache-control') ?? '', /private, no-store/);
+      assert.equal(response.headers.get('referrer-policy'), 'same-origin');
+    } else
+      assert.equal(
+        response.headers.get('referrer-policy'),
+        'strict-origin-when-cross-origin',
+        path
+      );
     assert.match(
       response.headers.get('content-security-policy') ?? '',
       /frame-ancestors 'none'/,
@@ -114,6 +130,11 @@ if (origin) {
     }
     if (response.headers.get('content-type')?.includes('text/html')) {
       const html = await response.text();
+      if (path === '/admin') {
+        assert.doesNotMatch(html, /<astro-island|PREVIEW_ADMIN_SHA256/);
+        if (new URL(origin).hostname === '127.0.0.1')
+          assert.doesNotMatch(html, /action="\/admin\/login"/);
+      }
       assert.doesNotMatch(html, /href="\/entwuerfe\//, `${path}: retired gallery link`);
       assert.match(html, /<main\b/, `${path}: runtime must render HTML, not stringify an iterable`);
     } else {

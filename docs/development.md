@@ -188,6 +188,11 @@ prüft alle drei Teaser-Ziele, native No-JS-Details, namens- und beschreibungsba
 GET-Suche und Nulltreffer/Rückkehr. Damit bleiben diese Pfade auch bei geschlossenen
 öffentlichen Datenfreigaben in CI abgedeckt.
 
+Der Wegwerf-Build initialisiert außerdem eine lokale D1-Datenbank und einen
+zufälligen Testzugang. `scripts/check-admin.mjs` prüft Anmeldung, fremde Origins,
+Tastatur, axe, Auswahl, Rotation, fehlgeschlagene und konkurrierende Veröffentlichungen,
+die anonyme Startseite und die Sperre nach dem Abmelden.
+
 ### Validierung der vollständigen devenv-Umgebung (2026-10-30)
 
 `./scripts/devenv.sh test --clean` ist auf ARM-Linux erfolgreich: Frozen-Lockfile-
@@ -392,6 +397,40 @@ unverändert. Auch Production-Builds bleiben bis zur gesonderten Launch-Freigabe
 `noindex`. Version-URLs sind öffentlich, sobald eine Version existiert;
 **noindex ist keine Zugriffskontrolle**. Für private Inhalte vorab Cloudflare Access
 oder eine getrennte geschützte Umgebung einrichten.
+
+### Gruppenredaktion in einer Branch-Vorschau
+
+`/admin` verwaltet ausschließlich die Gruppenauswahl der jeweiligen Vorschau.
+Vor der ersten Veröffentlichung zeigt die Startseite weiterhin die ersten drei
+öffentlichen Gruppen. Danach gelten die gewählten IDs und ihre Reihenfolge.
+Ein leerer Entwurf entfernt beim Veröffentlichen alle Einzelverweise. Bei
+Rotation rückt der Pool montags um 0 Uhr (Europe/Berlin) um die freien Plätze
+weiter; eine angeheftete Gruppe steht immer zuerst. ChurchTools bleibt die
+Quelle. Nicht mehr öffentliche Gruppen werden nicht angezeigt, bei D1-Ausfall
+bleibt der Link zur Übersicht. Zwei offene Entwürfe können sich nicht unbemerkt
+überschreiben.
+
+Nur an das geprüfte Deployment des freigegebenen Branches binden, **nicht**
+an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
+
+- `EDITORIAL`: separate EU-D1, einmalig mit `migrations/0001_editorial.sql`
+  initialisieren. Enthält Auswahl, Versionsnummer sowie befristete Sitzungs-Hashes.
+- `PREVIEW_ADMIN_ORIGIN`: exakter HTTPS-Origin der stabilen `workers.dev`-Branch-URL,
+  ohne abschließenden Schrägstrich. Andere Hosts, auch die Deployment-URL,
+  erhalten keinen Zugang. Nur der lokale Test verwendet `127.0.0.1`.
+- `PREVIEW_ADMIN_SHA256`: Secret mit dem kleingeschriebenen SHA-256-Hexdigest
+  eines zufälligen Schlüssels (24 kryptografisch zufällige Bytes als 32 Zeichen
+  Base64url, Text ohne Zeilenumbruch hashen). Kein selbst gewähltes Passwort oder
+  ChurchTools-Token verwenden. Klartext nur privat außerhalb des Projekts aufbewahren.
+  Sitzungen laufen nach einer Stunde ab. Abmelden widerruft die einzelne Sitzung,
+  Schlüsselwechsel alle Sitzungen der Vorschau.
+
+Nach automatischen Builds die Bindings des neuen Deployments prüfen und ggf.
+nur dort erneut setzen, einschließlich der separat freigegebenen Datenquellen.
+Ohne vollständige Konfiguration bleiben Schreibzugriffe gesperrt. Zum Abschalten
+den Hash entfernen. **Vor Produktivbetrieb** diesen Testzugang durch ChurchTools
+OAuth mit serverseitiger Berechtigung für „Website Team“ ersetzen. Keine
+Produktionsfreigabe durch den Preview-Test.
 
 ### Rücknahme
 

@@ -14,9 +14,11 @@ const devMedia = new Set([
 export default {
   async fetch(request: Request, env: Env, context: ExecutionContext) {
     let response: Response;
+    let isAdmin = false;
     let stage: 'routing' | 'handler' = 'routing';
     try {
       const url = new URL(request.url);
+      isAdmin = /^\/admin(?:\/|$)/.test(url.pathname);
       // Astro's static-asset shortcut otherwise bypasses trailingSlash redirects.
       if (url.pathname !== '/' && url.pathname.endsWith('/')) {
         url.pathname = url.pathname.replace(/\/+$/, '');
@@ -56,7 +58,11 @@ export default {
     const secured = new Response(response.body, response);
     secured.headers.set('X-Robots-Tag', 'noindex, nofollow');
     secured.headers.set('X-Content-Type-Options', 'nosniff');
-    secured.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (isAdmin) secured.headers.set('Cache-Control', 'private, no-store');
+    secured.headers.set(
+      'Referrer-Policy',
+      isAdmin ? 'same-origin' : 'strict-origin-when-cross-origin'
+    );
     secured.headers.set('X-Frame-Options', 'DENY');
     secured.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     secured.headers.set(

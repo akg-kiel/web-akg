@@ -6,12 +6,15 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { checkAdmin } from './check-admin.mjs';
 
 // Private, disposable copy: no fixture route, secret or approval override enters the real app.
 const root = process.cwd();
 const fixture = await mkdtemp(join(tmpdir(), 'web-akg-offer-test-'));
 const origin = 'http://127.0.0.1:8788';
 let server;
+const password = randomBytes(24).toString('base64url');
 const run = async (args, cwd = fixture, env = process.env) => {
   const child = spawn(process.execPath, args, { cwd, env, stdio: 'inherit' });
   const [code] = await once(child, 'exit');
@@ -39,7 +42,23 @@ try {
   const config = JSON.parse(await readFile(configPath, 'utf8'));
   config.name = 'web-akg-local-fixtures';
   config.preview_urls = false;
+  config.d1_databases = [
+    { binding: 'EDITORIAL', database_name: 'admin-fixture', database_id: crypto.randomUUID() }
+  ];
+  Object.assign(config.vars, {
+    PREVIEW_ADMIN_ORIGIN: origin,
+    PREVIEW_ADMIN_SHA256: createHash('sha256').update(password).digest('hex')
+  });
   await writeFile(configPath, JSON.stringify(config));
+  await run([
+    'node_modules/wrangler/bin/wrangler.js',
+    'd1',
+    'execute',
+    'EDITORIAL',
+    '--local',
+    '--file',
+    join(root, 'migrations/0001_editorial.sql')
+  ]);
   await writeFile(
     join(fixture, 'src/lib/content.ts'),
     `
@@ -114,6 +133,7 @@ try {
     EXPECT_OFFER_FIXTURES: '1',
     EXPECT_LIVE_CHURCHTOOLS: '0'
   });
+  await checkAdmin(origin, password);
 } finally {
   if (server && server.exitCode === null) {
     const exited = once(server, 'exit');
