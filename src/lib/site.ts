@@ -54,30 +54,44 @@ export function sourceIdFromPath(pathname: string) {
   }
 }
 
-const dateFormat = new Intl.DateTimeFormat('de-DE', {
-  timeZone: 'Europe/Berlin',
-  dateStyle: 'full'
+const timeZone = 'Europe/Berlin';
+const dateFormat = new Intl.DateTimeFormat('de-DE', { timeZone, dateStyle: 'full' });
+const longDateFormat = new Intl.DateTimeFormat('de-DE', { timeZone, dateStyle: 'long' });
+const calendarFormat = new Intl.DateTimeFormat('de-DE', {
+  timeZone,
+  day: 'numeric',
+  month: 'short'
 });
 const timeFormat = new Intl.DateTimeFormat('de-DE', {
-  timeZone: 'Europe/Berlin',
+  timeZone,
   timeStyle: 'short'
 });
 
 const timeWithOffsetFormat = new Intl.DateTimeFormat('de-DE', {
-  timeZone: 'Europe/Berlin',
+  timeZone,
   hour: '2-digit',
   minute: '2-digit',
   timeZoneName: 'shortOffset'
 });
 
-export function formatNewsExcerpt(body: string) {
-  const characters = Array.from(body);
-  return characters.length > 220 ? characters.slice(0, 220).join('') + '…' : body;
+export function formatCalendarDay(value: string) {
+  return calendarFormat
+    .formatToParts(new Date(value))
+    .filter((part) => part.type === 'day' || part.type === 'month')
+    .map((part) => part.value);
 }
 
-export function formatDate(value: string) {
+export function formatNewsExcerpt(body: string, compact = false) {
+  const characters = Array.from(body);
+  // On the homepage only short notices fit in full; longer posts open via the headline.
+  if (characters.length <= 220) return body;
+  return compact ? '' : characters.slice(0, 220).join('') + '…';
+}
+
+export function formatDate(value: string, style: 'full' | 'long' = 'full') {
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? dateFormat.format(date) : 'Datum nicht verfügbar';
+  const format = style === 'long' ? longDateFormat : dateFormat;
+  return Number.isFinite(date.getTime()) ? format.format(date) : 'Datum nicht verfügbar';
 }
 
 export function formatUpdated(value: string) {

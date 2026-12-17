@@ -29,11 +29,11 @@ const next = services.items[0];
     </div>
   </section>
 
-  <section class="wrap bulletin" aria-labelledby="gottesdienste">
+  <section class="wrap next-service" aria-labelledby="gottesdienste">
     <h2 id="gottesdienste">{next ? 'Nächster Gottesdienst' : 'Gottesdienste'}</h2>
-    <div>
+    <div class="next-date">
       <FeedNote result={services} subject="Gottesdiensttermine" />
-      {next && <ServiceDates items={[next]} />}
+      {next && <ServiceDates items={[next]} showCalendar />}
     </div>
     <Go href="/gottesdienste">{next ? 'Alle Gottesdienste' : 'Termine & Videos'}</Go>
   </section>
@@ -43,24 +43,22 @@ const next = services.items[0];
       <div class="together-copy">
         <h2 id="miteinander">Menschen kennenlernen</h2>
         <p>Du möchtest mit anderen etwas unternehmen, beten oder über deinen Glauben sprechen? In unseren Gruppen ist Raum dafür.</p>
-        <Go href="/angebote">Angebote &amp; Gruppen</Go>
         <FeedNote result={groups} subject="Gruppen" />
         {groups.items.length > 0 && <ul role="list" class="group-samples">
           {groups.items.slice(0, 3).map(group => <li><h3>
-            <a href={`/angebote?angebot=${encodeURIComponent(group.id)}#angebot-${group.id}`}>{group.name}</a>
+            <Go href={`/angebote?angebot=${encodeURIComponent(group.id)}#angebot-${group.id}`}>{group.name}</Go>
           </h3></li>)}
         </ul>}
+        <Go href="/angebote">{groups.items.length > 3 ? `Alle ${groups.items.length} Angebote und Gruppen` : 'Angebote und Gruppen'}</Go>
       </div>
       <Picture view="welcome" />
     </div>
   </section>
 
-  <section class="wrap bulletin" aria-labelledby="nachrichten">
+  <section class="wrap dispatches" aria-labelledby="nachrichten">
     <h2 id="nachrichten">Neues aus der Gemeinde</h2>
-    <div>
-      <FeedNote result={news} subject="Meldungen" />
-      {news.items.length > 0 && <NewsRows items={news.items.slice(0, 3)} />}
-    </div>
+    <FeedNote result={news} subject="Meldungen" />
+    {news.items.length > 0 && <NewsRows items={news.items.slice(0, 3)} compact />}
     <Go href="/aktuelles">Alle Meldungen</Go>
   </section>
 

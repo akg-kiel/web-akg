@@ -439,6 +439,13 @@ async function checkHomePreviews(page, populated) {
       await page.locator('main time[datetime="2099-01-25T09:00:00Z"]').isVisible(),
       'Date of the next service'
     );
+    assert.ok(await page.getByRole('link', { name: 'Alle 4 Angebote und Gruppen' }).isVisible());
+    assert.ok(await page.getByText('Beitrag vom 4. Januar 2026', { exact: true }).isVisible());
+    assert.equal(
+      await page.getByText(/Synthetic text for layout testing only/).count(),
+      0,
+      'Long posts are linked by title rather than cut off on the homepage'
+    );
     assert.ok(
       await page.getByText('<script>not executable</script>', { exact: true }).isVisible(),
       'Render the news excerpt as text'

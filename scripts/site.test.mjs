@@ -6,6 +6,7 @@ import {
   currentPage,
   detailPath,
   sourceIdFromPath,
+  formatCalendarDay,
   formatDate,
   formatNewsExcerpt,
   formatServiceTime,
@@ -52,6 +53,13 @@ test('news excerpts count Unicode code points without splitting supplementary ch
   }
   assert.equal(formatNewsExcerpt('a'.repeat(219) + '😀 Ende'), 'a'.repeat(219) + '😀…');
   assert.equal(formatNewsExcerpt('😀'.repeat(221)), '😀'.repeat(220) + '…');
+});
+
+test('homepage dates and calendar leaves use the same local day as the service listing', () => {
+  const start = '2026-04-30T22:30:00Z';
+  assert.deepEqual(formatCalendarDay(start), ['1', 'Mai']);
+  assert.equal(formatDate(start, 'long'), '1. Mai 2026');
+  assert.equal(formatDate(start), 'Freitag, 1. Mai 2026');
 });
 
 test('German service times follow Berlin DST and all-day exclusive end semantics', () => {

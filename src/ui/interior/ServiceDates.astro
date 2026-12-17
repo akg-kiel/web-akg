@@ -1,13 +1,16 @@
 ---
 import type { EventItem } from '../../lib/server/churchtools';
-import { detailPath, formatServiceTime } from '../../lib/site';
+import { detailPath, formatCalendarDay, formatServiceTime } from '../../lib/site';
 import Arrow from '../Arrow.astro';
-interface Props { items: EventItem[] }
-const { items } = Astro.props;
+interface Props { items: EventItem[]; showCalendar?: boolean }
+const { items, showCalendar = false } = Astro.props;
 ---
 <ul class="in-directory" role="list">
   {items.map(item => <li>
     <a class="in-entry-link" href={detailPath('gottesdienste', item.id)}>
+      {showCalendar && <span class="calendar-leaf" aria-hidden="true">
+        {formatCalendarDay(item.start).map(part => <span>{part}</span>)}
+      </span>}
       <div><time datetime={item.start}>{formatServiceTime(item)}</time><h3>{item.title}</h3></div><Arrow />
     </a>
   </li>)}

@@ -77,17 +77,63 @@
 .places-layout p {
   margin-top: clamp(1.25rem, 2.2vw, 2rem);
 }
-.bulletin {
+.bulletin,
+.next-service,
+.dispatches {
   display: grid;
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
+  gap: 1rem;
   padding-block: clamp(2.5rem, 4.5vw, 4.5rem);
 }
-.bulletin > .route-link {
+.bulletin > .route-link,
+.next-service > .route-link,
+.dispatches > .route-link {
   justify-self: start;
 }
-.bulletin:has(.in-directory) {
-  align-items: start;
+.next-service {
+  padding-block: clamp(2rem, 4vw, 4rem);
+}
+.next-date {
+  container-type: inline-size;
+}
+.next-date .in-entry-link {
+  gap: clamp(0.75rem, 2vw, 2rem);
+}
+.next-date h3,
+.dispatches h3 {
+  font-size: clamp(1.375rem, 2.1vw, 2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.next-date .in-entry-link time {
+  margin-bottom: 0.5rem;
+  font-weight: 580;
+  text-wrap: balance;
+}
+.next-date svg {
+  margin-left: auto;
+}
+.calendar-leaf {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  align-content: center;
+  width: clamp(3.75em, 12vw, 5.25em);
+  aspect-ratio: 4 / 5;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  background: var(--blue);
+  color: white;
+  font-size: clamp(0.9375rem, 1.6vw, 1.375rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  gap: 0.25em;
+  padding-top: 0.5em;
+}
+.calendar-leaf span:first-child {
+  font-size: clamp(1.75em, 6vw, 2.5em);
+  letter-spacing: -0.04em;
 }
 .community {
   background: var(--green-wash);
@@ -99,18 +145,64 @@
 .together-copy h2 {
   font-size: clamp(2.15rem, 5vw, 4.75rem);
 }
-.together-copy .route-link {
-  font-size: var(--lead);
-  margin-block: 0.75rem;
+.together-copy > .route-link {
+  margin-top: 1rem;
 }
+.together-copy .feed-note,
 .group-samples {
-  display: grid;
-  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+.group-samples li {
+  border-block-end: 1px solid color-mix(in srgb, var(--green) 28%, transparent);
 }
 .group-samples a {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding-block: 0.75em;
+}
+.together .parish-photo {
+  --crop: 6 / 5;
+}
+.dispatches {
+  gap: 1.5rem;
+  padding-block: var(--space);
+}
+.dispatches .in-directory {
+  --line: 1px solid color-mix(in srgb, var(--blue) 25%, transparent);
+  border-bottom: var(--line);
+}
+.dispatches .in-directory > li {
+  padding-block: clamp(1rem, 2.2vw, 2rem);
+  border-top: var(--line);
+}
+.dispatches .in-directory > li + li {
+  margin-top: 0;
+}
+.dispatches .in-news-row {
+  display: grid;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+.dispatches .in-news-row time {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 580;
+  text-wrap: balance;
+  margin: 0;
+}
+.dispatches h3 a {
+  display: flex;
   min-height: 44px;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  text-decoration: none;
+}
+.dispatches h3 a:hover {
+  text-decoration: underline;
+}
+.dispatches .in-news-row p {
+  max-width: 64ch;
 }
 .places-photos {
   display: grid;
@@ -160,7 +252,14 @@
   }
 }
 
+@container (width < 19rem) {
+  .calendar-leaf {
+    display: none;
+  }
+}
 @media (max-width: 30rem) {
+  .next-service h2,
+  .dispatches h2,
   .bulletin h2 {
     font-size: clamp(1.45rem, 6.7vw, 2rem);
   }
@@ -179,12 +278,29 @@
   .welcome img {
     object-position: 56% 65%;
   }
+  .next-service,
+  .dispatches .in-news-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 0.5rem 4vw;
+  }
+  .next-date {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .next-service > .route-link {
+    align-self: start;
+  }
+  .next-service h2 {
+    align-self: end;
+    font-size: clamp(2rem, 3.2vw, 3rem);
+  }
   .together,
   .places-layout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(3rem, 8vw, 8rem);
   }
   .together .parish-photo {
+    --crop: 1;
     grid-column: 1;
     grid-row: 1;
   }
