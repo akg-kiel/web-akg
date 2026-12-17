@@ -49,7 +49,8 @@ const [featuredGroups, featuredNews] = await Promise.all([
     <div class="wrap together">
       <div class="together-copy">
         <h2 id="miteinander">Menschen kennenlernen</h2>
-        <p>Du möchtest mit anderen etwas unternehmen, beten oder über deinen Glauben sprechen? In unseren Gruppen ist Raum dafür.</p>
+        <p>Gemeinde lebt davon, dass wir unser Leben miteinander teilen. Manchmal bei einer Tasse Kaffee, manchmal im gemeinsamen Gebet und manchmal, indem wir zusammen etwas auf die Beine stellen.</p>
+        <p>Schau doch mal, was zu dir passt.</p>
         <FeedNote result={groups} subject="Gruppen" />
         {featuredGroups.length > 0 && <ul role="list" class="group-samples">
           {featuredGroups.map(group => <li><h3>
@@ -73,6 +74,8 @@ const [featuredGroups, featuredNews] = await Promise.all([
     <div class="wrap vision-layout">
       <div>
         <h2 id="vision">Was uns bewegt</h2>
+        <p>Wir glauben, dass die Begegnung mit Jesus Christus unser Leben verändert. Wir möchten ihm nachfolgen und von ihm lernen, wie wir miteinander umgehen und für andere da sein können.</p>
+        <p>Dabei leben wir selbst von Gottes Gnade. Und wir hoffen, dass du von dieser Gnade auch bei uns etwas erlebst.</p>
         <p>{vision}</p>
         <Go href="/gemeinde#leitbild">Unser Glaube im Alltag</Go>
         <p id="orte">Du möchtest uns in der <a href="/petruskirche">Petruskirche in Kiel-Wik</a> besuchen? Bei Fragen hilft dir das <a href="/kontakt">Gemeindebüro</a>.</p>

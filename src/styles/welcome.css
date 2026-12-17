@@ -59,9 +59,16 @@
 .welcome .route-link {
   color: var(--ink);
 }
-.together-copy > p,
+.together-copy h2 + p,
 .vision h2 + p {
   margin-top: clamp(1.25rem, 2.2vw, 2rem);
+}
+.together-copy > p + p,
+.vision p + p {
+  margin-top: 1rem;
+}
+.together-copy > p,
+.vision p:not(:last-child) {
   max-width: 37ch;
   font-size: var(--lead);
   line-height: 1.45;
