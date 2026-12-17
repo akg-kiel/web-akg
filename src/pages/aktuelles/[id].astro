@@ -10,8 +10,8 @@ import { detailPath, formatDate, formatNewsExcerpt } from '../../lib/site';
 export const prerender = false;
 const news = await loadNews();
 const { item, unavailable } = resolveEntry(news, Astro.url.pathname, Astro.response);
-const title = item?.title ?? (unavailable ? 'Meldung gerade nicht abrufbar' : 'Meldung nicht gefunden');
-const description = item?.body ? formatNewsExcerpt(item.body) : 'Nachricht aus der Apostel-Kirchengemeinde Kiel.';
+const title = item?.title ?? (unavailable ? 'Beitrag gerade nicht abrufbar' : 'Beitrag nicht gefunden');
+const description = item?.body ? formatNewsExcerpt(item.body) : 'Beitrag aus der Apostel-Kirchengemeinde Kiel.';
 ---
 <Interior title={title} description={description} parent={{ href: '/aktuelles', label: 'Aktuelles' }} canonicalPath={item && detailPath('aktuelles', item.id)}>
   <article class="wrap in-detail">
@@ -21,10 +21,10 @@ const description = item?.body ? formatNewsExcerpt(item.body) : 'Nachricht aus d
         <p class="in-meta">Veröffentlicht am <time datetime={item.publishedAt}>{formatDate(item.publishedAt)}</time>
           {item.updatedAt && item.updatedAt !== item.publishedAt && <> · Bearbeitet am <time datetime={item.updatedAt}>{formatDate(item.updatedAt)}</time></>}
         </p>
-        <ContentState result={news} subject="Meldungen" />
-        <p class="in-article-body">{item.body || 'Zu dieser Meldung ist kein weiterer Text veröffentlicht.'}</p>
-        <Go href="/aktuelles">Alle Meldungen</Go>
-      </> : <EntryMissing unavailable={unavailable} href="/aktuelles" label="Zu allen Meldungen" />}
+        <ContentState result={news} subject="Beiträge" />
+        <p class="in-article-body">{item.body || 'Zu diesem Beitrag gibt es keinen weiteren Text.'}</p>
+        <Go href="/aktuelles">Alle Beiträge</Go>
+      </> : <EntryMissing unavailable={unavailable} href="/aktuelles" label="Zu allen Beiträgen" />}
     </div>
   </article>
 </Interior>

@@ -1,5 +1,5 @@
 .welcome,
-.places {
+.vision {
   background: var(--sky);
 }
 .welcome {
@@ -60,24 +60,20 @@
   color: var(--ink);
 }
 .together-copy > p,
-.places-layout p {
+.vision h2 + p {
+  margin-top: clamp(1.25rem, 2.2vw, 2rem);
   max-width: 37ch;
   font-size: var(--lead);
   line-height: 1.45;
 }
 .together,
-.places-layout {
+.vision-layout {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
   padding-block: var(--space);
 }
-.together-copy > p,
-.places-layout p {
-  margin-top: clamp(1.25rem, 2.2vw, 2rem);
-}
-.bulletin,
 .next-service,
 .dispatches {
   display: grid;
@@ -86,7 +82,6 @@
   gap: 1rem;
   padding-block: clamp(2.5rem, 4.5vw, 4.5rem);
 }
-.bulletin > .route-link,
 .next-service > .route-link,
 .dispatches > .route-link {
   justify-self: start;
@@ -204,19 +199,15 @@
 .dispatches .in-news-row p {
   max-width: 64ch;
 }
-.places-photos {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  align-items: end;
-  gap: clamp(0.75rem, 1.5vw, 1.5rem);
-  --crop: 4 / 5;
+.vision .route-link {
+  margin-top: 0.5rem;
 }
-.places-photos .parish-photo:last-child {
-  --crop: 2 / 3;
+.vision p:last-child {
+  max-width: 45ch;
+  margin-top: 1.5rem;
 }
-.place-links {
-  margin-top: 1rem;
-  max-width: 27rem;
+.vision .parish-photo {
+  --crop: 3 / 2;
 }
 @media (prefers-reduced-motion: no-preference) {
   .welcome h1,
@@ -230,11 +221,9 @@
     animation: settle 1s var(--ease);
   }
   @supports (animation-timeline: view()) {
-    .bulletin > *,
     .together-copy,
     .together .parish-photo,
-    .places-layout > div:first-child,
-    .places-photos .parish-photo {
+    .vision-layout > * {
       animation: arrive linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 75%;
@@ -260,14 +249,8 @@
 @media (max-width: 30rem) {
   .next-service h2,
   .dispatches h2,
-  .bulletin h2 {
+  .vision h2 {
     font-size: clamp(1.45rem, 6.7vw, 2rem);
-  }
-  .places-photos {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  }
-  .places-photos .parish-photo:last-child {
-    --crop: 4 / 5;
   }
 }
 @media (min-width: 48rem) {
@@ -295,7 +278,7 @@
     font-size: clamp(2rem, 3.2vw, 3rem);
   }
   .together,
-  .places-layout {
+  .vision-layout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(3rem, 8vw, 8rem);
   }
@@ -303,23 +286,5 @@
     --crop: 1;
     grid-column: 1;
     grid-row: 1;
-  }
-  .places-layout {
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
-  }
-  .bulletin {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
-    column-gap: 4vw;
-  }
-  .bulletin > .route-link {
-    grid-column: 2;
-  }
-}
-@media (min-width: 68rem) {
-  .bulletin {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) auto;
-  }
-  .bulletin > .route-link {
-    grid-column: auto;
   }
 }

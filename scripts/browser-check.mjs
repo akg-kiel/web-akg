@@ -311,11 +311,22 @@ async function checkHome(page) {
     assert.ok(await action.isVisible(), `Visible hero action to ${path}`);
     assert.equal(await action.getAttribute('href'), path, `Hero action ${index + 1}`);
   }
+  const main = page.getByRole('main');
   await checkLinks(
-    page.getByRole('main'),
-    ['/gottesdienste', '/angebote', '/aktuelles', '/kontakt', '/gemeinde#leitbild', ...placePaths],
-    'Full listings and local places'
+    main,
+    [
+      '/gottesdienste',
+      '/angebote',
+      '/aktuelles',
+      '/kontakt',
+      '/gemeinde#leitbild',
+      '/petruskirche'
+    ],
+    'Full listings, contact and the main church'
   );
+  await checkLinks(page.getByRole('contentinfo'), placePaths, 'All locations in the footer');
+  assert.equal(await main.locator('a[href^="/gemeindehaus-"]').count(), 0);
+  assert.ok(await main.getByRole('link', { name: 'Alle Beiträge' }).isVisible());
   const figure = hero(page).locator('figure:has(img)');
   assert.equal(
     await hero(page).locator('img').count(),
@@ -342,7 +353,6 @@ async function checkHome(page) {
     [
       '/besuch',
       ...primaryPaths,
-      ...placePaths,
       '/spenden',
       '/impressum',
       '/datenschutz',

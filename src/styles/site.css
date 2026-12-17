@@ -270,7 +270,6 @@ main:focus {
 .foot-end {
   font-size: var(--small);
 }
-.place-links a,
 .in-side-nav a {
   display: flex;
   justify-content: space-between;

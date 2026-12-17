@@ -6,7 +6,7 @@ import Go from '../ui/interior/Go.astro';
 import NewsRows from '../ui/interior/NewsRows.astro';
 import ServiceDates from '../ui/interior/ServiceDates.astro';
 import { loadHomeContent } from '../lib/content';
-import { places, vision } from '../lib/site';
+import { vision } from '../lib/site';
 import '../styles/welcome.css';
 
 export const prerender = false;
@@ -57,31 +57,20 @@ const next = services.items[0];
 
   <section class="wrap dispatches" aria-labelledby="nachrichten">
     <h2 id="nachrichten">Neues aus der Gemeinde</h2>
-    <FeedNote result={news} subject="Meldungen" />
+    <FeedNote result={news} subject="Beiträge" />
     {news.items.length > 0 && <NewsRows items={news.items.slice(0, 3)} compact />}
-    <Go href="/aktuelles">Alle Meldungen</Go>
+    <Go href="/aktuelles">Alle Beiträge</Go>
   </section>
 
-  <section class="places" aria-labelledby="orte">
-    <div class="wrap places-layout">
+  <section class="vision" aria-labelledby="vision">
+    <div class="wrap vision-layout">
       <div>
-        <h2 id="orte">Unsere Orte</h2>
-        <p>Seit 2016 ist die Petruskirche in Kiel-Wik ein Zuhause unserer Gemeinde.</p>
-        <ul role="list" class="place-links">
-          {places.map(place => <li><Go href={place.href}>{place.label}</Go></li>)}
-        </ul>
-        <p>Fragen zur Anfahrt oder zum Zugang?<br /><a href="/kontakt">Zum Gemeindebüro</a></p>
+        <h2 id="vision">Was uns bewegt</h2>
+        <p>{vision}</p>
+        <Go href="/gemeinde#leitbild">Unser Glaube im Alltag</Go>
+        <p id="orte">Du möchtest uns in der <a href="/petruskirche">Petruskirche in Kiel-Wik</a> besuchen? Bei Fragen hilft dir das <a href="/kontakt">Gemeindebüro</a>.</p>
       </div>
-      <div class="places-photos">
-        <Picture view="arches" sizes="(min-width: 80rem) 26rem, (min-width: 48rem) 32vw, 56vw" />
-        <Picture view="door" sizes="(min-width: 48rem) 20vw, 36vw" />
-      </div>
+      <Picture view="arches" />
     </div>
-  </section>
-
-  <section class="wrap bulletin" aria-labelledby="vision">
-    <h2 id="vision">Was uns bewegt</h2>
-    <p>{vision}</p>
-    <Go href="/gemeinde#leitbild">Unser Glaube im Alltag</Go>
   </section>
 </Site>

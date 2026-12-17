@@ -10,15 +10,15 @@ export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-store');
 const news = await loadNews();
 ---
-<Interior title="Aktuelles" description="Meldungen und Hinweise aus dem Leben der Apostel-Kirchengemeinde Kiel.">
+<Interior title="Aktuelles" description="Einladungen und Beiträge aus dem Leben der Apostel-Kirchengemeinde Kiel.">
   <header class="wrap in-head">
     <h1>Aktuelles</h1>
-    <p class="in-lead">Was ist los in der Gemeinde? Hier findest du unsere Nachrichten und Hinweise.</p>
+    <p class="in-lead">Hier teilen wir Einladungen und erzählen, was uns als Gemeinde bewegt.</p>
   </header>
   <div class="in-columns">
     <section class="in-prose" aria-labelledby="meldungen">
-      <h2 id="meldungen">Meldungen</h2>
-      <ContentState result={news} subject="Meldungen">
+      <h2 id="meldungen">Alle Beiträge</h2>
+      <ContentState result={news} subject="Beiträge">
         <CurrentSiteLink to="news">Aktuelles lesen</CurrentSiteLink>
       </ContentState>
       {news.items.length > 0 && <NewsRows items={news.items} />}
