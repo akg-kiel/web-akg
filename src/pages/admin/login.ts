@@ -12,12 +12,15 @@ export const POST: APIRoute = async ({ request, url, cookies, redirect }) => {
   if (Number(request.headers.get('Content-Length')) > 256)
     return new Response(null, { status: 413 });
 
+  const news = url.searchParams.get('bereich') === 'beitraege';
+  const destination = news ? '/admin?bereich=beitraege' : '/admin';
+  const failure = destination + (news ? '&' : '?') + 'login=';
   try {
     const password = (await request.formData()).get('password');
     if (typeof password === 'string' && (await login(config, cookies, password)))
-      return redirect('/admin', 303);
-    return redirect('/admin?login=invalid', 303);
+      return redirect(destination, 303);
+    return redirect(failure + 'invalid', 303);
   } catch {
-    return redirect('/admin?login=unavailable', 303);
+    return redirect(failure + 'unavailable', 303);
   }
 };

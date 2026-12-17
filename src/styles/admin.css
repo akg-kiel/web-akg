@@ -19,6 +19,16 @@ body {
   outline: 3px solid #aa420d;
   outline-offset: 3px;
 }
+nav a {
+  padding: 0.65rem 0.25rem;
+  color: #50616c;
+  border-bottom: 3px solid transparent;
+}
+nav a:hover,
+nav a[aria-current] {
+  color: #006c9e;
+  border-color: currentColor;
+}
 main > section > p {
   margin-top: 1rem;
 }

@@ -1,32 +1,42 @@
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, Check, Pin, Plus, Search, X } from 'lucide-react';
-import { featuredIds, homepageSlots, poolLimit, type Selection } from '../../lib/featured';
+import {
+  featuredIds,
+  homepageSlots,
+  poolLimit,
+  type Selection,
+  type Section
+} from '../../lib/featured';
+import { detailPath } from '../../lib/site';
 import { Button, Input, NativeSelect } from './shadcn/controls';
 
-export type Group = { id: string; name: string; type: string };
+export type PoolItem = { id: string; name: string; detail: string };
 
 type EditorProps = {
-  groups: Group[];
+  section: Section;
+  items: PoolItem[];
   selection: Selection;
   week: number;
   onChange: (selection: Selection) => void;
 };
 
-function GroupLabel({ group }: { group: Group }) {
+function ItemLabel({ item }: { item: PoolItem }) {
   return (
     <div className="min-w-0 flex-1 leading-snug">
-      <p className="font-semibold">{group.name}</p>
-      <p className="text-sm text-[#50616c]">{group.type}</p>
+      <p className="font-semibold">{item.name}</p>
+      <p className="text-sm text-[#50616c]">{item.detail}</p>
     </div>
   );
 }
 
 function Preview({
-  groups,
+  news,
+  items,
   selection,
   week
 }: {
-  groups: Map<string, Group>;
+  news: boolean;
+  items: Map<string, PoolItem>;
   selection: Selection;
   week: number;
 }) {
@@ -59,11 +69,18 @@ function Preview({
           <li key={id} className="border-b border-[#1a7663]/25">
             <a
               className="flex min-h-11 items-center justify-between gap-3 py-2 font-semibold underline-offset-4 hover:underline"
-              href={`/angebote?angebot=${encodeURIComponent(id)}#angebot-${id}`}
+              href={
+                news
+                  ? detailPath('aktuelles', id)
+                  : `/angebote?angebot=${encodeURIComponent(id)}#angebot-${id}`
+              }
               target="_blank"
               rel="noreferrer"
             >
-              {groups.get(id)?.name}
+              <span>
+                {news && <span className="block text-sm font-normal">{items.get(id)?.detail}</span>}
+                {items.get(id)?.name}
+              </span>
               <span className="sr-only"> (neuer Tab)</span>
               <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
             </a>
@@ -72,11 +89,15 @@ function Preview({
         <li>
           <a
             className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4 hover:decoration-2"
-            href="/angebote"
+            href={news ? '/aktuelles' : '/angebote'}
             target="_blank"
             rel="noreferrer"
           >
-            {groups.size > 3 ? `Alle ${groups.size} Angebote und Gruppen` : 'Angebote und Gruppen'}
+            {news
+              ? 'Alle Beiträge'
+              : items.size > 3
+                ? `Alle ${items.size} Angebote und Gruppen`
+                : 'Angebote und Gruppen'}
             <span className="sr-only"> (neuer Tab)</span>
             <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
           </a>
@@ -86,36 +107,44 @@ function Preview({
   );
 }
 
-export function GroupEditor({ groups, selection, week, onChange }: EditorProps) {
+export function PoolEditor({ section, items, selection, week, onChange }: EditorProps) {
+  const news = section === 'news';
+  const poolName = news ? 'Beitragspool' : 'Gruppenpool';
+  const noItems = news
+    ? 'Zurzeit sind keine Beiträge verfügbar.'
+    : 'Zurzeit sind keine Gruppen verfügbar.';
+  const noResults = news
+    ? 'Keine Treffer. Suche nach einem anderen Titel oder Datum.'
+    : 'Keine Treffer. Ändere den Suchbegriff oder den Gruppentyp.';
   const [query, setQuery] = useState('');
   const [type, setType] = useState('');
   const [announcement, setAnnouncement] = useState('');
   const search = useRef<HTMLInputElement>(null);
-  const types = [...new Set(groups.map((group) => group.type))];
+  const types = news ? [] : [...new Set(items.map((item) => item.detail))];
   const term = query.trim().toLowerCase();
-  const results = groups.filter(
-    (group) =>
-      (!type || type === group.type) && `${group.name} ${group.type}`.toLowerCase().includes(term)
+  const results = items.filter(
+    (item) =>
+      (!type || type === item.detail) && `${item.name} ${item.detail}`.toLowerCase().includes(term)
   );
   const { ids, pinnedIds } = selection;
   const allPinned = pinnedIds.length === homepageSlots;
-  const byId = new Map(groups.map((group) => [group.id, group]));
+  const byId = new Map(items.map((item) => [item.id, item]));
   const selected = ids.map((id) => byId.get(id)!);
 
-  function add(group: Group) {
-    onChange({ ...selection, ids: [...ids, group.id] });
-    setAnnouncement(`${group.name} zum Gruppenpool hinzugefügt.`);
+  function add(item: PoolItem) {
+    onChange({ ...selection, ids: [...ids, item.id] });
+    setAnnouncement(`${item.name} zum ${poolName} hinzugefügt.`);
   }
 
-  function remove(group: Group, button: HTMLButtonElement) {
+  function remove(item: PoolItem, button: HTMLButtonElement) {
     const row = button.closest('li');
     const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
     (neighbor?.querySelector<HTMLButtonElement>('[data-remove]') ?? search.current)?.focus();
     onChange({
-      ids: ids.filter((id) => id !== group.id),
-      pinnedIds: pinnedIds.filter((id) => id !== group.id)
+      ids: ids.filter((id) => id !== item.id),
+      pinnedIds: pinnedIds.filter((id) => id !== item.id)
     });
-    setAnnouncement(`${group.name} entfernt.`);
+    setAnnouncement(`${item.name} entfernt.`);
   }
 
   function togglePin(id: string) {
@@ -146,13 +175,15 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
       >
         <div className="flex items-baseline justify-between gap-2">
           <h2 id="available" className="text-lg font-bold">
-            Verfügbare Gruppen
+            {news ? 'Verfügbare Beiträge' : 'Verfügbare Gruppen'}
           </h2>
           <span role="status" className="text-sm whitespace-nowrap text-[#50616c] tabular-nums">
             {results.length} <span className="sr-only">Treffer</span>
           </span>
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div
+          className={news ? 'mt-3' : 'mt-3 grid gap-2 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'}
+        >
           <div className="relative min-w-0">
             <Search
               aria-hidden="true"
@@ -162,40 +193,38 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
               ref={search}
               type="search"
               className="pl-9"
-              aria-label="Gruppen suchen"
-              placeholder="Name oder Gruppentyp"
+              aria-label={news ? 'Beiträge suchen' : 'Gruppen suchen'}
+              placeholder={news ? 'Titel oder Datum' : 'Name oder Gruppentyp'}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
-          <NativeSelect
-            aria-label="Gruppentyp"
-            value={type}
-            onChange={(event) => setType(event.target.value)}
-          >
-            <option value="">Alle Typen</option>
-            {types.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </NativeSelect>
+          {!news && (
+            <NativeSelect
+              aria-label="Gruppentyp"
+              value={type}
+              onChange={(event) => setType(event.target.value)}
+            >
+              <option value="">Alle Typen</option>
+              {types.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </NativeSelect>
+          )}
         </div>
         <a
           className="sr-only focus:not-sr-only focus:inline-block focus:underline"
           href="#selection"
         >
-          Zum Gruppenpool springen
+          Zum {poolName} springen
         </a>
         {ids.length >= poolLimit && (
           <p className="mt-3 text-sm text-[#50616c]">
-            Der Gruppenpool ist voll. Entferne zuerst eine Gruppe.
+            Der {poolName} ist voll. Entferne zuerst einen Eintrag.
           </p>
         )}
         {results.length === 0 ? (
-          <p className="py-6 text-sm text-[#50616c]">
-            {groups.length
-              ? 'Keine Treffer. Ändere den Suchbegriff oder den Gruppentyp.'
-              : 'Zurzeit sind keine Gruppen verfügbar.'}
-          </p>
+          <p className="py-6 text-sm text-[#50616c]">{items.length ? noResults : noItems}</p>
         ) : (
           <ul
             role="list"
@@ -203,13 +232,13 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
             tabIndex={0}
             className="mt-3 max-h-64 divide-y divide-[#deeaef] overflow-y-auto pe-1.5 lg:max-h-[27rem]"
           >
-            {results.map((group) => {
-              const chosen = ids.includes(group.id);
+            {results.map((item) => {
+              const chosen = ids.includes(item.id);
               const unavailable = chosen || ids.length >= poolLimit;
-              const action = chosen ? `${group.name} ausgewählt` : `${group.name} hinzufügen`;
+              const action = chosen ? `${item.name} ausgewählt` : `${item.name} hinzufügen`;
               return (
-                <li key={group.id} className="flex items-center gap-3 py-3">
-                  <GroupLabel group={group} />
+                <li key={item.id} className="flex items-center gap-3 py-3">
+                  <ItemLabel item={item} />
                   <Button
                     variant={chosen ? 'ghost' : 'outline'}
                     size="icon"
@@ -217,7 +246,7 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
                     tabIndex={unavailable ? -1 : 0}
                     title={action}
                     aria-label={action}
-                    onClick={() => !unavailable && add(group)}
+                    onClick={() => !unavailable && add(item)}
                     className={
                       chosen ? 'text-[#1a7663] aria-disabled:opacity-100!' : 'text-[#006c9e]'
                     }
@@ -234,7 +263,7 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
         <div className="px-4 sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <h2 id="selection" tabIndex={-1} className="text-lg font-bold">
-              Gruppenpool ({ids.length})
+              {poolName} ({ids.length})
             </h2>
             <span role="status" className="text-sm text-[#50616c] tabular-nums">
               {pinnedIds.length} von {homepageSlots} angeheftet
@@ -255,7 +284,8 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
           )}
           {selected.length === 0 ? (
             <p className="mt-3 text-sm text-[#50616c]">
-              Ohne Auswahl erscheint nur der Link zur Übersicht. Füge eine Gruppe mit dem Plus
+              Ohne Auswahl erscheint nur der Link zur Übersicht. Füge mit dem Plus{' '}
+              {news ? 'einen Beitrag' : 'eine Gruppe'}
               hinzu.
             </p>
           ) : (
@@ -263,15 +293,15 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
               role="list"
               className="mt-2 max-h-72 divide-y divide-[#deeaef] overflow-y-auto pe-1.5"
             >
-              {selected.map((group, index) => {
-                const pinned = pinnedIds.includes(group.id);
+              {selected.map((item, index) => {
+                const pinned = pinnedIds.includes(item.id);
                 return (
-                  <li key={group.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                  <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                     <span className="text-sm font-semibold text-[#50616c] tabular-nums">
                       {index + 1}.
                     </span>
                     <div className="min-w-0 flex-1 basis-36">
-                      <GroupLabel group={group} />
+                      <ItemLabel item={item} />
                       {pinned && <p className="text-sm font-semibold text-[#006c9e]">Angeheftet</p>}
                     </div>
                     <div className="ml-auto flex items-center">
@@ -279,10 +309,10 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
                         variant="ghost"
                         size="icon"
                         title={pinned ? 'Anheftung lösen' : 'Jede Woche anzeigen'}
-                        aria-label={`${group.name} anheften`}
+                        aria-label={`${item.name} anheften`}
                         aria-pressed={pinned}
                         disabled={!pinned && allPinned}
-                        onClick={() => togglePin(group.id)}
+                        onClick={() => togglePin(item.id)}
                       >
                         <Pin aria-hidden="true" />
                       </Button>
@@ -290,7 +320,7 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
                         variant="ghost"
                         size="icon"
                         title="Nach oben"
-                        aria-label={`${group.name} nach oben`}
+                        aria-label={`${item.name} nach oben`}
                         aria-disabled={index === 0}
                         onClick={(event) => move(index, -1, event.currentTarget)}
                       >
@@ -300,7 +330,7 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
                         variant="ghost"
                         size="icon"
                         title="Nach unten"
-                        aria-label={`${group.name} nach unten`}
+                        aria-label={`${item.name} nach unten`}
                         aria-disabled={index === selected.length - 1}
                         onClick={(event) => move(index, 1, event.currentTarget)}
                       >
@@ -311,8 +341,8 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
                         size="icon"
                         data-remove
                         title="Entfernen"
-                        aria-label={`${group.name} entfernen`}
-                        onClick={(event) => remove(group, event.currentTarget)}
+                        aria-label={`${item.name} entfernen`}
+                        onClick={(event) => remove(item, event.currentTarget)}
                       >
                         <X aria-hidden="true" />
                       </Button>
@@ -323,7 +353,7 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
             </ol>
           )}
         </div>
-        <Preview groups={byId} selection={selection} week={week} />
+        <Preview news={news} items={byId} selection={selection} week={week} />
       </section>
     </div>
   );

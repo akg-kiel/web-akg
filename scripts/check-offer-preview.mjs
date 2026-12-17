@@ -50,15 +50,17 @@ try {
     PREVIEW_ADMIN_SHA256: createHash('sha256').update(password).digest('hex')
   });
   await writeFile(configPath, JSON.stringify(config));
-  await run([
-    'node_modules/wrangler/bin/wrangler.js',
-    'd1',
-    'execute',
-    'EDITORIAL',
-    '--local',
-    '--file',
-    join(root, 'migrations/0001_editorial.sql')
-  ]);
+  for (const migration of ['0001_editorial.sql', '0002_homepage_news.sql']) {
+    await run([
+      'node_modules/wrangler/bin/wrangler.js',
+      'd1',
+      'execute',
+      'EDITORIAL',
+      '--local',
+      '--file',
+      join(root, 'migrations', migration)
+    ]);
+  }
   await writeFile(
     join(fixture, 'src/lib/content.ts'),
     `

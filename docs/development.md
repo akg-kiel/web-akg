@@ -398,24 +398,31 @@ unverändert. Auch Production-Builds bleiben bis zur gesonderten Launch-Freigabe
 **noindex ist keine Zugriffskontrolle**. Für private Inhalte vorab Cloudflare Access
 oder eine getrennte geschützte Umgebung einrichten.
 
-### Gruppenredaktion in einer Branch-Vorschau
+### Startseitenredaktion in einer Branch-Vorschau
 
-`/admin` verwaltet ausschließlich die Gruppenauswahl der jeweiligen Vorschau.
-Vor der ersten Veröffentlichung zeigt die Startseite weiterhin die ersten drei
-öffentlichen Gruppen. Danach gelten die gewählten IDs und ihre Reihenfolge.
-Ein leerer Entwurf entfernt beim Veröffentlichen alle Einzelverweise. Bei
-Rotation rückt der Pool montags um 0 Uhr (Europe/Berlin) um die freien Plätze
-weiter. Bis zu drei angeheftete Gruppen stehen in Pool-Reihenfolge vorn.
-Bei drei Anheftungen pausiert der Wechsel. Frühere Auswahlen und einzelne
-Anheftungen bleiben beim Laden erhalten. ChurchTools bleibt die Quelle. Nicht
-mehr öffentliche Gruppen werden nicht angezeigt, bei D1-Ausfall bleibt der Link
-zur Übersicht. Zwei offene Entwürfe können sich nicht unbemerkt überschreiben.
+`/admin` öffnet die Gruppen, `/admin?bereich=beitraege` die Beiträge. Beide
+Bereiche haben eigene Auswahlen und Versionsnummern. Vor der ersten
+Veröffentlichung im jeweiligen Bereich zeigt die Startseite die ersten drei
+öffentlichen Gruppen bzw. die drei neuesten öffentlichen Beiträge. Danach
+erscheinen nur noch Einträge aus dem jeweiligen Pool. Neue Beiträge bleiben
+unter `/aktuelles` automatisch sichtbar. Ein leer veröffentlichter Pool lässt
+nur den Link zur Übersicht stehen.
+
+Jeden Montag um 0 Uhr (Europe/Berlin) rückt der Pool um die Zahl der freien
+Plätze weiter. Bis zu drei angeheftete Einträge stehen in Pool-Reihenfolge
+vorn. Bei drei Anheftungen pausiert der Wechsel. ChurchTools bleibt die Quelle:
+Nicht mehr öffentliche Einträge werden ausgeblendet und sind nicht erneut
+auswählbar. Bei D1-Ausfall bleiben die Links zu den Übersichten erhalten.
+Zwei offene Entwürfe im selben Bereich können sich nicht unbemerkt überschreiben.
 
 Nur an das geprüfte Deployment des freigegebenen Branches binden, **nicht**
 an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
 
-- `EDITORIAL`: separate EU-D1, einmalig mit `migrations/0001_editorial.sql`
-  initialisieren. Enthält Auswahl, Versionsnummer sowie befristete Sitzungs-Hashes.
+- `EDITORIAL`: separate EU-D1. Zuerst `migrations/0001_editorial.sql` für
+  Gruppen und befristete Sitzungs-Hashes, dann `migrations/0002_homepage_news.sql`
+  für Beiträge ausführen. Für bestehende Gruppenredaktionen genügt die zweite
+  Migration. Sie ergänzt die Beitragstabelle ohne Änderung der Gruppenauswahl.
+  Pro Bereich werden nur IDs, Anheftungen und Versionsnummer gespeichert.
 - `PREVIEW_ADMIN_ORIGIN`: exakter HTTPS-Origin der stabilen `workers.dev`-Branch-URL,
   ohne abschließenden Schrägstrich. Andere Hosts, auch die Deployment-URL,
   erhalten keinen Zugang. Nur der lokale Test verwendet `127.0.0.1`.

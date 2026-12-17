@@ -4,6 +4,33 @@ import { chromium } from 'playwright-core';
 
 const require = createRequire(import.meta.url);
 
+async function checkLayout(page, section) {
+  await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    const failures = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          runOnly: {
+            type: 'tag',
+            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+          }
+        })
+      ).violations.map(({ id, nodes }) => [id, nodes.map((n) => n.target)])
+    );
+    assert.deepEqual(
+      failures,
+      [],
+      'Admin accessibility at ' + width + 'px: ' + JSON.stringify(failures)
+    );
+    await page.screenshot({
+      path: '/tmp/akg-130-fixture-qa/admin-' + section + '-' + width + '.png',
+      fullPage: true
+    });
+  }
+}
+
 export async function checkAdmin(origin, password) {
   const browser = await chromium.launch();
   try {
@@ -19,11 +46,19 @@ export async function checkAdmin(origin, password) {
         });
         return response.status;
       }, data);
-    const response = await page.goto('/admin');
+    const navigate = async (name) => {
+      await page.getByRole('link', { name, exact: true }).press('Enter');
+      await page.locator('astro-island:not([ssr])').first().waitFor();
+      assert.equal(
+        await page.getByRole('link', { name, exact: true }).getAttribute('aria-current'),
+        'page'
+      );
+    };
+    const response = await page.goto('/admin?bereich=beitraege');
     assert.match(response.headers()['cache-control'], /no-store/);
     assert.equal(response.headers()['referrer-policy'], 'same-origin');
     assert.equal(await post({}), 401);
-    assert.doesNotMatch(await page.content(), /Synthetic Alpha|astro-island/);
+    assert.doesNotMatch(await page.content(), /Synthetic|astro-island/);
     const field = page.getByLabel('Vorschau-Passwort');
     await field.fill('x'.repeat(32));
     await field.press('Enter');
@@ -31,6 +66,10 @@ export async function checkAdmin(origin, password) {
     assert.equal(await post({}), 401);
     await field.fill(password);
     await button('Anmelden').click();
+    const newsSearch = page.getByRole('searchbox', { name: 'Beiträge suchen' });
+    await newsSearch.waitFor();
+    assert.doesNotMatch(await page.content(), /Synthetic Alpha|not executable/);
+    await navigate('Gruppen');
     const search = page.getByRole('searchbox', { name: 'Gruppen suchen' });
     await search.waitFor();
     await page.locator('astro-island:not([ssr])').first().waitFor();
@@ -39,6 +78,7 @@ export async function checkAdmin(origin, password) {
     const session = cookies.find((c) => c.name === '__Host-akg-editor');
     assert.ok(session?.secure && session.httpOnly && session.sameSite === 'Strict');
     const invalid = {
+      section: 'groups',
       version: 0,
       selection: { ids: ['not-public'], pinnedIds: [] }
     };
@@ -49,34 +89,23 @@ export async function checkAdmin(origin, password) {
     assert.equal(foreign.status(), 403);
     assert.equal(await post(invalid), 409);
     assert.equal(await post({}), 400);
+    assert.equal(await post({ version: 0, selection: { ids: [], pinnedIds: [] } }), 400);
     const all = ['synthetic-alpha', 'synthetic-beta', 'synthetic-gamma', 'synthetic-delta'];
-    assert.equal(await post({ version: 0, selection: { ids: all, pinnedIds: all } }), 400);
+    assert.equal(
+      await post({ section: 'groups', version: 0, selection: { ids: all, pinnedIds: all } }),
+      400
+    );
+    assert.equal(
+      await post({ section: 'other', version: 0, selection: { ids: [], pinnedIds: [] } }),
+      400
+    );
+    assert.equal(
+      await post({ section: 'news', version: 0, selection: { ids: all, pinnedIds: [] } }),
+      409
+    );
     assert.equal(await page.getByRole('radio').count(), 0);
 
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
-    for (const width of [1440, 390, 320]) {
-      await page.setViewportSize({ width, height: 900 });
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const failures = await page.evaluate(async () =>
-        (
-          await window.axe.run(document, {
-            runOnly: {
-              type: 'tag',
-              values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-            }
-          })
-        ).violations.map(({ id, nodes }) => [id, nodes.map((n) => n.target)])
-      );
-      assert.deepEqual(
-        failures,
-        [],
-        'Admin accessibility at ' + width + 'px: ' + JSON.stringify(failures)
-      );
-      await page.screenshot({
-        path: '/tmp/akg-130-fixture-qa/admin-' + width + '.png',
-        fullPage: true
-      });
-    }
+    await checkLayout(page, 'groups');
     await button('Synthetic Gamma entfernen').focus();
     await page.keyboard.press('Enter');
     await search.fill('Delta');
@@ -87,7 +116,7 @@ export async function checkAdmin(origin, password) {
     assert.match(await page.getByRole('alert').innerText(), /nicht bestätigt/);
     await button('Veröffentlichen').click();
     await page.getByText('Änderungen veröffentlicht.').waitFor();
-    const old = { version: 0, selection: { ids: [], pinnedIds: [] } };
+    const old = { section: 'groups', version: 0, selection: { ids: [], pinnedIds: [] } };
     assert.equal(await post(old), 409);
     const home = await browser.newPage();
     await home.goto(origin);
@@ -135,11 +164,53 @@ export async function checkAdmin(origin, password) {
     await page.getByText('1 von 3 angeheftet').waitFor();
     await button('Verwerfen').click();
     assert.equal(await beta.getAttribute('aria-pressed'), 'true');
+    const posts = home.locator('.dispatches article a');
+    const postPaths = () => posts.evaluateAll((items) => items.map((a) => a.pathname));
+    const paths = ['a', 'b', 'c', 'd'].map((suffix) => '/aktuelles/synthetic-news-' + suffix);
+    assert.deepEqual(await postPaths(), paths.slice(0, 3));
+    await navigate('Beiträge');
+    await checkLayout(page, 'news');
+    await newsSearch.fill('1. Januar 2026');
+    assert.equal(await page.locator('[aria-labelledby=available] li').count(), 1);
+    await newsSearch.fill('fourth');
+    await button('Synthetic fourth news item hinzufügen').press('Enter');
+    await button('Synthetic fourth news item nach oben').click();
+    await button('Synthetic fourth news item anheften').press('Space');
+    await button('Synthetic second news item anheften').click();
+    const newsPreview = () =>
+      page
+        .locator('[aria-labelledby=preview] a[href^="/aktuelles/"]')
+        .evaluateAll((items) => items.map((a) => a.pathname));
+    const featured = await newsPreview();
+    assert.deepEqual(featured.slice(0, 2), [paths[1], paths[3]]);
+    await week.selectOption('next');
+    const following = await newsPreview();
+    assert.deepEqual(following.slice(0, 2), featured.slice(0, 2));
+    assert.notEqual(following[2], featured[2]);
+    await week.selectOption('current');
+    await button('Veröffentlichen').click();
+    await page.getByText('Änderungen veröffentlicht.').waitFor();
+    assert.equal(await post({ ...old, section: 'news' }), 409);
+    await home.reload();
+    assert.deepEqual(await postPaths(), featured);
+    assert.deepEqual(await links.evaluateAll((items) => items.map((a) => a.hash)), current);
+    await home.goto(origin + '/aktuelles');
+    assert.deepEqual(
+      await home.locator('article a').evaluateAll((items) => items.map((a) => a.pathname)),
+      paths
+    );
+    await page.reload();
+    await page.locator('astro-island:not([ssr])').first().waitFor();
+    assert.deepEqual(await newsPreview(), featured);
+    await navigate('Gruppen');
+    assert.equal(await beta.getAttribute('aria-pressed'), 'true');
     await button('Abmelden').click();
     await field.waitFor();
     await page.context().addCookies([session]);
     assert.equal(await post(old), 401, 'Revoked session cannot be reused');
-    console.log('Preview sign-in, accessibility, editing, D1 publication and logout passed.');
+    console.log(
+      'Preview sign-in, accessibility, independent D1 group/news publication and logout passed.'
+    );
   } finally {
     await browser.close();
   }

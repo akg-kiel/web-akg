@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { featuredIds, groupWeek } from '../src/lib/featured.ts';
-import { homepageGroups, parseSelection, readSelection } from '../src/lib/server/editorial.ts';
+import { featuredIds, rotationWeek } from '../src/lib/featured.ts';
+import { homepageItems, parseSelection, readSelection } from '../src/lib/server/editorial.ts';
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
 const pool = { ids, pinnedIds: [] };
@@ -32,12 +32,15 @@ test('accepts a single ordered pool with up to three distinct pins from that poo
 
 test('existing D1 selections keep the order and previous pin without a new publication', async () => {
   const prior = { mode: 'weekly', ids, pinnedId: 'f' };
-  assert.deepEqual(await readSelection(db(2, prior), ids), {
+  assert.deepEqual(await readSelection(db(2, prior), 'groups', ids), {
     version: 2,
     initial: { ids, pinnedIds: ['f'] }
   });
   const fixed = { mode: 'manual', ids: small.ids, pinnedId: null };
-  assert.deepEqual(await readSelection(db(1, fixed), ids), { version: 1, initial: small });
+  assert.deepEqual(await readSelection(db(1, fixed), 'groups', ids), {
+    version: 1,
+    initial: small
+  });
 });
 
 test('Berlin Mondays start a new rotation even across the DST boundary', () => {
@@ -45,7 +48,7 @@ test('Berlin Mondays start a new rotation even across the DST boundary', () => {
     ['2026-03-29T21:59:59Z', '2026-03-29T22:00:00Z'],
     ['2026-10-25T22:59:59Z', '2026-10-25T23:00:00Z']
   ])
-    assert.equal(groupWeek(new Date(after)), groupWeek(new Date(before)) + 1);
+    assert.equal(rotationWeek(new Date(after)), rotationWeek(new Date(before)) + 1);
 });
 
 test('pins use pool order and only the remaining places rotate', () => {
@@ -61,19 +64,40 @@ test('pins use pool order and only the remaining places rotate', () => {
 });
 
 test('withdrawn pins free their slots and never appear on the homepage', async () => {
-  const { initial } = await readSelection(db(3, { ids, pinnedIds: ['a', 'c', 'f'] }), ids.slice(1));
+  const { initial } = await readSelection(
+    db(3, { ids, pinnedIds: ['a', 'c', 'f'] }),
+    'groups',
+    ids.slice(1)
+  );
   assert.deepEqual(initial.pinnedIds, ['c', 'f']);
   assert.deepEqual(featuredIds(initial, 0), ['c', 'f', 'b']);
   assert.deepEqual(featuredIds(initial, 1), ['c', 'f', 'd']);
 });
 
+test('news follows the newest public posts until publication and never revives a withdrawn post', async () => {
+  const posts = ids.map((id) => ({ id, title: 'Post ' + id }));
+  const saved = { ids: ['f', 'd', 'c', 'a'], pinnedIds: ['d', 'c'] };
+  assert.deepEqual(await homepageItems(db(0, null), 'news', posts), posts.slice(0, 3));
+  assert.deepEqual(await homepageItems(db(0, null), 'news', posts.slice(1)), posts.slice(1, 4));
+  const visible = posts.filter((post) => post.id !== 'c');
+  assert.deepEqual(await homepageItems(db(1, saved), 'news', visible), [
+    posts[3],
+    posts[5],
+    posts[0]
+  ]);
+  assert.deepEqual(await homepageItems(db(2, { ids: [], pinnedIds: [] }), 'news', posts), []);
+});
+
 test('curation can only narrow the latest public feed; intentional empty selection is not the default', async (t) => {
   const groups = ids.map((id) => ({ id, name: 'current ' + id, type: 'fixture' }));
-  assert.deepEqual(await homepageGroups(undefined, groups), groups.slice(0, 3));
-  assert.deepEqual(await homepageGroups(db(0, null), groups), groups.slice(0, 3));
-  assert.deepEqual(await homepageGroups(db(1, small), groups.slice(1)), [groups[2], groups[1]]);
-  assert.deepEqual(await homepageGroups(db(2, { ids: [], pinnedIds: [] }), groups), []);
+  assert.deepEqual(await homepageItems(undefined, 'groups', groups), groups.slice(0, 3));
+  assert.deepEqual(await homepageItems(db(0, null), 'groups', groups), groups.slice(0, 3));
+  assert.deepEqual(await homepageItems(db(1, small), 'groups', groups.slice(1)), [
+    groups[2],
+    groups[1]
+  ]);
+  assert.deepEqual(await homepageItems(db(2, { ids: [], pinnedIds: [] }), 'groups', groups), []);
   const log = t.mock.method(console, 'error', () => {});
-  assert.deepEqual(await homepageGroups(db(3, {}), groups), []);
+  assert.deepEqual(await homepageItems(db(3, {}), 'groups', groups), []);
   assert.equal(log.mock.callCount(), 1);
 });

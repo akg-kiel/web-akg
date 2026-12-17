@@ -7,7 +7,7 @@ import NewsRows from '../ui/interior/NewsRows.astro';
 import ServiceDates from '../ui/interior/ServiceDates.astro';
 import { loadHomeContent } from '../lib/content';
 import { editorialDb } from '../lib/server/admin-config';
-import { homepageGroups } from '../lib/server/editorial';
+import { homepageItems } from '../lib/server/editorial';
 import { vision } from '../lib/site';
 import '../styles/welcome.css';
 
@@ -15,7 +15,11 @@ export const prerender = false;
 const { services, news, groups } = await loadHomeContent();
 Astro.response.headers.set('Cache-Control', 'no-store');
 const next = services.items[0];
-const featured = await homepageGroups(editorialDb(Astro.url), groups.items);
+const db = editorialDb(Astro.url);
+const [featuredGroups, featuredNews] = await Promise.all([
+  homepageItems(db, 'groups', groups.items),
+  homepageItems(db, 'news', news.items)
+]);
 ---
 <Site title="Willkommen" description="Willkommen in der Apostel-Kirchengemeinde Kiel. Plane deinen ersten Besuch, entdecke Gottesdienste und lerne Menschen aus der Gemeinde kennen.">
   <section class="welcome" aria-labelledby="willkommen">
@@ -47,8 +51,8 @@ const featured = await homepageGroups(editorialDb(Astro.url), groups.items);
         <h2 id="miteinander">Menschen kennenlernen</h2>
         <p>Du möchtest mit anderen etwas unternehmen, beten oder über deinen Glauben sprechen? In unseren Gruppen ist Raum dafür.</p>
         <FeedNote result={groups} subject="Gruppen" />
-        {featured.length > 0 && <ul role="list" class="group-samples">
-          {featured.map(group => <li><h3>
+        {featuredGroups.length > 0 && <ul role="list" class="group-samples">
+          {featuredGroups.map(group => <li><h3>
             <Go href={`/angebote?angebot=${encodeURIComponent(group.id)}#angebot-${group.id}`}>{group.name}</Go>
           </h3></li>)}
         </ul>}
@@ -61,7 +65,7 @@ const featured = await homepageGroups(editorialDb(Astro.url), groups.items);
   <section class="wrap dispatches" aria-labelledby="nachrichten">
     <h2 id="nachrichten">Neues aus der Gemeinde</h2>
     <FeedNote result={news} subject="Beiträge" />
-    {news.items.length > 0 && <NewsRows items={news.items.slice(0, 3)} compact />}
+    {featuredNews.length > 0 && <NewsRows items={featuredNews} compact />}
     <Go href="/aktuelles">Alle Beiträge</Go>
   </section>
 

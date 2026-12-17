@@ -1,6 +1,8 @@
 export const homepageSlots = 3;
 export const poolLimit = 100;
 
+export type Section = 'groups' | 'news';
+
 export type Selection = {
   ids: string[];
   pinnedIds: string[];
@@ -9,7 +11,7 @@ export type Selection = {
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
 
 // Count calendar weeks from a Monday, not elapsed hours across local DST changes.
-export function groupWeek(now = new Date()) {
+export function rotationWeek(now = new Date()) {
   const day = Date.parse(localDay.format(now));
   return Math.floor((day - Date.UTC(1970, 0, 5)) / 604_800_000);
 }
