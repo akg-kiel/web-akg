@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { Section, Selection } from '../../lib/featured';
-import { PoolEditor, type PoolItem } from './PoolEditor';
+import type { EditorData } from '../../lib/server/editor-data';
+import { PoolEditor } from './PoolEditor';
 import { Button } from './shadcn/controls';
 
-type Props = {
-  section: Section;
-  items: PoolItem[];
-  initial: Selection;
-  version: number;
-  week: number;
-};
+type Props = EditorData & { section: Section };
 
 function sameSelection(a: Selection, b: Selection) {
   return (
@@ -90,20 +85,17 @@ export default function Dashboard({ section, items, initial, version, week }: Pr
 
   return (
     <div className="text-[#173b50] [overflow-wrap:anywhere] [&_:focus-visible]:outline-3 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-[#aa420d] [&_:focus]:scroll-mb-24">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        {news ? 'Beiträge' : 'Gruppen'} auf der Startseite
-      </h1>
       <p className="mt-2 text-[#50616c]">
-        Hefte bis zu drei {news ? 'Beiträge' : 'Gruppen'} an. Sie stehen in der Reihenfolge des
-        Pools vorn. Ab vier Einträgen wechseln die übrigen Plätze jeden Montag.
+        Hefte bis zu drei {news ? 'Beiträge' : 'Gruppen'} an. Ab vier Einträgen wechseln die übrigen
+        Plätze jeden Montag.
       </p>
-      {news && (
-        <p className="mt-1 text-sm text-[#50616c]">
-          {published.version === 0
-            ? 'Aktuell erscheinen die drei neuesten Beiträge. Nach der ersten Veröffentlichung zählt nur noch dein Beitragspool.'
-            : 'Neue Beiträge erscheinen unter „Aktuelles“. Für die Startseite nimm sie in den Pool auf.'}
-        </p>
-      )}
+      <p className="mt-1 text-sm text-[#50616c]">
+        {news
+          ? published.version === 0
+            ? 'Bis zur ersten Veröffentlichung erscheinen automatisch die drei neuesten Beiträge.'
+            : 'Neue Beiträge erscheinen unter „Aktuelles“. Für die Startseite nimm sie in den Pool auf.'
+          : 'Angeheftete Gruppen stehen in der Reihenfolge des Gruppenpools vorn.'}
+      </p>
       <fieldset disabled={busy} className="mt-5 min-w-0">
         <legend className="sr-only">Anzeige auf der Startseite</legend>
         <PoolEditor

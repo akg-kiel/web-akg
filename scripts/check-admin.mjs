@@ -48,7 +48,6 @@ export async function checkAdmin(origin, password) {
       }, data);
     const navigate = async (name) => {
       await page.getByRole('link', { name, exact: true }).press('Enter');
-      await page.locator('astro-island:not([ssr])').first().waitFor();
       assert.equal(
         await page.getByRole('link', { name, exact: true }).getAttribute('aria-current'),
         'page'
@@ -64,12 +63,38 @@ export async function checkAdmin(origin, password) {
     await field.press('Enter');
     assert.match(await page.getByRole('alert').innerText(), /stimmt nicht/);
     assert.equal(await post({}), 401);
+    const groupsData = '/admin/selection?section=groups';
+    const denied = await page.request.get(groupsData);
+    assert.equal(denied.status(), 401);
+    assert.match(denied.headers()['cache-control'], /no-store/);
+
+    // Block the first background request to exercise slow and failed loads deterministically.
+    let pending;
+    await page.route(
+      '**/admin/selection?section=groups',
+      (route) => {
+        pending = route;
+      },
+      { times: 1 }
+    );
+    const preload = page.waitForRequest((request) => request.url() === origin + groupsData);
     await field.fill(password);
     await button('Anmelden').click();
     const newsSearch = page.getByRole('searchbox', { name: 'Beiträge suchen' });
     await newsSearch.waitFor();
+    await preload;
     assert.doesNotMatch(await page.content(), /Synthetic Alpha|not executable/);
+    await newsSearch.fill('fourth');
     await navigate('Gruppen');
+    await page.getByText('Gruppen werden geladen …').waitFor();
+    await navigate('Beiträge');
+    assert.equal(await newsSearch.inputValue(), 'fourth');
+    await newsSearch.fill('');
+    await pending.fulfill({ status: 503 });
+    await navigate('Gruppen');
+    const retry = page.waitForResponse((response) => response.url() === origin + groupsData);
+    await button('Erneut versuchen').click();
+    assert.match((await retry).headers()['cache-control'], /no-store/);
     const search = page.getByRole('searchbox', { name: 'Gruppen suchen' });
     await search.waitFor();
     await page.locator('astro-island:not([ssr])').first().waitFor();
@@ -111,6 +136,32 @@ export async function checkAdmin(origin, password) {
     await search.fill('Delta');
     await button('Synthetic Delta hinzufügen').click();
     await button('Synthetic Delta nach oben').click();
+
+    // Switching in either direction and browser history must keep the original document
+    // and both drafts, without a new fetch or the leave-page prompt.
+    const requests = [];
+    const record = (request) => requests.push(request.resourceType());
+    page.on('request', record);
+    await navigate('Beiträge');
+    await newsSearch.fill('second');
+    await button('Synthetic second news item anheften').click();
+    await page.goBack();
+    await search.waitFor();
+    assert.equal(await search.inputValue(), 'Delta');
+    assert.ok(await button('Veröffentlichen').isEnabled());
+    await page.goForward();
+    await newsSearch.waitFor();
+    assert.equal(await newsSearch.inputValue(), 'second');
+    assert.equal(
+      await button('Synthetic second news item anheften').getAttribute('aria-pressed'),
+      'true'
+    );
+    await button('Verwerfen').click();
+    await navigate('Gruppen');
+    page.off('request', record);
+    assert.deepEqual(requests, []);
+    assert.equal(new URL(page.url()).search, '');
+    assert.match(await page.title(), /^Gruppen/);
     await page.route('**/admin/selection', (route) => route.fulfill({ status: 503 }), { times: 1 });
     await button('Veröffentlichen').click();
     assert.match(await page.getByRole('alert').innerText(), /nicht bestätigt/);
@@ -134,10 +185,10 @@ export async function checkAdmin(origin, password) {
     const gamma = button('Synthetic Gamma anheften');
     await beta.click();
     await delta.press('Space');
-    const week = page.getByLabel('Woche der Vorschau');
+    const week = page.getByRole('combobox', { name: 'Woche der Vorschau' });
     const preview = () =>
       page
-        .locator('section[aria-labelledby=preview] a[href*="angebot="]')
+        .locator('section[aria-labelledby=groups-preview] a[href*="angebot="]')
         .evaluateAll((items) => items.map((a) => a.hash));
     const current = await preview();
     assert.deepEqual(current.slice(0, 2), ['#angebot-synthetic-delta', '#angebot-synthetic-beta']);
@@ -169,9 +220,10 @@ export async function checkAdmin(origin, password) {
     const paths = ['a', 'b', 'c', 'd'].map((suffix) => '/aktuelles/synthetic-news-' + suffix);
     assert.deepEqual(await postPaths(), paths.slice(0, 3));
     await navigate('Beiträge');
+    await newsSearch.waitFor();
     await checkLayout(page, 'news');
     await newsSearch.fill('1. Januar 2026');
-    assert.equal(await page.locator('[aria-labelledby=available] li').count(), 1);
+    assert.equal(await page.locator('section[aria-labelledby=news-available] li').count(), 1);
     await newsSearch.fill('fourth');
     await button('Synthetic fourth news item hinzufügen').press('Enter');
     await button('Synthetic fourth news item nach oben').click();
@@ -179,7 +231,7 @@ export async function checkAdmin(origin, password) {
     await button('Synthetic second news item anheften').click();
     const newsPreview = () =>
       page
-        .locator('[aria-labelledby=preview] a[href^="/aktuelles/"]')
+        .locator('[aria-labelledby=news-preview] a[href^="/aktuelles/"]')
         .evaluateAll((items) => items.map((a) => a.pathname));
     const featured = await newsPreview();
     assert.deepEqual(featured.slice(0, 2), [paths[1], paths[3]]);
@@ -203,11 +255,13 @@ export async function checkAdmin(origin, password) {
     await page.locator('astro-island:not([ssr])').first().waitFor();
     assert.deepEqual(await newsPreview(), featured);
     await navigate('Gruppen');
+    await search.waitFor();
     assert.equal(await beta.getAttribute('aria-pressed'), 'true');
     await button('Abmelden').click();
     await field.waitFor();
     await page.context().addCookies([session]);
     assert.equal(await post(old), 401, 'Revoked session cannot be reused');
+    assert.equal((await page.request.get(groupsData)).status(), 401);
     console.log(
       'Preview sign-in, accessibility, independent D1 group/news publication and logout passed.'
     );

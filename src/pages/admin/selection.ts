@@ -3,10 +3,25 @@ import { loadGroups, loadNews } from '../../lib/content';
 import { rotationWeek } from '../../lib/featured';
 import { adminConfig } from '../../lib/server/admin-config';
 import { isEditor, isSameOrigin } from '../../lib/server/admin-auth';
+import { loadEditorData } from '../../lib/server/editor-data';
 import { parseSelection, saveSelection } from '../../lib/server/editorial';
 
 export const prerender = false;
 const fail = (status: number) => new Response(null, { status });
+
+export const GET: APIRoute = async ({ url, cookies }) => {
+  const config = adminConfig(url);
+  if (!config) return fail(403);
+  const section = url.searchParams.get('section');
+  if (section !== 'groups' && section !== 'news') return fail(400);
+
+  try {
+    if (!(await isEditor(config, cookies))) return fail(401);
+    return Response.json(await loadEditorData(config.db, section));
+  } catch {
+    return fail(503);
+  }
+};
 
 export const POST: APIRoute = async ({ request, url, cookies }) => {
   const config = adminConfig(url);

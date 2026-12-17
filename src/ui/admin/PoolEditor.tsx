@@ -10,7 +10,7 @@ import {
 import { detailPath } from '../../lib/site';
 import { Button, Input, NativeSelect } from './shadcn/controls';
 
-export type PoolItem = { id: string; name: string; detail: string };
+type PoolItem = { id: string; name: string; detail: string };
 
 type EditorProps = {
   section: Section;
@@ -30,27 +30,28 @@ function ItemLabel({ item }: { item: PoolItem }) {
 }
 
 function Preview({
-  news,
+  section,
   items,
   selection,
   week
 }: {
-  news: boolean;
+  section: Section;
   items: Map<string, PoolItem>;
   selection: Selection;
   week: number;
 }) {
+  const news = section === 'news';
   const [nextWeek, setNextWeek] = useState(false);
   const rotates =
     selection.ids.length > homepageSlots && selection.pinnedIds.length < homepageSlots;
   const ids = featuredIds(selection, week + (nextWeek ? 1 : 0));
   return (
     <section
-      aria-labelledby="preview"
+      aria-labelledby={`${section}-preview`}
       className="mx-4 my-5 rounded-lg bg-[#e8f1ef] px-4 py-3 sm:mx-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="preview" tabIndex={-1} className="font-bold">
+        <h3 id={`${section}-preview`} tabIndex={-1} className="font-bold">
           Vorschau
         </h3>
         {rotates && (
@@ -170,11 +171,11 @@ export function PoolEditor({ section, items, selection, week, onChange }: Editor
         {announcement}
       </p>
       <section
-        aria-labelledby="available"
+        aria-labelledby={`${section}-available`}
         className="min-w-0 border-b border-[#cedde4] px-4 py-5 sm:px-6 lg:border-r lg:border-b-0"
       >
         <div className="flex items-baseline justify-between gap-2">
-          <h2 id="available" className="text-lg font-bold">
+          <h2 id={`${section}-available`} className="text-lg font-bold">
             {news ? 'Verfügbare Beiträge' : 'Verfügbare Gruppen'}
           </h2>
           <span role="status" className="text-sm whitespace-nowrap text-[#50616c] tabular-nums">
@@ -214,7 +215,7 @@ export function PoolEditor({ section, items, selection, week, onChange }: Editor
         </div>
         <a
           className="sr-only focus:not-sr-only focus:inline-block focus:underline"
-          href="#selection"
+          href={`#${section}-selection`}
         >
           Zum {poolName} springen
         </a>
@@ -228,7 +229,7 @@ export function PoolEditor({ section, items, selection, week, onChange }: Editor
         ) : (
           <ul
             role="list"
-            aria-labelledby="available"
+            aria-labelledby={`${section}-available`}
             tabIndex={0}
             className="mt-3 max-h-64 divide-y divide-[#deeaef] overflow-y-auto pe-1.5 lg:max-h-[27rem]"
           >
@@ -259,10 +260,10 @@ export function PoolEditor({ section, items, selection, week, onChange }: Editor
           </ul>
         )}
       </section>
-      <section aria-labelledby="selection" className="min-w-0 py-5">
+      <section aria-labelledby={`${section}-selection`} className="min-w-0 py-5">
         <div className="px-4 sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-            <h2 id="selection" tabIndex={-1} className="text-lg font-bold">
+            <h2 id={`${section}-selection`} tabIndex={-1} className="text-lg font-bold">
               {poolName} ({ids.length})
             </h2>
             <span role="status" className="text-sm text-[#50616c] tabular-nums">
@@ -277,7 +278,7 @@ export function PoolEditor({ section, items, selection, week, onChange }: Editor
           {selected.length > homepageSlots && (
             <a
               className="sr-only focus:not-sr-only focus:inline-block focus:underline"
-              href="#preview"
+              href={`#${section}-preview`}
             >
               Zur Vorschau springen
             </a>
@@ -353,7 +354,7 @@ export function PoolEditor({ section, items, selection, week, onChange }: Editor
             </ol>
           )}
         </div>
-        <Preview news={news} items={byId} selection={selection} week={week} />
+        <Preview section={section} items={byId} selection={selection} week={week} />
       </section>
     </div>
   );

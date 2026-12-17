@@ -401,8 +401,13 @@ oder eine getrennte geschützte Umgebung einrichten.
 ### Startseitenredaktion in einer Branch-Vorschau
 
 `/admin` öffnet die Gruppen, `/admin?bereich=beitraege` die Beiträge. Beide
-Bereiche haben eigene Auswahlen und Versionsnummern. Vor der ersten
-Veröffentlichung im jeweiligen Bereich zeigt die Startseite die ersten drei
+Bereiche haben eigene Auswahlen und Versionsnummern. Nach der Anmeldung
+lädt der Editor den jeweils anderen Bereich einmal im Hintergrund. Beim
+Wechsel und bei Zurück/Vor bleiben Entwürfe und Filter erhalten, nicht
+beim Neuladen. Vor dem Veröffentlichen prüft der Server die Freigaben
+und die Version erneut.
+
+Vor der ersten Veröffentlichung im jeweiligen Bereich zeigt die Startseite die ersten drei
 öffentlichen Gruppen bzw. die drei neuesten öffentlichen Beiträge. Danach
 erscheinen nur noch Einträge aus dem jeweiligen Pool. Neue Beiträge bleiben
 unter `/aktuelles` automatisch sichtbar. Ein leer veröffentlichter Pool lässt

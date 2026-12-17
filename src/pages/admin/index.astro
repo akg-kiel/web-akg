@@ -1,38 +1,27 @@
 ---
 import { adminConfig } from '../../lib/server/admin-config';
 import { isEditor } from '../../lib/server/admin-auth';
-import { readSelection } from '../../lib/server/editorial';
-import { rotationWeek, type Section } from '../../lib/featured';
-import { loadGroups, loadNews } from '../../lib/content';
-import { formatDate, siteName } from '../../lib/site';
+import { loadEditorData } from '../../lib/server/editor-data';
+import { siteName } from '../../lib/site';
 import Church from '../../ui/Church.astro';
-import Dashboard from '../../ui/admin/Dashboard';
+import EditorTabs from '../../ui/admin/EditorTabs';
 import { Button, Input } from '../../ui/admin/shadcn/controls';
 import '../../styles/admin.css';
 
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 const config = adminConfig(Astro.url);
-const section: Section = Astro.url.searchParams.get('bereich') === 'beitraege' ? 'news' : 'groups';
-const news = section === 'news';
+const news = Astro.url.searchParams.get('bereich') === 'beitraege';
+const section = news ? 'news' : 'groups';
 const path = news ? '/admin?bereich=beitraege' : '/admin';
 const login = Astro.url.searchParams.get('login');
 let signedIn = false;
 let unavailable = false;
-let editor;
+let editor = null;
 try {
   if (config && await isEditor(config, Astro.cookies)) {
     signedIn = true;
-    const source = news ? await loadNews() : await loadGroups();
-    if (source.status === 'ready' || source.status === 'empty') {
-      const items = source.items.map(item => 'publishedAt' in item
-        ? { id: item.id, name: item.title, detail: formatDate(item.publishedAt, 'long') }
-        : { id: item.id, name: item.name, detail: item.type });
-      const saved = await readSelection(config.db, section, items.map(item => item.id));
-      editor = { section, items, ...saved, week: rotationWeek() };
-    } else {
-      unavailable = true;
-    }
+    editor = await loadEditorData(config.db, section);
   }
 } catch {
   unavailable = true;
@@ -65,13 +54,9 @@ if (unavailable) Astro.response.status = 503;
       </div>
     </header>
     <main class="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
-      {signedIn && <nav aria-label="Startseite bearbeiten" class="mb-6 flex gap-6 border-b border-[#cedde4] font-semibold">
-        <a href="/admin" aria-current={!news ? 'page' : undefined}>Gruppen</a>
-        <a href="/admin?bereich=beitraege" aria-current={news ? 'page' : undefined}>Beiträge</a>
-      </nav>}
-      {editor ? <>
+      {signedIn ? <>
         <noscript>Bitte aktiviere JavaScript, um die Auswahl zu bearbeiten.</noscript>
-        <Dashboard client:load {...editor} />
+        <EditorTabs client:load section={section} editor={editor} />
       </> : <section class="mx-auto mt-6 max-w-md text-center sm:mt-16">
         <div class="mx-auto mb-7 w-40 text-[#006c9e]"><Church /></div>
         <h1 class="text-3xl font-bold tracking-tight">{unavailable ? 'Redaktion nicht verfügbar' : 'Startseite bearbeiten'}</h1>
