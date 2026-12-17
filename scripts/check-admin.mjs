@@ -40,7 +40,7 @@ export async function checkAdmin(origin, password) {
     assert.ok(session?.secure && session.httpOnly && session.sameSite === 'Strict');
     const invalid = {
       version: 0,
-      selection: { mode: 'manual', ids: ['not-public'], pinnedId: null }
+      selection: { ids: ['not-public'], pinnedIds: [] }
     };
     const foreign = await page.request.post('/admin/selection', {
       data: invalid,
@@ -49,6 +49,9 @@ export async function checkAdmin(origin, password) {
     assert.equal(foreign.status(), 403);
     assert.equal(await post(invalid), 409);
     assert.equal(await post({}), 400);
+    const all = ['synthetic-alpha', 'synthetic-beta', 'synthetic-gamma', 'synthetic-delta'];
+    assert.equal(await post({ version: 0, selection: { ids: all, pinnedIds: all } }), 400);
+    assert.equal(await page.getByRole('radio').count(), 0);
 
     await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
     for (const width of [1440, 390, 320]) {
@@ -84,7 +87,7 @@ export async function checkAdmin(origin, password) {
     assert.match(await page.getByRole('alert').innerText(), /nicht bestätigt/);
     await button('Veröffentlichen').click();
     await page.getByText('Änderungen veröffentlicht.').waitFor();
-    const old = { version: 0, selection: { mode: 'manual', ids: [], pinnedId: null } };
+    const old = { version: 0, selection: { ids: [], pinnedIds: [] } };
     assert.equal(await post(old), 409);
     const home = await browser.newPage();
     await home.goto(origin);
@@ -95,17 +98,43 @@ export async function checkAdmin(origin, password) {
       '#angebot-synthetic-beta'
     ]);
     await page.reload();
-    await page.getByText('Wöchentlicher Wechsel', { exact: true }).click();
+    await page.locator('astro-island:not([ssr])').first().waitFor();
     await button('Synthetic Gamma hinzufügen').click();
-    await button('Synthetic Beta anheften').click();
+    const beta = button('Synthetic Beta anheften');
+    const delta = button('Synthetic Delta anheften');
+    const gamma = button('Synthetic Gamma anheften');
+    await beta.click();
+    await delta.press('Space');
     const week = page.getByLabel('Woche der Vorschau');
+    const preview = () =>
+      page
+        .locator('section[aria-labelledby=preview] a[href*="angebot="]')
+        .evaluateAll((items) => items.map((a) => a.hash));
+    const current = await preview();
+    assert.deepEqual(current.slice(0, 2), ['#angebot-synthetic-delta', '#angebot-synthetic-beta']);
     await week.selectOption('next');
+    const next = await preview();
+    assert.deepEqual(next.slice(0, 2), current.slice(0, 2));
+    assert.notEqual(next[2], current[2]);
     await week.selectOption('current');
+    await gamma.click();
+    assert.equal(await week.count(), 0);
+    assert.ok(await button('Synthetic Alpha Chor anheften').isDisabled());
+    assert.deepEqual(await preview(), [...current.slice(0, 2), '#angebot-synthetic-gamma']);
+    await gamma.click();
+    assert.deepEqual(await preview(), current);
     await button('Veröffentlichen').click();
     await page.getByText('Änderungen veröffentlicht.').waitFor();
     await home.reload();
-    assert.equal(await links.count(), 3);
-    assert.ok((await links.first().getAttribute('href')).endsWith('#angebot-synthetic-beta'));
+    assert.deepEqual(await links.evaluateAll((items) => items.map((a) => a.hash)), current);
+    await page.reload();
+    await page.locator('astro-island:not([ssr])').first().waitFor();
+    assert.equal(await beta.getAttribute('aria-pressed'), 'true');
+    assert.equal(await delta.getAttribute('aria-pressed'), 'true');
+    await button('Synthetic Beta entfernen').click();
+    await page.getByText('1 von 3 angeheftet').waitFor();
+    await button('Verwerfen').click();
+    assert.equal(await beta.getAttribute('aria-pressed'), 'true');
     await button('Abmelden').click();
     await field.waitFor();
     await page.context().addCookies([session]);

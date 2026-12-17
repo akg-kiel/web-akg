@@ -1,7 +1,9 @@
+export const homepageSlots = 3;
+export const poolLimit = 100;
+
 export type Selection = {
-  mode: 'manual' | 'weekly';
   ids: string[];
-  pinnedId: string | null;
+  pinnedIds: string[];
 };
 
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -12,23 +14,14 @@ export function groupWeek(now = new Date()) {
   return Math.floor((day - Date.UTC(1970, 0, 5)) / 604_800_000);
 }
 
-export function availableSelection(selection: Selection, availableIds: string[]): Selection {
-  const available = new Set(availableIds);
-  return {
-    mode: selection.mode,
-    ids: selection.ids.filter((id) => available.has(id)),
-    pinnedId: selection.pinnedId && available.has(selection.pinnedId) ? selection.pinnedId : null
-  };
-}
+// Pins follow the order of the pool, not the order of clicks in the editor.
+export function featuredIds({ ids, pinnedIds }: Selection, week: number): string[] {
+  const pinned = ids.filter((id) => pinnedIds.includes(id));
+  const slots = homepageSlots - pinned.length;
+  if (slots === 0) return pinned;
 
-export function featuredIds(selection: Selection, availableIds: string[], week: number): string[] {
-  const { mode, ids, pinnedId } = availableSelection(selection, availableIds);
-  if (mode === 'manual') return ids.slice(0, 3);
-
-  const pool = ids.filter((id) => id !== pinnedId);
-  const pinned = pinnedId ? [pinnedId] : [];
-  const slots = 3 - pinned.length;
+  const pool = ids.filter((id) => !pinnedIds.includes(id));
   if (pool.length <= slots) return [...pinned, ...pool];
   const start = (week * slots) % pool.length;
-  return [...pinned, ...pool.slice(start), ...pool.slice(0, start)].slice(0, 3);
+  return [...pinned, ...pool.slice(start), ...pool.slice(0, start)].slice(0, homepageSlots);
 }

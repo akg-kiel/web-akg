@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, Check, Pin, Plus, Search, X } from 'lucide-react';
-import { featuredIds, type Selection } from '../../lib/featured';
+import { featuredIds, homepageSlots, poolLimit, type Selection } from '../../lib/featured';
 import { Button, Input, NativeSelect } from './shadcn/controls';
 
 export type Group = { id: string; name: string; type: string };
@@ -31,8 +31,9 @@ function Preview({
   week: number;
 }) {
   const [nextWeek, setNextWeek] = useState(false);
-  const weekly = selection.mode === 'weekly';
-  const ids = featuredIds(selection, [...groups.keys()], week + (weekly && nextWeek ? 1 : 0));
+  const rotates =
+    selection.ids.length > homepageSlots && selection.pinnedIds.length < homepageSlots;
+  const ids = featuredIds(selection, week + (nextWeek ? 1 : 0));
   return (
     <section
       aria-labelledby="preview"
@@ -42,7 +43,7 @@ function Preview({
         <h3 id="preview" tabIndex={-1} className="font-bold">
           Vorschau
         </h3>
-        {weekly && selection.ids.length > 3 && (
+        {rotates && (
           <NativeSelect
             aria-label="Woche der Vorschau"
             value={nextWeek ? 'next' : 'current'}
@@ -96,15 +97,14 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
     (group) =>
       (!type || type === group.type) && `${group.name} ${group.type}`.toLowerCase().includes(term)
   );
-  const { ids, pinnedId } = selection;
-  const weekly = selection.mode === 'weekly';
-  const limit = weekly ? 100 : 3;
+  const { ids, pinnedIds } = selection;
+  const allPinned = pinnedIds.length === homepageSlots;
   const byId = new Map(groups.map((group) => [group.id, group]));
   const selected = ids.map((id) => byId.get(id)!);
 
   function add(group: Group) {
     onChange({ ...selection, ids: [...ids, group.id] });
-    setAnnouncement(`${group.name} hinzugefügt. ${ids.length + 1} von ${limit} ausgewählt.`);
+    setAnnouncement(`${group.name} zum Gruppenpool hinzugefügt.`);
   }
 
   function remove(group: Group, button: HTMLButtonElement) {
@@ -112,11 +112,17 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
     const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
     (neighbor?.querySelector<HTMLButtonElement>('[data-remove]') ?? search.current)?.focus();
     onChange({
-      ...selection,
       ids: ids.filter((id) => id !== group.id),
-      pinnedId: pinnedId === group.id ? null : pinnedId
+      pinnedIds: pinnedIds.filter((id) => id !== group.id)
     });
     setAnnouncement(`${group.name} entfernt.`);
+  }
+
+  function togglePin(id: string) {
+    const next = pinnedIds.includes(id)
+      ? pinnedIds.filter((pin) => pin !== id)
+      : [...pinnedIds, id];
+    onChange({ ids, pinnedIds: next });
   }
 
   function move(index: number, offset: -1 | 1, button: HTMLButtonElement) {
@@ -177,11 +183,11 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
           className="sr-only focus:not-sr-only focus:inline-block focus:underline"
           href="#selection"
         >
-          Zur Auswahl springen
+          Zum Gruppenpool springen
         </a>
-        {ids.length >= limit && (
+        {ids.length >= poolLimit && (
           <p className="mt-3 text-sm text-[#50616c]">
-            Die Auswahl ist voll. Entferne zuerst eine Gruppe.
+            Der Gruppenpool ist voll. Entferne zuerst eine Gruppe.
           </p>
         )}
         {results.length === 0 ? (
@@ -199,7 +205,7 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
           >
             {results.map((group) => {
               const chosen = ids.includes(group.id);
-              const unavailable = chosen || ids.length >= limit;
+              const unavailable = chosen || ids.length >= poolLimit;
               const action = chosen ? `${group.name} ausgewählt` : `${group.name} hinzufügen`;
               return (
                 <li key={group.id} className="flex items-center gap-3 py-3">
@@ -226,15 +232,20 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
       </section>
       <section aria-labelledby="selection" className="min-w-0 py-5">
         <div className="px-4 sm:px-6">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <h2 id="selection" tabIndex={-1} className="text-lg font-bold">
-              {weekly ? 'Gruppenpool' : 'Auswahl'}
+              Gruppenpool ({ids.length})
             </h2>
-            <span className="text-sm whitespace-nowrap text-[#50616c] tabular-nums">
-              {ids.length} von {limit}
+            <span role="status" className="text-sm text-[#50616c] tabular-nums">
+              {pinnedIds.length} von {homepageSlots} angeheftet
             </span>
           </div>
-          {weekly && selected.length > 3 && (
+          {allPinned && (
+            <p role="status" className="mt-2 text-sm text-[#50616c]">
+              Alle drei Plätze sind belegt. Der wöchentliche Wechsel pausiert.
+            </p>
+          )}
+          {selected.length > homepageSlots && (
             <a
               className="sr-only focus:not-sr-only focus:inline-block focus:underline"
               href="#preview"
@@ -253,7 +264,7 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
               className="mt-2 max-h-72 divide-y divide-[#deeaef] overflow-y-auto pe-1.5"
             >
               {selected.map((group, index) => {
-                const pinned = group.id === pinnedId;
+                const pinned = pinnedIds.includes(group.id);
                 return (
                   <li key={group.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                     <span className="text-sm font-semibold text-[#50616c] tabular-nums">
@@ -264,20 +275,17 @@ export function GroupEditor({ groups, selection, week, onChange }: EditorProps) 
                       {pinned && <p className="text-sm font-semibold text-[#006c9e]">Angeheftet</p>}
                     </div>
                     <div className="ml-auto flex items-center">
-                      {weekly && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          title={pinned ? 'Anheftung lösen' : 'Jede Woche anzeigen'}
-                          aria-label={`${group.name} anheften`}
-                          aria-pressed={pinned}
-                          onClick={() =>
-                            onChange({ ...selection, pinnedId: pinned ? null : group.id })
-                          }
-                        >
-                          <Pin aria-hidden="true" />
-                        </Button>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title={pinned ? 'Anheftung lösen' : 'Jede Woche anzeigen'}
+                        aria-label={`${group.name} anheften`}
+                        aria-pressed={pinned}
+                        disabled={!pinned && allPinned}
+                        onClick={() => togglePin(group.id)}
+                      >
+                        <Pin aria-hidden="true" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"

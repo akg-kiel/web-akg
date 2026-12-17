@@ -405,10 +405,11 @@ Vor der ersten Veröffentlichung zeigt die Startseite weiterhin die ersten drei
 öffentlichen Gruppen. Danach gelten die gewählten IDs und ihre Reihenfolge.
 Ein leerer Entwurf entfernt beim Veröffentlichen alle Einzelverweise. Bei
 Rotation rückt der Pool montags um 0 Uhr (Europe/Berlin) um die freien Plätze
-weiter; eine angeheftete Gruppe steht immer zuerst. ChurchTools bleibt die
-Quelle. Nicht mehr öffentliche Gruppen werden nicht angezeigt, bei D1-Ausfall
-bleibt der Link zur Übersicht. Zwei offene Entwürfe können sich nicht unbemerkt
-überschreiben.
+weiter. Bis zu drei angeheftete Gruppen stehen in Pool-Reihenfolge vorn.
+Bei drei Anheftungen pausiert der Wechsel. Frühere Auswahlen und einzelne
+Anheftungen bleiben beim Laden erhalten. ChurchTools bleibt die Quelle. Nicht
+mehr öffentliche Gruppen werden nicht angezeigt, bei D1-Ausfall bleibt der Link
+zur Übersicht. Zwei offene Entwürfe können sich nicht unbemerkt überschreiben.
 
 Nur an das geprüfte Deployment des freigegebenen Branches binden, **nicht**
 an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:

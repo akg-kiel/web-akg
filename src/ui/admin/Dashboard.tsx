@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CalendarSync, Check, ListOrdered } from 'lucide-react';
-import { featuredIds, type Selection } from '../../lib/featured';
+import { Check } from 'lucide-react';
+import type { Selection } from '../../lib/featured';
 import { GroupEditor, type Group } from './GroupEditor';
 import { Button } from './shadcn/controls';
 
@@ -11,15 +11,10 @@ type Props = {
   week: number;
 };
 
-const modes = [
-  { value: 'manual', label: 'Feste Auswahl', Icon: ListOrdered },
-  { value: 'weekly', label: 'Wöchentlicher Wechsel', Icon: CalendarSync }
-] as const;
-
 function sameSelection(a: Selection, b: Selection) {
   return (
-    a.mode === b.mode &&
-    a.pinnedId === b.pinnedId &&
+    a.pinnedIds.length === b.pinnedIds.length &&
+    a.pinnedIds.every((id) => b.pinnedIds.includes(id)) &&
     a.ids.length === b.ids.length &&
     a.ids.every((id, i) => id === b.ids[i])
   );
@@ -28,12 +23,10 @@ function sameSelection(a: Selection, b: Selection) {
 export default function Dashboard({ groups, initial, version, week }: Props) {
   const [published, setPublished] = useState({ selection: initial, version, week });
   const [selection, setSelection] = useState(initial);
-  const [otherMode, setOtherMode] = useState<Selection | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const dirty = !sameSelection(selection, published.selection);
-  const weekly = selection.mode === 'weekly';
 
   useEffect(() => {
     if (!dirty) return;
@@ -50,24 +43,8 @@ export default function Dashboard({ groups, initial, version, week }: Props) {
     setError('');
   }
 
-  function switchMode(mode: Selection['mode']) {
-    // Keep both drafts while comparing modes, including the complete weekly pool.
-    setOtherMode(selection);
-    if (otherMode) {
-      edit(otherMode);
-      return;
-    }
-    const ids = featuredIds(
-      selection,
-      groups.map((group) => group.id),
-      published.week
-    );
-    edit({ mode, ids, pinnedId: null });
-  }
-
   function discard() {
     edit(published.selection);
-    setOtherMode(null);
     setMessage('Änderungen verworfen.');
   }
 
@@ -99,7 +76,6 @@ export default function Dashboard({ groups, initial, version, week }: Props) {
       if (!Number.isSafeInteger(result.version) || !Number.isSafeInteger(result.week))
         throw new Error();
       setPublished({ selection, version: result.version, week: result.week });
-      setOtherMode(null);
       setMessage('Änderungen veröffentlicht.');
     } catch {
       setError(
@@ -113,40 +89,12 @@ export default function Dashboard({ groups, initial, version, week }: Props) {
   return (
     <div className="text-[#173b50] [overflow-wrap:anywhere] [&_:focus-visible]:outline-3 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-[#aa420d] [&_:focus]:scroll-mb-24">
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Gruppen auf der Startseite</h1>
+      <p className="mt-2 text-[#50616c]">
+        Hefte bis zu drei Gruppen an. Sie stehen in der Reihenfolge des Gruppenpools vorn. Ab vier
+        Gruppen wechseln die übrigen Plätze jeden Montag.
+      </p>
       <fieldset disabled={busy} className="mt-5 min-w-0">
         <legend className="sr-only">Anzeige auf der Startseite</legend>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pb-5">
-          <div className="inline-flex rounded-lg bg-[#dfeaf0] p-1">
-            {modes.map(({ value, label, Icon }) => (
-              <label
-                key={value}
-                className="flex cursor-pointer items-center justify-center gap-2 rounded-md px-2 py-2.5 text-center text-sm leading-tight font-semibold transition-colors hover:bg-white/50 has-checked:bg-white has-checked:text-[#006c9e] has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#aa420d] sm:px-4"
-              >
-                <input
-                  type="radio"
-                  name="mode"
-                  value={value}
-                  checked={selection.mode === value}
-                  onChange={() => switchMode(value)}
-                  className="sr-only forced-colors:not-sr-only"
-                />
-                <Icon className="hidden size-4 sm:block" aria-hidden="true" />
-                {label}
-              </label>
-            ))}
-          </div>
-          <p className="max-w-prose flex-1 basis-80 text-sm text-[#50616c]">
-            {weekly
-              ? 'Bis zu drei Gruppen erscheinen pro Woche. Ab vier Gruppen wechseln sie sich ab. Eine kannst du anheften.'
-              : 'Wähle bis zu drei Gruppen. Sie erscheinen in dieser Reihenfolge, bis du die Auswahl änderst.'}
-            {!weekly && published.selection.mode === 'weekly' && (
-              <strong>
-                {' '}
-                Beim Veröffentlichen ersetzt diese Auswahl den bisherigen Gruppenpool.
-              </strong>
-            )}
-          </p>
-        </div>
         <GroupEditor groups={groups} selection={selection} week={published.week} onChange={edit} />
       </fieldset>
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f4f7f8] py-4 sm:sticky sm:bottom-0">

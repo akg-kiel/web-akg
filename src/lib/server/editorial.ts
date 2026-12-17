@@ -1,23 +1,33 @@
-import { availableSelection, featuredIds, groupWeek, type Selection } from '../featured.ts';
+import { featuredIds, groupWeek, homepageSlots, poolLimit, type Selection } from '../featured.ts';
 import type { GroupOffer } from './churchtools.ts';
 
 export function parseSelection(value: unknown): Selection | null {
   if (!value || typeof value !== 'object') return null;
-  const { mode, ids, pinnedId } = value as Partial<Selection>;
-  if (mode !== 'manual' && mode !== 'weekly') return null;
+  const { ids, pinnedIds } = value as Partial<Selection>;
   if (
     !Array.isArray(ids) ||
-    ids.length > (mode === 'manual' ? 3 : 100) ||
+    ids.length > poolLimit ||
     ids.some((id) => typeof id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(id)) ||
-    new Set(ids).size !== ids.length
+    new Set(ids).size !== ids.length ||
+    !Array.isArray(pinnedIds) ||
+    pinnedIds.length > homepageSlots ||
+    pinnedIds.some((id) => !ids.includes(id)) ||
+    new Set(pinnedIds).size !== pinnedIds.length
   )
     return null;
-  if (
-    pinnedId !== null &&
-    (mode !== 'weekly' || typeof pinnedId !== 'string' || !ids.includes(pinnedId))
-  )
-    return null;
-  return { mode, ids, pinnedId };
+  return { ids, pinnedIds };
+}
+
+// Only migrate existing D1 rows on read. New submissions must use the pool format.
+function storedSelection(json: string | null) {
+  const value = JSON.parse(json ?? 'null');
+  if (value?.mode === 'weekly' || value?.mode === 'manual') {
+    return parseSelection({
+      ids: value.ids,
+      pinnedIds: value.pinnedId === null ? [] : [value.pinnedId]
+    });
+  }
+  return parseSelection(value);
 }
 
 export async function readSelection(db: D1Database, availableIds: string[]) {
@@ -25,12 +35,17 @@ export async function readSelection(db: D1Database, availableIds: string[]) {
     .prepare('SELECT version, selection FROM homepage WHERE id = 1')
     .first<{ version: number; selection: string | null }>();
   if (!row) throw new Error('Missing homepage configuration');
-  const initial: Selection | null =
+  const saved =
     row.version === 0
-      ? { mode: 'manual', ids: availableIds.slice(0, 3), pinnedId: null }
-      : parseSelection(JSON.parse(row.selection ?? 'null'));
-  if (!initial) throw new Error('Invalid homepage configuration');
-  return { initial: availableSelection(initial, availableIds), version: row.version };
+      ? { ids: availableIds.slice(0, homepageSlots), pinnedIds: [] }
+      : storedSelection(row.selection);
+  if (!saved) throw new Error('Invalid homepage configuration');
+  const available = new Set(availableIds);
+  const initial = {
+    ids: saved.ids.filter((id) => available.has(id)),
+    pinnedIds: saved.pinnedIds.filter((id) => available.has(id))
+  };
+  return { initial, version: row.version };
 }
 
 export async function saveSelection(db: D1Database, version: number, selection: Selection) {
@@ -45,12 +60,12 @@ export async function saveSelection(db: D1Database, version: number, selection: 
 }
 
 export async function homepageGroups(db: D1Database | undefined, groups: GroupOffer[]) {
-  if (!db || groups.length === 0) return groups.slice(0, 3);
+  if (!db || groups.length === 0) return groups.slice(0, homepageSlots);
   try {
     const byId = new Map(groups.map((group) => [group.id, group]));
     const ids = [...byId.keys()];
     const { initial } = await readSelection(db, ids);
-    return featuredIds(initial, ids, groupWeek()).map((id) => byId.get(id)!);
+    return featuredIds(initial, groupWeek()).map((id) => byId.get(id)!);
   } catch {
     // Don't silently replace a curated selection with arbitrary groups during an outage.
     console.error('homepage_selection_unavailable');
