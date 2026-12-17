@@ -13,8 +13,10 @@ assert.equal(
 );
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:8787');
 const fixtures = process.env.EXPECT_OFFER_FIXTURES === '1';
+const live = process.env.EXPECT_LIVE_CHURCHTOOLS === '1';
+// Inspect live pixels in memory, not in the shared fixture evidence directory.
 const evidence = fixtures ? '/tmp/akg-130-fixture-qa' : '/tmp/akg-130-qa';
-await mkdir(evidence, { recursive: true });
+if (!live) await mkdir(evidence, { recursive: true });
 const primaryPaths = ['/gottesdienste', '/aktuelles', '/angebote', '/gemeinde', '/kontakt'];
 const placePaths = ['/petruskirche', '/gemeindehaus-mitte', '/gemeindehaus-wik'];
 const routes = [
@@ -110,7 +112,10 @@ async function capture(page, name, { fullPage = true } = {}) {
   // Each screenshot waits for another paint. An in-page animation frame won't
   // run with JavaScript disabled, including in the failed-photo check.
   for (let attempt = 0; attempt < 5; attempt++) {
-    const png = await page.screenshot({ path: `${evidence}/${name}.png`, fullPage });
+    const png = await page.screenshot({
+      path: live ? undefined : `${evidence}/${name}.png`,
+      fullPage
+    });
     const painted = await Promise.all(
       regions.map(async (region) => {
         const pixels = await sharp(png).extract(region).resize(8, 8).greyscale().raw().toBuffer();
@@ -418,6 +423,7 @@ async function checkHomePreviews(page, populated) {
         .map((link) => link.href)
     );
     assert.deepEqual(invalidHeadings, [], `${prefix}: invalid section/item outline`);
+    if (live) assert.ok(count > 0, `${prefix}: expected a live homepage preview`);
     if (!fixtures) continue;
     const destinations = await named.evaluateAll((nodes) =>
       nodes.map((link) => {
@@ -799,13 +805,18 @@ try {
     'Offers without optional source fields still need useful disclosure text'
   );
   if (fixtures) assert.ok(offerCount > 3, 'Exercise the three-offer homepage cap');
-  if (process.env.EXPECT_LIVE_CHURCHTOOLS === '1') {
+  if (live) {
     assert.ok(offerCount > 0, 'Live offers must reach SSR');
-    await goto(page, '/gottesdienste');
-    assert.ok(
-      await page.locator('main a[href^="/gottesdienste/"]').count(),
-      'Live services must reach SSR'
-    );
+    for (const section of ['gottesdienste', 'aktuelles']) {
+      await goto(page, `/${section}`);
+      const links = page.locator(`main a[href^="/${section}/"]`);
+      assert.ok(await links.count(), `${section}: expected live entries`);
+      const response = await page.goto(
+        new URL(await links.first().getAttribute('href'), origin).href
+      );
+      assert.equal(response?.status(), 200, `${section}: live detail`);
+      assert.ok(await page.locator('main article time[datetime]').first().isVisible());
+    }
   }
   if (offerCount) await checkNoScriptOffers(offerCount);
   report.offerInteractions = offerCount ? 'passed' : 'no published offers';
@@ -850,9 +861,9 @@ try {
   throw error;
 } finally {
   report.thirdPartyRequests = [...thirdPartyRequests];
-  await writeFile(`${evidence}/report.json`, JSON.stringify(report, null, 2));
+  if (!live) await writeFile(`${evidence}/report.json`, JSON.stringify(report, null, 2));
   await browser.close();
 }
 console.log(
-  `Browser checks passed for ${routes.length} routes at ${widths.join(', ')}px. Evidence: ${evidence}`
+  `Browser checks passed for ${routes.length} routes at ${widths.join(', ')}px.${live ? '' : ' Evidence: ' + evidence}`
 );

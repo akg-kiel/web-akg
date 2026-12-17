@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { getGroups, getServices, getNews } from '../src/lib/server/churchtools.ts';
+import { getGroups, getHomeContent, getServices, getNews } from '../src/lib/server/churchtools.ts';
 
 // Entirely synthetic; never recorded API responses or production identifiers.
 const NOW = Date.parse('2026-10-26T10:00:00Z');
@@ -63,7 +64,10 @@ function source({ grants = allowlist, posts = [], appointments = [] } = {}) {
       assert.equal(parsed.search, '');
       return rows(grants);
     }
-    if (parsed.pathname === '/api/posts') return rows(posts);
+    if (parsed.pathname === '/api/posts') {
+      assert.equal(init.headers.Authorization, undefined);
+      return rows(posts);
+    }
     if (parsed.pathname === '/api/calendars/2/appointments') {
       assert.equal(init.headers.Authorization, undefined); // Public-access proof, not token permissions.
       return rows(appointments);
@@ -89,6 +93,22 @@ function memoryCache() {
 }
 const options = (extra) => ({ token: TOKEN, now: () => NOW, ...extra });
 
+test('private dev server never falls back to a general ChurchTools credential', () => {
+  const { status, stderr, stdout } = spawnSync(process.execPath, ['scripts/dev-churchtools.mjs'], {
+    env: {
+      ...process.env,
+      WEB_AKG_CT_API_TOKEN: '',
+      CT_API_TOKEN: TOKEN,
+      CHURCHTOOLS_TOKEN: TOKEN
+    },
+    encoding: 'utf8',
+    timeout: 10_000
+  });
+  assert.equal(status, 1);
+  assert.match(stderr, /WEB_AKG_CT_API_TOKEN fehlt/);
+  assert.ok(!(stdout + stderr).includes(TOKEN));
+});
+
 test('missing token and explicit approval gate do not touch fetch or cache', async () => {
   const fail = () => assert.fail('No I/O permitted');
   const deps = { fetch: fail, cache: { match: fail, put: fail } };
@@ -110,6 +130,60 @@ test('missing token and explicit approval gate do not touch fetch or cache', asy
       items: []
     });
   }
+});
+
+test('homepage shares grants only within a render and keeps the feeds independent', async () => {
+  const grants = [...allowlist];
+  const mock = source({ grants, posts: [post()], appointments: [appointment()] });
+  const deps = options({ ...mock, servicesApproved: true });
+  const first = await getHomeContent(deps);
+  assert.equal(first.services.status, 'ready');
+  assert.equal(first.news.status, 'ready');
+  assert.equal(first.groups.status, 'disabled');
+  assert.equal(mock.calls.length, 3, 'One grant request, one public read per feed');
+
+  grants.length = 0;
+  const revoked = await getHomeContent(deps);
+  assert.equal(revoked.services.status, 'empty');
+  assert.equal(revoked.news.status, 'empty');
+  assert.equal(mock.calls.length, 4, 'Recheck permissions before any new feed requests');
+
+  grants.push(...allowlist);
+  const partial = await getHomeContent({
+    ...deps,
+    fetch: (url, init) =>
+      new URL(url).pathname === '/api/posts'
+        ? new Response(null, { status: 503 })
+        : mock.fetch(url, init)
+  });
+  assert.equal(partial.services.status, 'ready');
+  assert.equal(partial.news.status, 'unavailable');
+
+  const newsOnly = await getHomeContent(options(mock));
+  assert.equal(newsOnly.services.status, 'disabled');
+  assert.equal(newsOnly.groups.status, 'disabled');
+  assert.equal(newsOnly.news.status, 'ready');
+});
+
+test('homepage fails closed without grants but does not block public groups', async () => {
+  const groups = groupSource([group()]);
+  const deps = options({
+    servicesApproved: true,
+    groupsApproved: true,
+    fetch: (url, init) =>
+      new URL(url).pathname === '/api/website/data'
+        ? new Response(null, { status: 403 })
+        : groups.fetch(url, init)
+  });
+  const home = await getHomeContent(deps);
+  assert.equal(home.services.status, 'unavailable');
+  assert.equal(home.news.status, 'unavailable');
+  assert.equal(home.groups.status, 'ready');
+  const offline = await getHomeContent({ ...deps, token: '' });
+  assert.equal(offline.news.status, 'unavailable');
+  assert.equal(offline.services.status, 'unavailable');
+  assert.equal(offline.groups.status, 'unavailable');
+  assert.equal(groups.calls.length, 2);
 });
 
 test('successful empty, missing whitelist, transport errors and malformed envelopes differ', async () => {
@@ -482,6 +556,7 @@ test('cursor pagination is bounded and uses only fixed-origin endpoints, never s
   const fetch = async (url, init) => {
     if (new URL(url).pathname !== '/api/posts') return mock.fetch(url, init);
     pages++;
+    assert.equal(init.headers.Authorization, undefined);
     const query = new URL(url).searchParams;
     assert.equal(query.get('page'), null);
     if (pages === 1)

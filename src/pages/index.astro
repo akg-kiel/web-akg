@@ -5,12 +5,12 @@ import FeedNote from '../ui/FeedNote.astro';
 import Go from '../ui/interior/Go.astro';
 import NewsRows from '../ui/interior/NewsRows.astro';
 import ServiceDates from '../ui/interior/ServiceDates.astro';
-import { loadGroups, loadNews, loadServices } from '../lib/content';
+import { loadHomeContent } from '../lib/content';
 import { places, vision } from '../lib/site';
 import '../styles/welcome.css';
 
 export const prerender = false;
-const [services, news, groups] = await Promise.all([loadServices(), loadNews(), loadGroups()]);
+const { services, news, groups } = await loadHomeContent();
 Astro.response.headers.set('Cache-Control', 'no-store');
 const next = services.items[0];
 ---

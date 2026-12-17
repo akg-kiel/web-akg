@@ -287,9 +287,10 @@ Entwicklungsabhängigkeiten; weder Browser noch Auditbibliothek gelangen in die 
 `pnpm exec vp run test:browser <URL>` prüft die öffentlichen Seiten bei 320/390/768/1024/1440 px, axe WCAG
 2.2 A/AA auf Mobil/Desktop, Skip-Link, Menütastatur, Escape, Fokus bei Breakpointwechsel,
 200-%-Textgröße, JavaScript-freie Navigation und das Ausbleiben externer Requests.
-Mit lokalen Live-Daten zusätzlich `EXPECT_LIVE_CHURCHTOOLS=1 pnpm exec vp run test:preview`:
-Dies verlangt tatsächlich gerenderte Angebote und Gottesdienste und prüft
-Teaser-Ziele, aufgeklappte Angebote, Suche/Nulltreffer und Zurücksetzen ohne JS.
+Für echte Daten die [private Live-Vorschau](churchtools.md#private-live-vorschau)
+und dort den separaten Browsercheck mit `EXPECT_LIVE_CHURCHTOOLS=1` verwenden.
+Er verlangt tatsächlich gerenderte Angebote, Gottesdienste und Meldungen und prüft
+Detailseiten, Teaser-Ziele, aufgeklappte Angebote, Suche/Nulltreffer und Zurücksetzen ohne JS.
 Ohne Token bleiben die Standardtests reproduzierbar mit geschlossenen Gates.
 Das ersetzt keine echte Screenreader- oder Geräteprüfung.
 

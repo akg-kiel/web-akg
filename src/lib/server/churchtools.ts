@@ -236,13 +236,14 @@ async function readJson(response: Response, maxBytes = MAX_BYTES): Promise<unkno
 async function fetchEnvelope(
   path: string,
   options: Options,
-  signal: AbortSignal,
-  anonymous = false
+  signal: AbortSignal
 ): Promise<ObjectData> {
+  // Public content must be visible without any privileges of the technical account.
+  const needsLogin = path === '/website/data' || path === '/group/grouptypes';
   const response = await (options.fetch ?? fetch)(`${API}${path}`, {
     headers: {
       Accept: 'application/json',
-      ...(!anonymous ? { Authorization: `Login ${options.token}` } : {})
+      ...(needsLogin ? { Authorization: `Login ${options.token}` } : {})
     },
     // Workers has no redirect:error mode. Inspect responses without following them.
     redirect: 'manual',
@@ -270,24 +271,23 @@ async function fetchEnvelope(
   return envelope;
 }
 
-async function fetchRows(path: string, options: Options, signal: AbortSignal, anonymous = false) {
-  return (await fetchEnvelope(path, options, signal, anonymous)).data as unknown[];
+async function fetchRows(path: string, options: Options, signal: AbortSignal) {
+  return (await fetchEnvelope(path, options, signal)).data as unknown[];
 }
 
-async function whitelist(
-  options: Options,
-  signal: AbortSignal,
-  domainType: string
-): Promise<Set<string>> {
+async function readGrants(options: Options, signal: AbortSignal) {
   // No domainData include: avoid retrieving staff names or other unused resource fields.
   const rows = await fetchRows('/website/data', options, signal);
-  const ids = new Set<string>();
+  const calendars = new Set<string>();
+  const postGroups = new Set<string>();
   for (const row of rows) {
     const item = object(row);
-    if (typeof item.domainType !== 'string' || !numericId(item.domainId)) throw INVALID_SOURCE;
-    if (item.domainType === domainType) ids.add(numericId(item.domainId)!);
+    const id = numericId(item.domainId);
+    if (typeof item.domainType !== 'string' || !id) throw INVALID_SOURCE;
+    if (item.domainType === 'calendar') calendars.add(id);
+    if (item.domainType === 'posts-in-group') postGroups.add(id);
   }
-  return ids;
+  return { calendars, postGroups };
 }
 
 function projectItems<T extends { id: string }>(
@@ -396,7 +396,7 @@ export async function getGroups(
         page: String(page)
       });
       // Anonymous reads prove public visibility independently of the token's permissions.
-      const envelope = await fetchEnvelope(`/groups?${query}`, options, signal, true);
+      const envelope = await fetchEnvelope(`/groups?${query}`, options, signal);
       const rows = envelope.data as unknown[];
       const pagination = object(object(envelope.meta).pagination);
       if (
@@ -462,24 +462,47 @@ export async function getGroups(
   });
 }
 
-export async function getServices(
-  options: Options & { servicesApproved?: boolean }
+type ServiceOptions = Options & { servicesApproved?: boolean };
+
+export function getServices(options: ServiceOptions) {
+  return serviceFeed(options, readGrants);
+}
+
+export function getNews(options: Options) {
+  return newsFeed(options, readGrants);
+}
+
+export async function getHomeContent(options: ServiceOptions & { groupsApproved?: boolean }) {
+  // Share one in-flight grant check for this render only, never across requests.
+  let pending: ReturnType<typeof readGrants> | undefined;
+  const grants: typeof readGrants = (opts, signal) => (pending ??= readGrants(opts, signal));
+  const [services, news, groups] = await Promise.all([
+    serviceFeed(options, grants),
+    newsFeed(options, grants),
+    getGroups(options)
+  ]);
+  return { services, news, groups };
+}
+
+async function serviceFeed(
+  options: ServiceOptions,
+  grants: typeof readGrants
 ): Promise<ContentResult<EventItem>> {
   if (options.servicesApproved !== true) return { status: 'disabled', items: [] };
   return content(options, publicEvent, async (signal, now) => {
-    const calendars = await whitelist(options, signal, 'calendar');
+    const { calendars } = await grants(options, signal);
     if (!calendars.has('2')) return [];
     const query = new URLSearchParams(serviceWindow(now));
     // isPublic is a legacy category flag, not a permission check. An anonymous
     // request also proves public access; a token must not grant extra calendar data.
-    const rows = await fetchRows(`/calendars/2/appointments?${query}`, options, signal, true);
+    const rows = await fetchRows(`/calendars/2/appointments?${query}`, options, signal);
     return projectItems(rows, mapService, now).sort((a, b) => a.start.localeCompare(b.start));
   });
 }
 
-export async function getNews(options: Options): Promise<ContentResult<NewsItem>> {
+function newsFeed(options: Options, grants: typeof readGrants): Promise<ContentResult<NewsItem>> {
   return content(options, publicNews, async (signal, now) => {
-    const groups = await whitelist(options, signal, 'posts-in-group');
+    const { postGroups: groups } = await grants(options, signal);
     if (!groups.size) return [];
     const query = new URLSearchParams({
       group_visibility: 'public',

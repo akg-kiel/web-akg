@@ -50,6 +50,9 @@ try {
       { id: 'synthetic-gamma', name: 'Synthetic Gamma', type: 'Synthetic category' },
       { id: 'synthetic-delta', name: 'Synthetic Delta', type: 'Synthetic category' }
     ];
+    export async function loadHomeContent() {
+      return { services: await loadServices(), news: await loadNews(), groups: await loadGroups() };
+    }
     export async function loadGroups() { return { status: 'ready' as const, items }; }
     export async function loadServices() { return { status: 'ready' as const, items: [
       { id: 'synthetic-service', title: 'Synthetic service with a long title for responsive layout testing', start: '2099-01-25T09:00:00Z', end: '2099-01-25T10:00:00Z', allDay: false },
@@ -65,8 +68,7 @@ try {
   );
   const homePath = join(fixture, 'src/pages/index.astro');
   const home = await readFile(homePath, 'utf8');
-  const sourceRead =
-    'const [services, news, groups] = await Promise.all([loadServices(), loadNews(), loadGroups()]);';
+  const sourceRead = 'const { services, news, groups } = await loadHomeContent();';
   assert.ok(home.includes(sourceRead), 'Fixture must override the actual homepage source results');
   await writeFile(
     homePath,

@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "vp run types && astro dev",
+    "dev:churchtools": "vp run types && node scripts/dev-churchtools.mjs",
     "build": "vp run types && astro check && astro build && node scripts/check-cloudflare-build.mjs",
     "deploy": "wrangler deploy",
     "preview": "vp run types && astro preview",

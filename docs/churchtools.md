@@ -1,8 +1,42 @@
 # AKG-59 · Öffentliche ChurchTools-Daten im MVP
 
+## Private Live-Vorschau
+
+Nach dem [Setup](../README.md#projekt-bedienen) den normalen Dev-Server stoppen.
+Aus dem Projektverzeichnis mit dem eingeschränkten WEB-AKG-Lesezugang starten:
+
+```sh
+devenv shell -- pnpm exec vp run dev:churchtools ../ct-api/.env
+```
+
+Das Argument ist der Pfad zur vorhandenen Datei **außerhalb** des Worktrees,
+nicht der Token. Ohne Argument muss `WEB_AKG_CT_API_TOKEN` bereits in der
+Prozessumgebung gesetzt sein. Das Skript übernimmt aus der Datei ausschließlich
+diesen Schlüssel, nie `CT_API_TOKEN`. Die Datei nicht per `source` laden.
+
+Astro startet mit automatischem Neuladen auf `127.0.0.1` (Port siehe Log).
+Startseite, `/gottesdienste`, `/aktuelles`, die jeweiligen Detailseiten und
+`/angebote` verwenden dieselben serverseitigen Filter wie der reguläre Worker.
+Nur diese lokale Instanz öffnet beide Freigabeschalter für die Sichtprüfung.
+Für Skripte und Styles greift in dieser Vorschau der Vite-Devserver; der Worker
+prüft weiterhin die Medienfreigaben. Die temporäre Wrangler-Konfiguration enthält
+nur den **Namen** des erforderlichen Secrets; der Wert kommt aus dem Prozess. Keine neue `.dev.vars`, kein Build
+und keine Änderung an den öffentlichen Bindings. Keine Portfreigabe, Tunnel
+oder Weitergabe der Inhalte. Mit Ctrl+C beenden, auch vor Build und Quality.
+
+Für den Browsercheck bei laufendem Server (URL ggf. anpassen):
+
+```sh
+EXPECT_LIVE_CHURCHTOOLS=1 devenv shell -- pnpm exec vp run test:browser http://127.0.0.1:4321
+```
+
+Dieser Check erwartet mindestens einen Treffer je Quelle, folgt den Detailpfaden
+und prüft die Gruppensuche ohne JavaScript. Live-Screenshots bleiben im Speicher.
+Eine leere, aber funktionierende Quelle erfüllt diesen Sichttest bewusst nicht.
+
 ## Schnittstelle und Freigaben
 
-`src/lib/server/churchtools.ts` exportiert `EventItem`, `NewsItem`, `ContentResult<T>`, `getServices({ token?, servicesApproved?, cache? })` und `getNews({ token?, cache? })` und `getGroups({ token?, groupsApproved?, cache? })`. Der Aufrufer übergibt das Server-Secret. Der bisherige optionale `cache`-Parameter wird ignoriert; die Laufzeit verwendet keine Cache-API-Instanz mehr. Das Modul liest keine Umgebung oder Dateien, importiert keine Cloudflare-Laufzeit und besitzt keinen globalen veränderlichen Cache. `fetch` und `now` sind zusätzliche Test-Seams; normale Aufrufer lassen sie weg.
+`src/lib/server/churchtools.ts` liefert über `getServices`, `getNews` und `getGroups` jeweils ein `ContentResult<T>` mit `EventItem`, `NewsItem` oder `GroupOffer`. Die Startseite lädt alle drei über `getHomeContent`. Der Aufrufer übergibt das Server-Secret. Der bisherige optionale `cache`-Parameter wird ignoriert; die Laufzeit verwendet keine Cache-API-Instanz mehr. Das Modul liest keine Umgebung oder Dateien, importiert keine Cloudflare-Laufzeit und besitzt keinen globalen veränderlichen Cache. `fetch` und `now` sind zusätzliche Test-Seams; normale Aufrufer lassen sie weg.
 
 - Ohne Token: `unavailable`, keine Netzwerk- oder Cache-Abfrage.
 - Gottesdienste ohne **ausdrücklich** `servicesApproved: true`: `disabled`, ebenfalls ohne I/O. Diese Sperre hat Vorrang vor dem Tokenstatus und bestehenden Cache-Einträgen. Sie bleibt gesetzt, bis die fachliche Korrektur des Eintrags „in Planung“ aus AKG-75 bestätigt ist. Keine Titelheuristik.
@@ -21,7 +55,7 @@ Geprüft anhand der installationsspezifischen [OpenAPI-Spezifikation](https://ak
 | `GET /api/calendars/2/appointments?from=…&to=…` | `{ data: [{ appointment: { base, calculated }, … }], meta: { count } }`. Keine veralteten Top-Level-Aliase. `base.calendar.id=2`, `base.calendar.isPublic=true`, `base.isInternal=false`; Zeit aus `calculated.startDate/endDate`. |
 | `GET /api/posts`                                | `{ data: [Post, …], meta: { count } }`; `group.domainIdentifier` muss zu einer aktuellen `posts-in-group`-Freigabe gehören, `group.domainType=group`, `groupVisibility=public`, `visibility=group_visible`, `isBanned=false`.      |
 
-**Wichtige Schema-Details:** `isPublic` am Kalender ist laut aktuellem Schema ein veralteter Kategorieindikator, kein Berechtigungsnachweis. Deshalb wird der Terminabruf zusätzlich **anonym** durchgeführt; der Login-Token darf keine erweiterten Kalenderrechte vermitteln. Die dynamische Website-Freigabe wird weiterhin authentifiziert gelesen. Der Token fehlt nicht versehentlich am Kalenderabruf.
+**Wichtige Schema-Details:** `isPublic` am Kalender ist laut aktuellem Schema ein veralteter Kategorieindikator, kein Berechtigungsnachweis. Deshalb wird der Terminabruf zusätzlich **anonym** durchgeführt; der Login-Token darf keine erweiterten Kalenderrechte vermitteln. Auch Beiträge (einschließlich Folgeseiten) und Gruppen werden anonym abgerufen. Ausschließlich `/website/data` und `/group/grouptypes` erhalten den Login-Header.
 
 `/posts` verwendet keine Seitennummern: Nach jeweils 100 Datensätzen werden `before` (letztes `publishedDate`) und `last_post_identifier` (letzte `guid`) gesetzt. Ein nicht rückwärts fortschreitender Cursor wird abgelehnt. Es werden höchstens 10 Seiten gelesen; ein unvollständiger Feed wird nicht veröffentlicht. Von der Quelle gelieferte Links oder URLs werden nie verfolgt.
 
@@ -41,7 +75,7 @@ Pagination: maximal zehn Seiten/1.000 Rohdatensätze; `current`, `limit`, `lastP
 
 Nur GUID, Name, Typname und vorhandene Beschreibung/Treffzeit/Wochentag/HTTPS-Gruppenhomepage erreichen `GroupOffer`; das optionale Enddatum bleibt für die Ablaufprüfung vor der Rückgabe erhalten. Beschreibungen sind escaped Plaintext, keine HTML-/Markdown-Ausführung. URLs mit Benutzername/Passwort oder anderem Protokoll werden weggelassen. Keine Rollen, Personen, Mitgliedszahlen, Bilder, Adressen oder weiteren Rohfelder gelangen in die Ausgabe.
 
-Startseite: drei alphabetisch erste Angebote mit kurzem Text und Link zum jeweiligen Abschnitt. `/angebote`: serverseitige GET-Suche, Kategorien aus Quelldaten und native `details`; ein Teaser-Link öffnet seinen Abschnitt serverseitig per GUID. Kein JavaScript nötig, kein lokaler Angebotsbestand. HTML bleibt `Cache-Control: no-store`.
+Startseite: Namen der ersten drei Angebote in alphabetischer Reihenfolge mit Link zum jeweiligen Abschnitt. `/angebote`: serverseitige GET-Suche, Kategorien aus Quelldaten und native `details`; ein Teaser-Link öffnet seinen Abschnitt serverseitig per GUID. Kein JavaScript nötig, kein lokaler Angebotsbestand. HTML bleibt `Cache-Control: no-store`.
 
 ## Sicherheits- und Fehlergrenzen
 
@@ -56,7 +90,7 @@ Startseite: drei alphabetisch erste Angebote mit kurzem Text und Link zum jeweil
 
 **Review-Korrektur 13.11.2026:** Die frühere 30-Minuten-/6-Stunden-Regel ist für alle drei Inhaltstypen deaktiviert. Die Cache API besitzt keine atomare Schreibordnung, die Quelle liefert keine verwendete Publikationsrevision. Überlappende Abrufe konnten einen neueren Freigabeentzug durch einen älteren Snapshot überschreiben. Ein nicht atomarer Read-before-write-Vergleich oder ein Isolate-lokaler Lock wäre keine verlässliche Korrektur.
 
-- News, Gruppen und Kalenderfreigaben werden bei jedem freigegebenen Aufruf neu gelesen. Derselbe gemeinsame Ladepfad verhindert auch entsprechende Kalender-Rennen.
+- News, Gruppen und Kalenderfreigaben werden bei jedem freigegebenen Aufruf neu gelesen. Nur innerhalb **einer** Startseitenanfrage teilen sich News und Kalender denselben Abruf von `/website/data`. Fällt er aus, bleiben die Gruppen unabhängig verfügbar. Fällt nur ein Inhaltstyp aus, funktionieren die übrigen weiter.
 - Keine Cache-Lese-/Schreibzugriffe, kein Stale-Fallback und kein globaler In-Memory-Ersatz. Der bisherige optionale `cache`-Parameter wird nur zur Aufruferkompatibilität akzeptiert und ignoriert. Die Laufzeit reicht keine Cache-Bindung mehr hinein.
 - Alte Cache-Einträge werden nicht mehr ausgewählt; vorhandene Einträge laufen nach ihrem bisherigen begrenzten TTL aus. Neue Antworten persistieren keine Veröffentlichungssnapshots.
 - Jede erfolgreiche Antwort wird vor der Rückgabe erneut auf Felder und Zeitgrenzen projiziert. Ein noch laufender Gottesdienst bleibt über Berliner Mitternacht sichtbar; sein Start muss nicht am heutigen Tag liegen.

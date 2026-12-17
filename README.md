@@ -73,10 +73,19 @@ Checks ohne interaktive Shell:
 devenv test --clean
 ```
 
-Ohne ChurchTools-Token sind
-gesperrte oder nicht verfügbare Daten kein Fehler der Installation; es werden keine
-Beispieldaten erfunden. Gottesdienste bleiben über `SERVICES_APPROVED = "false"`
-gesperrt, bis die Quelle bereinigt und ausdrücklich freigegeben wurde.
+### Mit echten ChurchTools-Inhalten gestalten
+
+Nach dem Setup **anstelle von** `devenv up` die [private Live-Vorschau](docs/churchtools.md#private-live-vorschau)
+starten (hier mit der vorhandenen Datei im benachbarten Workspace):
+
+```sh
+devenv shell -- pnpm exec vp run dev:churchtools ../ct-api/.env
+```
+
+Die lokale URL steht im Serverlog. Nur auf Loopback verwenden, nicht per Tunnel
+teilen. Der normale Start und öffentliche Builds bleiben unverändert: ohne
+Token keine Ersatzdaten; Gottesdienste und Gruppen bleiben bis zur jeweiligen
+fachlichen Freigabe gesperrt.
 
 Der Worker `web-akg` hat noch keine Produktionsdomain, keine
 `workers.dev`-Hauptadresse und keine Mail-Bindings. Alle Worker-Antworten bleiben

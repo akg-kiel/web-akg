@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { getGroups, getNews, getServices } from './server/churchtools';
+import { getGroups, getHomeContent, getNews, getServices } from './server/churchtools';
 
 // Called only from SSR frontmatter; credentials never become component props.
 function options() {
@@ -13,6 +13,10 @@ function options() {
     servicesApproved: bindings.SERVICES_APPROVED === 'true',
     groupsApproved: bindings.GROUPS_APPROVED === 'true'
   };
+}
+
+export function loadHomeContent() {
+  return getHomeContent(options());
 }
 
 export function loadServices() {
