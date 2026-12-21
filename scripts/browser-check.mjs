@@ -292,6 +292,12 @@ async function checkHome(page) {
   );
   assert.deepEqual([first.lines, second.lines], [1, 1], 'One line each at normal text size');
   assert.deepEqual(first.style, second.style, 'Equal emphasis for both statements');
+  const sectionSizes = await page
+    .locator('main h2')
+    .evaluateAll((headings) =>
+      headings.map((heading) => parseFloat(getComputedStyle(heading).fontSize))
+    );
+  assert.ok(Math.max(...sectionSizes) < parseFloat(first.style.fontSize), 'Welcome title leads');
   assert.ok(second.textWidth > 0.9 * second.box.width, 'Text fills the raised area');
   const actions = heroActions(page);
   // These are the agreed UI colors, not samples from the original logo artwork.
@@ -327,11 +333,13 @@ async function checkHome(page) {
     'Full listings, contact and the main church'
   );
   await checkLinks(hero(page), topicPaths, 'Direct access to both topics without the menu');
+  const footer = page.getByRole('contentinfo');
   await checkLinks(
-    page.getByRole('contentinfo'),
-    [...topicPaths, ...placePaths],
-    'Footer destinations'
+    footer.getByRole('navigation', { name: 'Zum Einstieg im Footer' }),
+    ['/besuch', ...topicPaths],
+    'First-visit links grouped together'
   );
+  await checkLinks(footer, [...primaryPaths, ...placePaths], 'Footer destinations');
   assert.equal(await main.locator('a[href^="/gemeindehaus-"]').count(), 0);
   assert.ok(await main.getByRole('link', { name: 'Alle Beiträge' }).isVisible());
   const figure = hero(page).locator('figure:has(img)');

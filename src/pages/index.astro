@@ -76,8 +76,10 @@ const [featuredGroups, featuredNews] = await Promise.all([
 
   <section class="wrap dispatches" aria-labelledby="nachrichten">
     <h2 id="nachrichten">Neues aus der Gemeinde</h2>
-    <FeedNote result={news} subject="Beiträge" />
-    {featuredNews.length > 0 && <NewsRows items={featuredNews} compact />}
+    <div class="dispatch-list">
+      <FeedNote result={news} subject="Beiträge" />
+      {featuredNews.length > 0 && <NewsRows items={featuredNews} compact />}
+    </div>
     <Go href="/aktuelles">Alle Beiträge</Go>
   </section>
 
@@ -89,9 +91,11 @@ const [featuredGroups, featuredNews] = await Promise.all([
         <p>Dabei leben wir selbst von Gottes Gnade. Und wir hoffen, dass du von dieser Gnade auch bei uns etwas erlebst.</p>
         <p>{vision}</p>
         <Go href="/gemeinde#leitbild">Unser Leitbild</Go>
+      </div>
+      <div class="visit-note">
+        <Picture view="arches" />
         <p id="orte">Du möchtest uns in der <a href="/petruskirche">Petruskirche in Kiel-Wik</a> besuchen? Bei Fragen hilft dir das <a href="/kontakt">Gemeindebüro</a>.</p>
       </div>
-      <Picture view="arches" />
     </div>
   </section>
 </Site>

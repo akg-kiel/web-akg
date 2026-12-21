@@ -65,23 +65,25 @@ const chapters = [
       <ContentState result={groups} subject="Gruppenangebote" />
       {chapters.map(chapter => {
         const offers = chapter.offers.map(id => byId.get(id)).filter(offer => offer !== undefined);
-        return <section id={chapter.id} class="youth-chapter">
+        return <section id={chapter.id} class="guide-row youth-chapter">
           <div class="in-copy">
             <h2>{chapter.title}</h2>
             <p>{chapter.text}</p>
             {chapter.id === 'jugend' && youngAdults && <p>Die {youngAdults.name} ist ein Treffpunkt für junge Erwachsene und Studierende. Hier wird zusammen gekocht, gesungen und gebetet.</p>}
           </div>
-          {offers.length > 0 && <ul role="list">
+          {offers.length > 0 && <ul class="guide-links" role="list">
             {offers.map(offer => <li>
               <Go href={offerPath(offer.id)}>{offer.name}</Go>
             </li>)}
           </ul>}
         </section>;
       })}
-      <aside class="browse-links">
+      <aside class="guide-row">
         <h2>Noch Fragen?</h2>
-        <Go href="/kontakt#gemeindebuero">Zum Gemeindebüro</Go>
-        <Go href="/angebote">Alle Angebote und Gruppen</Go>
+        <div class="guide-links">
+          <Go href="/kontakt#gemeindebuero">Zum Gemeindebüro</Go>
+          <Go href="/angebote">Alle Angebote und Gruppen</Go>
+        </div>
       </aside>
     </div>
   </div>

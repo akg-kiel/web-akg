@@ -17,41 +17,47 @@ Astro.response.headers.set('Cache-Control', 'no-store');
     </div>
     <Picture view="welcome" priority />
   </header>
-  <div class="in-columns">
-    <div class="in-chapters">
-      <section class="in-prose">
+  <div class="browse">
+    <section class="wrap guide-row">
+      <div class="in-copy">
         <h2>Wann und wo feiern wir?</h2>
         <p>Die Uhrzeit steht beim jeweiligen Gottesdienst. Wenn du wissen möchtest, wo wir feiern oder wie du ins Gebäude kommst, frag gern im Gemeindebüro nach.</p>
-        <div class="actions">
-          <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
-          <Go href="/gemeinde#orte">Kirche und Gemeindehäuser</Go>
-          <Go href="/kontakt">Zum Gemeindebüro</Go>
-        </div>
-      </section>
-      <section class="in-prose">
-        <h2>Mit Kindern</h2>
-        <p>Ihr möchtet als Familie kommen? Fragt gern vorab, ob die Kinder an diesem Sonntag gemeinsam Kindergottesdienst feiern.</p>
-        <Go href="/angebote/kinder-jugend">Kinder &amp; Jugend</Go>
-      </section>
-      <section class="in-prose">
-        <h2>Von zu Hause aus</h2>
-        <p>Auf YouTube kannst du dir schon vor deinem Besuch einen Gottesdienst ansehen oder eine Predigt anhören.</p>
-        <Go href={youtubeChannel} external>Gottesdienste auf YouTube</Go>
-      </section>
-      <section class="in-prose">
-        <h2>Im Gottesdienst</h2>
-        <p>Du musst die Lieder und Gebete nicht kennen, um mit uns zu feiern. Wenn du nach dem Gottesdienst noch eine Frage hast oder einfach Hallo sagen möchtest, sprich uns gern an.</p>
-      </section>
-      <section class="in-prose">
+      </div>
+      <div class="guide-links">
+        <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
+        <Go href="/gemeinde#orte">Kirche und Gemeindehäuser</Go>
+        <Go href="/kontakt">Zum Gemeindebüro</Go>
+      </div>
+    </section>
+    <div class="wrap guide-row">
+      <div class="in-chapters">
+        <section class="in-prose">
+          <h2>Mit Kindern</h2>
+          <p>Ihr möchtet als Familie kommen? Fragt gern vorab, ob die Kinder an diesem Sonntag gemeinsam Kindergottesdienst feiern.</p>
+          <Go href="/angebote/kinder-jugend">Kinder &amp; Jugend</Go>
+        </section>
+        <section class="in-prose">
+          <h2>Von zu Hause aus</h2>
+          <p>Auf YouTube kannst du dir schon vor deinem Besuch einen Gottesdienst ansehen oder eine Predigt anhören.</p>
+          <Go href={youtubeChannel} external>Gottesdienste auf YouTube</Go>
+        </section>
+        <section class="in-prose">
+          <h2>Im Gottesdienst</h2>
+          <p>Du musst die Lieder und Gebete nicht kennen, um mit uns zu feiern. Wenn du nach dem Gottesdienst noch eine Frage hast oder einfach Hallo sagen möchtest, sprich uns gern an.</p>
+        </section>
+      </div>
+      <Picture view="door" />
+    </div>
+    <section class="wrap guide-row">
+      <div class="in-copy">
         <h2>Leute kennenlernen</h2>
         <p>Manchmal kommt man in einer kleinen Runde leichter ins Gespräch. Beim Kirchkaffee nach dem Gottesdienst kannst du dich einfach dazusetzen.</p>
+      </div>
+      <div class="guide-links">
         <CurrentSiteLink to="newcomers">Zum Video „Der blaue Pott“</CurrentSiteLink>
-        <div class="actions">
-          <Go href="/angebote">Zu den Gruppen</Go>
-          <Go href="/gemeinde">Unser Glaube und unsere Gemeinde</Go>
-        </div>
-      </section>
-    </div>
-    <Picture view="door" />
+        <Go href="/angebote">Zu den Gruppen</Go>
+        <Go href="/gemeinde">Unser Glaube und unsere Gemeinde</Go>
+      </div>
+    </section>
   </div>
 </Interior>
