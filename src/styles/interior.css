@@ -501,7 +501,7 @@ details[open] > summary > .in-plus::after {
   color: var(--blue);
   font-size: var(--lead);
 }
-.month .in-directory > li {
+.month .in-entry-link {
   padding-block: 1.25rem;
   border-bottom: var(--divider);
 }

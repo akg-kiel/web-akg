@@ -134,23 +134,19 @@ main:focus {
 .route-link {
   color: var(--blue);
 }
-.route-link svg {
-  width: 0.9em;
-  height: 0.9em;
+.route-link svg,
+.in-directory a svg {
+  width: 1em;
+  height: 1em;
 }
-.route-link,
-.group-samples a,
-.in-news-row a,
-.in-entry-link h3 {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+.route-link:has(svg),
+.in-trail a,
+.in-directory a {
+  text-decoration: none;
 }
-:is(.route-link, .group-samples a, .in-news-row a):is(:hover, :focus-visible),
+:is(.route-link, .in-trail a, .in-news-row a):is(:hover, :focus-visible),
 .in-entry-link:is(:hover, :focus-visible) h3 {
-  text-decoration-color: currentColor;
-  text-decoration-thickness: 2px;
+  text-decoration: underline 2px;
 }
 
 .parish-photo {
@@ -452,16 +448,20 @@ main:focus {
 .in-directory a {
   color: var(--ink);
 }
+.in-directory a svg {
+  color: var(--blue);
+  margin-left: auto;
+}
 .feed-note {
   max-width: 62ch;
   color: var(--muted);
   font-size: 1rem;
 }
-.in-entry-link {
+.in-entry-link,
+.in-news-row h3 a {
   display: flex;
   align-items: center;
   gap: 1rem;
-  text-decoration: none;
 }
 .in-entry-link time {
   color: var(--muted);
@@ -473,8 +473,6 @@ main:focus {
   margin-bottom: 0.5rem;
 }
 .in-news-row h3 a {
-  display: flex;
-  align-items: center;
   min-height: 44px;
 }
 .in-news-row p,

@@ -1,6 +1,7 @@
 ---
 import type { EventItem } from '../../lib/server/churchtools';
 import { detailPath, formatCalendarDay, formatServiceTime } from '../../lib/site';
+import Arrow from '../Arrow.astro';
 interface Props { items: EventItem[]; showCalendar?: boolean }
 const { items, showCalendar = false } = Astro.props;
 ---
@@ -10,7 +11,7 @@ const { items, showCalendar = false } = Astro.props;
       {showCalendar && <span class="calendar-leaf" aria-hidden="true">
         {formatCalendarDay(item.start).map(part => <span>{part}</span>)}
       </span>}
-      <div><time datetime={item.start}>{formatServiceTime(item).replaceAll(' Uhr', '\u00a0Uhr')}</time><h3>{item.title}</h3></div>
+      <div><time datetime={item.start}>{formatServiceTime(item).replaceAll(' Uhr', '\u00a0Uhr')}</time><h3>{item.title}</h3></div><Arrow />
     </a>
   </li>)}
 </ul>

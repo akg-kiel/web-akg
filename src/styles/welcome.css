@@ -158,7 +158,8 @@
   background: var(--green-wash);
 }
 .together-copy h2,
-.together-copy > .route-link {
+.together-copy > .route-link,
+.group-samples svg {
   color: var(--green);
 }
 .together-copy > .route-link,
@@ -175,9 +176,8 @@
   gap: 0 1.5rem;
 }
 .group-samples a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+  color: var(--ink);
+  gap: 0.45em;
   padding-block: 0.5rem;
   font-weight: 550;
 }
