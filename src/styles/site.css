@@ -134,19 +134,25 @@ main:focus {
 .route-link {
   color: var(--blue);
 }
-.route-link svg,
-.in-entry-link svg,
-.in-news-row svg {
-  width: 1em;
-  height: 1em;
+.route-link svg {
+  width: 0.9em;
+  height: 0.9em;
 }
-.route-link:has(svg) {
-  text-decoration: none;
-}
-.route-link:hover {
+.route-link,
+.group-samples a,
+.in-news-row a,
+.in-entry-link h3 {
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+:is(.route-link, .group-samples a, .in-news-row a):is(:hover, :focus-visible),
+.in-entry-link:is(:hover, :focus-visible) h3 {
+  text-decoration-color: currentColor;
   text-decoration-thickness: 2px;
 }
+
 .parish-photo {
   min-width: 0;
   overflow: clip;
@@ -446,9 +452,6 @@ main:focus {
 .in-directory a {
   color: var(--ink);
 }
-.in-directory a svg {
-  color: var(--blue);
-}
 .feed-note {
   max-width: 62ch;
   color: var(--muted);
@@ -457,7 +460,6 @@ main:focus {
 .in-entry-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
   text-decoration: none;
 }
@@ -470,20 +472,10 @@ main:focus {
   font-weight: 550;
   margin-bottom: 0.5rem;
 }
-.in-entry-link:hover h3 {
-  text-decoration: underline;
-}
 .in-news-row h3 a {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 1rem;
   min-height: 44px;
-  text-decoration: none;
-}
-.in-news-row h3 a:hover,
-.in-directory a:focus-visible {
-  text-decoration: underline;
 }
 .in-news-row p,
 .feed-note + .in-directory {
@@ -499,11 +491,9 @@ main:focus {
     transform: scale(0.97);
   }
   .menu > summary path,
-  .route-link svg,
   .action svg {
     transition: transform 240ms var(--ease);
   }
-  .route-link:hover svg,
   .action:hover svg {
     transform: translateX(0.2em);
   }

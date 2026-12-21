@@ -1,8 +1,5 @@
-.welcome,
-.vision {
-  background: var(--sky);
-}
 .welcome {
+  background: var(--sky);
   overflow: clip;
   padding-bottom: clamp(2rem, 4vw, 4rem);
 }
@@ -157,15 +154,11 @@
   letter-spacing: -0.03em;
   line-height: 1.18;
 }
-.next-date svg {
-  margin-left: auto;
-}
 .community {
   background: var(--green-wash);
 }
 .together-copy h2,
-.together-copy > .route-link,
-.group-samples svg {
+.together-copy > .route-link {
   color: var(--green);
 }
 .together-copy > .route-link,
@@ -176,24 +169,24 @@
 .group-samples {
   margin-top: 1.5rem;
 }
-.group-samples li + li {
-  border-top: var(--divider);
+.group-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
 }
 .group-samples a {
-  display: flex;
-  justify-content: space-between;
-  color: var(--ink);
-  padding-block: 0.875em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 0.5rem;
+  font-weight: 550;
 }
-.dispatches .in-directory > li + li {
-  --row-gap: clamp(1.25rem, 1.8vw, 1.75rem);
-  margin-top: var(--row-gap);
-  padding-top: var(--row-gap);
-  border-top: var(--divider);
+.dispatches {
+  border-bottom: var(--divider);
 }
 .dispatches .in-news-row time {
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--small);
   margin: 0;
 }
 .dispatches h3 {

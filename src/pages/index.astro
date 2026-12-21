@@ -65,7 +65,7 @@ const [featuredGroups, featuredNews] = await Promise.all([
         <FeedNote result={groups} subject="Gruppen" />
         {featuredGroups.length > 0 && <ul role="list" class="group-samples">
           {featuredGroups.map(group => <li><h3>
-            <Go href={offerPath(group.id)}>{group.name}</Go>
+            <a href={offerPath(group.id)}>{group.name}</a>
           </h3></li>)}
         </ul>}
         <Go href="/angebote">{groups.items.length > 3 ? `Alle ${groups.items.length} Angebote und Gruppen` : 'Angebote und Gruppen'}</Go>

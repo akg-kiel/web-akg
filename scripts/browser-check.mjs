@@ -763,16 +763,16 @@ async function checkNoScriptFallback() {
   await page.keyboard.press('Enter');
   const links = menu.getByRole('link');
   await tabTo(page, links.last(), (await links.count()) + (await menu.locator('.flydown').count()));
-  const breadcrumb = page
-    .getByRole('navigation', { name: 'Brotkrumennavigation' })
-    .getByRole('link', { name: 'Startseite' });
-  await tabTo(page, breadcrumb, 1);
+  const firstAction = page
+    .getByRole('main')
+    .getByRole('link', { name: 'Wie wir Gottesdienst feiern' });
+  await tabTo(page, firstAction, 1);
   assert.ok(
-    await breadcrumb.evaluate((link) => {
+    await firstAction.evaluate((link) => {
       const r = link.getBoundingClientRect();
       return link.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
     }),
-    'Tabbing past the open menu must leave the breadcrumb visibly focused without JS'
+    'Tabbing past the open menu must leave the first page action visibly focused without JS'
   );
   await goto(page, '/');
   const toTop = page.getByRole('contentinfo').locator('a[href^="#"]');
@@ -797,8 +797,10 @@ async function checkNoScriptFallback() {
     .getByRole('link', { name: /Kinder & Jugend/ })
     .click();
   assert.equal(new URL(page.url()).pathname, '/angebote/kinder-jugend');
+  await checkLinks(page.locator('main .in-trail'), ['/angebote'], 'Back to all offers');
   await goto(page, '/kontakt');
   await page.locator('main a[href="/kontakt/kirche-im-leben"]').click();
+  await checkLinks(page.locator('main .in-trail'), ['/kontakt'], 'Back to contact');
   const topics = page.locator('main details');
   assert.equal(await topics.count(), 5);
   assert.equal(await page.locator('main details[open]').count(), 0);
