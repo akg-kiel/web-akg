@@ -3,12 +3,13 @@ import Site from '../layouts/Site.astro';
 import Picture from '../ui/Picture.astro';
 import FeedNote from '../ui/FeedNote.astro';
 import Go from '../ui/interior/Go.astro';
+import Arrow from '../ui/Arrow.astro';
 import NewsRows from '../ui/interior/NewsRows.astro';
 import ServiceDates from '../ui/interior/ServiceDates.astro';
 import { loadHomeContent } from '../lib/content';
 import { editorialDb } from '../lib/server/admin-config';
 import { homepageItems } from '../lib/server/editorial';
-import { offerPath, vision } from '../lib/site';
+import { offerPath, topicLinks, vision } from '../lib/site';
 import '../styles/welcome.css';
 
 export const prerender = false;
@@ -29,9 +30,19 @@ const [featuredGroups, featuredNews] = await Promise.all([
         <span>Wir sind Gemeinde Jesu.</span>
         <span>Wir sind ein Ort der Gnade.</span>
       </h1>
-      <div class="actions">
-        <Go href="/besuch" primary>Mein erster Besuch</Go>
-        <a class="route-link" href="/gemeinde">Über uns</a>
+      <div class="welcome-links">
+        <div class="actions">
+          <Go href="/besuch" primary>Mein erster Besuch</Go>
+          <a class="route-link" href="/gemeinde">Über uns</a>
+        </div>
+        <nav class="welcome-topics" aria-label="Themen">
+          {topicLinks.map(({href, label, detail}) => (
+            <a href={href}>
+              <span>{label} <Arrow /></span>
+              <small>{detail}</small>
+            </a>
+          ))}
+        </nav>
       </div>
     </div>
   </section>

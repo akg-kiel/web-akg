@@ -18,13 +18,13 @@ const live = process.env.EXPECT_LIVE_CHURCHTOOLS === '1';
 const evidence = fixtures ? '/tmp/akg-130-fixture-qa' : '/tmp/akg-130-qa';
 if (!live) await mkdir(evidence, { recursive: true });
 const primaryPaths = ['/gottesdienste', '/aktuelles', '/angebote', '/gemeinde', '/kontakt'];
+const topicPaths = ['/angebote/kinder-jugend', '/kontakt/kirche-im-leben'];
 const placePaths = ['/petruskirche', '/gemeindehaus-mitte', '/gemeindehaus-wik'];
 const routes = [
   '/',
   '/besuch',
   ...primaryPaths,
-  '/angebote/kinder-jugend',
-  '/kontakt/kirche-im-leben',
+  ...topicPaths,
   '/spenden',
   '/impressum',
   '/datenschutz',
@@ -326,7 +326,12 @@ async function checkHome(page) {
     ],
     'Full listings, contact and the main church'
   );
-  await checkLinks(page.getByRole('contentinfo'), placePaths, 'All locations in the footer');
+  await checkLinks(hero(page), topicPaths, 'Direct access to both topics without the menu');
+  await checkLinks(
+    page.getByRole('contentinfo'),
+    [...topicPaths, ...placePaths],
+    'Footer destinations'
+  );
   assert.equal(await main.locator('a[href^="/gemeindehaus-"]').count(), 0);
   assert.ok(await main.getByRole('link', { name: 'Alle Beiträge' }).isVisible());
   const figure = hero(page).locator('figure:has(img)');
@@ -518,11 +523,13 @@ async function checkKeyboard(page) {
   await goto(page, '/');
   await page.evaluate(() => document.fonts.ready);
   await capture(page, 'home-first-viewport-390', { fullPage: false });
-  const action = await heroActions(page).first().boundingBox();
-  assert.ok(
-    action && action.y >= 0 && action.y + action.height <= 844,
-    'Primary action fits the first mobile viewport'
-  );
+  for (const link of await heroActions(page).all()) {
+    const box = await link.boundingBox();
+    assert.ok(
+      box && box.y >= 0 && box.y + box.height <= 844,
+      `Visible before scrolling on mobile: ${await link.getAttribute('href')}`
+    );
+  }
   await page.keyboard.press('Tab');
   assert.equal(await page.locator(':focus').getAttribute('href'), '#inhalt');
   await page.keyboard.press('Enter');
@@ -538,6 +545,7 @@ async function checkKeyboard(page) {
   await page.keyboard.press('Enter');
   await tabTo(page, menu.locator('a[href="/gottesdienste"][aria-current="page"]'), 1);
   await checkPrimaryNavigation(menu, '/gottesdienste');
+  await checkLinks(menu, topicPaths, 'Topics without opening another submenu');
   await capture(page, 'menu-open-390', { fullPage: false });
   await checkAxe(page, '/gottesdienste (open menu)', 390);
   await page.keyboard.press('Escape');
@@ -720,7 +728,8 @@ async function checkNoScriptFallback() {
   await page.setViewportSize({ width: 390, height: 844 });
   await tabTo(page, menu.locator('summary'));
   await page.keyboard.press('Enter');
-  await tabTo(page, menu.getByRole('link').last());
+  const links = menu.getByRole('link');
+  await tabTo(page, links.last(), await links.count());
   const breadcrumb = page
     .getByRole('navigation', { name: 'Brotkrumennavigation' })
     .getByRole('link', { name: 'Startseite' });
@@ -741,6 +750,11 @@ async function checkNoScriptFallback() {
   assert.equal(new URL(page.url()).pathname, '/besuch', 'Primary journey works without JavaScript');
   await checkVisit(page);
 
+  await goto(page, '/');
+  await hero(page)
+    .getByRole('link', { name: /Kinder & Jugend/ })
+    .click();
+  assert.equal(new URL(page.url()).pathname, '/angebote/kinder-jugend');
   await goto(page, '/kontakt');
   await page.locator('main a[href="/kontakt/kirche-im-leben"]').click();
   const topics = page.locator('main details');

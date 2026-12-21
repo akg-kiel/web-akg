@@ -13,6 +13,15 @@ export const navigation = [
   { href: '/kontakt', label: 'Kontakt' }
 ] as const;
 
+export const topicLinks = [
+  {
+    href: '/angebote/kinder-jugend',
+    label: 'Kinder & Jugend',
+    detail: 'Konfi-Kurs & Freizeiten'
+  },
+  { href: '/kontakt/kirche-im-leben', label: 'Kirche im Leben', detail: 'Taufe, Hochzeit & Trauer' }
+] as const;
+
 export const places = [
   { href: '/petruskirche', label: 'Petruskirche' },
   { href: '/gemeindehaus-mitte', label: 'Gemeindehaus Mitte' },

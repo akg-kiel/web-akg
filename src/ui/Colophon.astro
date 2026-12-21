@@ -1,9 +1,9 @@
 ---
-import { navigation, externalLinks, places, siteName } from '../lib/site';
+import { navigation, externalLinks, places, siteName, topicLinks } from '../lib/site';
 import Arrow from './Arrow.astro';
 import Church from './Church.astro';
 const groups = [
-  { title: 'In der Gemeinde', links: [{href:'/besuch',label:'Erster Besuch'}, ...navigation] },
+  { title: 'In der Gemeinde', links: [{href:'/besuch',label:'Erster Besuch'}, ...topicLinks, ...navigation] },
   { title: 'Unsere Orte', links: places },
   { title: 'Weitere Websites', links: externalLinks }
 ];

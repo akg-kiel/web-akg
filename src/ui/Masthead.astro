@@ -1,7 +1,7 @@
 ---
 import PrimaryLinks from './PrimaryLinks.astro';
 import Arrow from './Arrow.astro';
-import { externalLinks } from '../lib/site';
+import { externalLinks, topicLinks } from '../lib/site';
 const intern = externalLinks.find(link => link.label === 'Intern (ChurchTools)');
 ---
 <header class="mast">
@@ -15,6 +15,7 @@ const intern = externalLinks.find(link => link.label === 'Intern (ChurchTools)')
         <div class="wrap">
           <nav aria-label="Hauptnavigation mobil"><PrimaryLinks /></nav>
           <nav class="menu-extra" aria-label="Weitere Ziele"><ul role="list">
+            {topicLinks.map(({href,label}) => <li><a href={href}>{label} <Arrow /></a></li>)}
             <li><a href="/besuch">Zum ersten Besuch <Arrow /></a></li>
             <li><a href="/spenden">Spenden <Arrow /></a></li>
             {externalLinks.map(({href,label}) => <li><a href={href}>{label} <Arrow external /></a></li>)}

@@ -52,12 +52,64 @@
     black 100%
   );
 }
-.welcome .actions {
+.welcome-links {
+  display: grid;
+  gap: 1.25rem;
   margin-top: clamp(1.3rem, 2.4vw, 2.75rem);
+}
+.welcome .actions {
   column-gap: min(1.5rem, 4vw);
 }
 .welcome .route-link {
   color: var(--ink);
+}
+.welcome-topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  padding-top: 1rem;
+}
+.welcome-topics a {
+  min-height: 44px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.welcome-topics span {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--blue);
+  font-size: clamp(1rem, 1.45vw, 1.25rem);
+  font-weight: 700;
+}
+.welcome-topics svg {
+  width: 1em;
+}
+.welcome-topics small {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: var(--small);
+  text-wrap: balance;
+}
+.welcome-topics a:hover span {
+  text-decoration: underline;
+}
+@media (width < 22rem) {
+  .welcome-topics {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 56rem) {
+  .welcome-links {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .welcome-topics {
+    border: 0;
+    padding: 0;
+    gap: clamp(2rem, 4.5vw, 5rem);
+  }
 }
 .together-copy h2 + p,
 .vision h2 + p {
@@ -197,10 +249,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .welcome h1,
-  .welcome .actions {
+  .welcome-links {
     animation: arrive 580ms var(--ease) backwards;
   }
-  .welcome .actions {
+  .welcome-links {
     animation-delay: 60ms;
   }
   .welcome img {
