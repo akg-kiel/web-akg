@@ -771,11 +771,20 @@ async function checkNoScriptFallback() {
   await toTop.focus();
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.scrollY <= 1);
+  // With scripts disabled, a click retried during the entrance animation can time out.
+  const waitForWelcomeLinks = () =>
+    hero(page)
+      .locator('.welcome-links')
+      .evaluate((links) =>
+        Promise.all(links.getAnimations().map((animation) => animation.finished))
+      );
+  await waitForWelcomeLinks();
   await heroActions(page).first().click();
   assert.equal(new URL(page.url()).pathname, '/besuch', 'Primary journey works without JavaScript');
   await checkVisit(page);
 
   await goto(page, '/');
+  await waitForWelcomeLinks();
   await hero(page)
     .getByRole('link', { name: /Kinder & Jugend/ })
     .click();
