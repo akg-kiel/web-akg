@@ -174,7 +174,7 @@ async function checkPrimaryNavigation(header, path) {
   await checkLinks(nav, primaryPaths, 'Primary navigation');
   assert.equal(await nav.getByRole('link').count(), primaryPaths.length);
   const active = primaryPaths.find((href) => path === href || path.startsWith(href + '/'));
-  const marked = nav.locator('[aria-current]:not([aria-current="false"])');
+  const marked = nav.locator('.primary-link[aria-current]:not([aria-current="false"])');
   assert.equal(await marked.count(), active ? 1 : 0, `${path}: active primary destination`);
   if (active) {
     assert.equal(await marked.getAttribute('href'), active);
@@ -539,15 +539,21 @@ async function checkKeyboard(page) {
   }
   await checkStaticPhotos(page);
   await goto(page, '/gottesdienste');
-  const menu = page.locator('header details');
-  const summary = menu.locator('summary');
+  const menu = page.locator('[data-menu]');
+  const summary = menu.locator(':scope > summary');
   await tabTo(page, summary);
   await page.keyboard.press('Enter');
   await tabTo(page, menu.locator('a[href="/gottesdienste"][aria-current="page"]'), 1);
   await checkPrimaryNavigation(menu, '/gottesdienste');
-  await checkLinks(menu, topicPaths, 'Topics without opening another submenu');
+  const offers = menu.locator('summary[aria-label="Unterseiten: Angebote"]');
+  await tabTo(page, offers);
+  await page.keyboard.press('Enter');
+  await tabTo(page, menu.locator('a[href="/angebote/kinder-jugend"]'), 1);
   await capture(page, 'menu-open-390', { fullPage: false });
   await checkAxe(page, '/gottesdienste (open menu)', 390);
+  await page.keyboard.press('Escape');
+  assert.ok(await offers.evaluate((el) => el === document.activeElement));
+  assert.equal(await menu.locator('.flydown[open]').count(), 0);
   await page.keyboard.press('Escape');
   assert.equal(await menu.getAttribute('open'), null);
   assert.ok(await summary.evaluate((el) => el === document.activeElement));
@@ -561,6 +567,21 @@ async function checkKeyboard(page) {
   assert.equal(await summary.isVisible(), false, 'Desktop navigation at 64rem');
   await checkPrimaryNavigation(page.getByRole('banner'), '/gottesdienste');
   await checkLinks(page.getByRole('banner'), [churchTools], 'Desktop header utility');
+
+  const wide = page.locator('.wide-nav');
+  await wide.locator('.primary-link[href="/angebote"]').hover();
+  const panel = wide.locator('.flydown[open] .flydown-links');
+  await panel.getByRole('link', { name: /Kinder & Jugend/ }).hover();
+  await checkLinks(panel, ['/angebote?q=Hauskreise', '/angebote#mitmachen'], 'Offers flydown');
+  await checkAxe(page, '/gottesdienste (open flydown)', 1024);
+  await page.keyboard.press('Escape');
+  assert.equal(await panel.count(), 0);
+  const contact = wide.locator('summary[aria-label="Unterseiten: Kontakt"]');
+  await tabTo(page, contact);
+  await page.keyboard.press('Space');
+  await tabTo(page, wide.locator('a[href="/kontakt/kirche-im-leben"]'), 1);
+  await page.keyboard.press('Escape');
+  assert.ok(await contact.evaluate((el) => el === document.activeElement));
 }
 
 async function checkNoScriptOffers(offerCount) {
@@ -708,12 +729,16 @@ async function checkNoScriptFallback() {
   await checkReflow(page, 'Failed photo should not cause overflow');
   await capture(page, 'home-failed-photo-no-js-320');
   await checkStaticPhotos(page);
-  const menu = page.locator('header details');
-  await menu.locator('summary').click();
+  const menu = page.locator('[data-menu]');
+  await menu.locator(':scope > summary').click();
   await checkPrimaryNavigation(menu, '/');
+  await menu.locator('summary[aria-label="Unterseiten: Angebote"]').click();
+  await checkLinks(menu, ['/angebote/kinder-jugend'], 'No-JS youth link');
+  await menu.locator('summary[aria-label="Unterseiten: Kontakt"]').click();
+  assert.equal(await menu.locator('.flydown[open]').count(), 1);
   await checkLinks(
     menu,
-    [cafe, concerts, youtube, churchTools, '/spenden'],
+    [cafe, concerts, youtube, churchTools, '/spenden', '/kontakt/kirche-im-leben'],
     'No-JS mobile utilities'
   );
   await menu
@@ -726,10 +751,10 @@ async function checkNoScriptFallback() {
     'A mobile menu link navigates without JavaScript'
   );
   await page.setViewportSize({ width: 390, height: 844 });
-  await tabTo(page, menu.locator('summary'));
+  await tabTo(page, menu.locator(':scope > summary'));
   await page.keyboard.press('Enter');
   const links = menu.getByRole('link');
-  await tabTo(page, links.last(), await links.count());
+  await tabTo(page, links.last(), (await links.count()) + (await menu.locator('.flydown').count()));
   const breadcrumb = page
     .getByRole('navigation', { name: 'Brotkrumennavigation' })
     .getByRole('link', { name: 'Startseite' });
@@ -776,7 +801,7 @@ async function checkNoScriptFallback() {
       '/angebote?angebot=synthetic-alpha#angebot-synthetic-alpha'
     );
   }
-  await page.locator('a[href="/gottesdienste#kinder"]').click();
+  await page.locator('main a[href="/gottesdienste#kinder"]').click();
   assert.ok(await page.locator('#kinder:target').isVisible(), 'Open linked service format');
   await checkLinks(
     page.getByRole('main'),
@@ -970,7 +995,10 @@ try {
     if (route === '/') {
       // Hit-test the controls themselves: enlarged text must not cover either click target.
       await capture(page, 'home-text-200-320');
-      for (const control of [page.locator('header a[href="/"]'), page.locator('header summary')]) {
+      for (const control of [
+        page.locator('header a[href="/"]'),
+        page.locator('[data-menu] > summary')
+      ]) {
         await tabTo(page, control);
         await control.click({ trial: true, timeout: 3000 });
       }

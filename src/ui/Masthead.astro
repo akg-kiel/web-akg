@@ -1,7 +1,7 @@
 ---
 import PrimaryLinks from './PrimaryLinks.astro';
 import Arrow from './Arrow.astro';
-import { externalLinks, topicLinks } from '../lib/site';
+import { externalLinks } from '../lib/site';
 const intern = externalLinks.find(link => link.label === 'Intern (ChurchTools)');
 ---
 <header class="mast">
@@ -15,9 +15,6 @@ const intern = externalLinks.find(link => link.label === 'Intern (ChurchTools)')
         <div class="wrap">
           <nav aria-label="Hauptnavigation mobil"><PrimaryLinks /></nav>
           <nav class="menu-extra" aria-label="Weitere Ziele"><ul role="list">
-            {topicLinks.map(({href,label}) => <li><a href={href}>{label} <Arrow /></a></li>)}
-            <li><a href="/besuch">Zum ersten Besuch <Arrow /></a></li>
-            <li><a href="/spenden">Spenden <Arrow /></a></li>
             {externalLinks.map(({href,label}) => <li><a href={href}>{label} <Arrow external /></a></li>)}
           </ul></nav>
         </div>
@@ -26,27 +23,77 @@ const intern = externalLinks.find(link => link.label === 'Intern (ChurchTools)')
   </div>
 </header>
 <script>
-  // Native disclosure also works without JS. Enhancements dismiss the sheet and preserve focus.
-  const menu = document.querySelector<HTMLDetailsElement>('[data-menu]');
-  if (menu) {
-    const summary = menu.querySelector('summary');
-    let focusInside = false;
-    document.addEventListener('focusin', (event) => {
-      focusInside = event.target instanceof Node && menu.contains(event.target);
-      if (!focusInside && menu.open) menu.open = false;
-    });
-    document.addEventListener('keydown', (event) => {
-      if (menu.open && event.key === 'Escape') { menu.open = false; summary?.focus(); }
-    });
-    document.addEventListener('pointerdown', (event) => {
-      if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
-    });
-    matchMedia('(min-width: 64rem)').addEventListener('change', ({matches}) => {
-      if (matches && menu.open) {
-        menu.open = false;
-        if (focusInside) document.querySelector<HTMLAnchorElement>('.brand')?.focus();
-      }
-    });
-    menu.dataset.overlay = '';
+  // The links and disclosures work without JS. Only overlay panels when we can dismiss them.
+  const mast = document.querySelector<HTMLElement>('.mast')!;
+  const menu = mast.querySelector<HTMLDetailsElement>('[data-menu]')!;
+  const desktop = matchMedia('(min-width: 64rem)');
+  const hover = matchMedia('(hover: hover) and (pointer: fine)');
+  const currentSection = () => mast.querySelector<HTMLDetailsElement>('.flydown[open]');
+  let focusInside = false;
+  let delay: number;
+
+  function dismiss() {
+    currentSection()?.removeAttribute('open');
+    menu.open = false;
   }
+
+  function closeOutside(target: EventTarget | null) {
+    if (!(target instanceof Node)) return;
+    if (menu.open && !menu.contains(target)) dismiss();
+    // In the mobile accordion a premature close would move the next target mid-tap.
+    const section = currentSection();
+    if (desktop.matches && section && !section.parentElement?.contains(target)) section.open = false;
+  }
+
+  document.addEventListener('focusin', event => {
+    focusInside = event.target instanceof Node && mast.contains(event.target);
+    closeOutside(event.target);
+  });
+  document.addEventListener('pointerdown', event => {
+    clearTimeout(delay);
+    closeOutside(event.target);
+  });
+  document.addEventListener('keydown', event => {
+    clearTimeout(delay);
+    if (event.key !== 'Escape') return;
+    const panel = currentSection() ?? (menu.open ? menu : null);
+    if (panel) {
+      panel.open = false;
+      panel.querySelector('summary')?.focus();
+    }
+  });
+  mast.addEventListener('click', event => {
+    // Same-page links need to dismiss the overlay too.
+    if (event.target instanceof Element && event.target.closest('a')) dismiss();
+  });
+  menu.addEventListener('toggle', () => {
+    if (!menu.open) menu.querySelector('.flydown[open]')?.removeAttribute('open');
+  });
+  desktop.addEventListener('change', () => {
+    clearTimeout(delay);
+    dismiss();
+    if (focusInside) mast.querySelector<HTMLAnchorElement>('.brand')?.focus();
+  });
+
+  // A short grace period lets the pointer cross to a link diagonally.
+  for (const section of mast.querySelectorAll<HTMLDetailsElement>('.wide-nav .flydown')) {
+    const item = section.parentElement!;
+    item.addEventListener('pointerenter', event => {
+      if (!desktop.matches || !hover.matches || event.pointerType !== 'mouse') return;
+      clearTimeout(delay);
+      delay = window.setTimeout(() => {
+        if (!mast.querySelector('.flydown-links:focus-within')) section.open = true;
+      }, 120);
+    });
+    item.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'mouse') return;
+      clearTimeout(delay);
+      delay = window.setTimeout(() => {
+        // A quick pass over an adjacent trigger may leave the previous panel open.
+        const panel = currentSection();
+        if (panel && !panel.matches(':focus-within')) panel.open = false;
+      }, 180);
+    });
+  }
+  mast.dataset.enhanced = '';
 </script>

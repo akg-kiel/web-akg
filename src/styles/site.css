@@ -165,7 +165,7 @@ main:focus {
   background: var(--sky);
 }
 .mast-row,
-.wide-nav ul,
+.wide-nav .primary-links,
 .foot-head,
 .foot-end,
 .foot-end nav {
@@ -181,11 +181,88 @@ main:focus {
 .brand img {
   width: clamp(5.75rem, 8.6vw, 8.25rem);
 }
-.wide-nav ul {
-  gap: clamp(1.25rem, 2.8vw, 3rem);
+.wide-nav .primary-links {
+  align-items: flex-start;
+  column-gap: clamp(0.75rem, 1.65vw, 2rem);
+}
+.primary-item {
+  position: relative;
+  --toggle: 2rem;
+}
+.primary-item:has(.flydown) > .primary-link {
+  margin-right: var(--toggle);
+}
+.flydown > summary {
+  position: absolute;
+  top: 0;
+  right: 0;
+  justify-content: center;
+  width: var(--toggle);
+  list-style: none;
+}
+.flydown > summary::-webkit-details-marker {
+  display: none;
+}
+.flydown[open] > summary svg {
+  rotate: 180deg;
+}
+.flydown-links a {
+  width: 100%;
+  justify-content: space-between;
+  line-height: 1.35;
+  padding: 0.65rem 0.875rem;
+}
+.flydown-links small {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 450;
+  font-size: var(--small);
+}
+/* Keep an unenhanced disclosure in flow without widening its navigation item. */
+.wide-nav .flydown {
+  contain: inline-size;
+}
+.mast:not([data-enhanced]) .mast-row:has(.wide-nav details[open]) {
+  align-items: flex-start;
+}
+.wide-nav .flydown-links {
+  position: relative;
+  left: -1.375rem;
+  width: 18rem;
+  background: white;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.5rem 1.75rem rgb(23 59 80 / 14%);
+}
+.mast[data-enhanced] .wide-nav .flydown-links {
+  position: absolute;
+  top: 100%;
+}
+.wide-nav .primary-item:last-child .flydown-links {
+  left: calc(100% - 18rem);
+}
+.wide-nav .flydown-links small {
+  color: var(--muted);
+}
+.wide-nav .flydown-links a:hover,
+.wide-nav .flydown-links a:focus-visible {
+  background: var(--sky);
+  color: var(--blue);
+  border-radius: 0.4rem;
+}
+.flydown > summary:focus-visible {
+  outline-offset: -3px;
+  border-radius: 0.5rem;
+}
+.wide-nav .flydown > summary:hover {
+  color: var(--blue);
+}
+.wide-nav .primary-item:has([open]) > .primary-link,
+.wide-nav .flydown[open] > summary {
+  color: var(--blue);
 }
 .mast a,
-.menu summary,
+.mast summary,
 .colophon a {
   display: inline-flex;
   align-items: center;
@@ -194,10 +271,10 @@ main:focus {
   text-decoration: none;
 }
 .mast a,
-.menu summary {
+.menu > summary {
   font-weight: 640;
 }
-.wide-nav a:hover,
+.wide-nav .primary-link:hover,
 .wide-nav a[aria-current],
 .menu a:hover,
 .menu a[aria-current],
@@ -209,14 +286,14 @@ main:focus {
   color: var(--blue);
 }
 .intern-link,
-.menu summary {
+.menu > summary {
   background: white;
   padding: 0.55em 1.1em;
   border-radius: 100vmax;
 }
 .intern-link:hover,
-.menu summary:hover,
-.menu[open] summary {
+.menu > summary:hover,
+.menu[open] > summary {
   background: var(--ink);
   color: white;
 }
@@ -338,14 +415,14 @@ main:focus {
 }
 @media (prefers-reduced-motion: no-preference) {
   .action,
-  .menu summary {
+  .menu > summary {
     transition: transform 140ms var(--ease);
   }
   .action:active,
-  .menu summary:active {
+  .menu > summary:active {
     transform: scale(0.97);
   }
-  .menu summary path,
+  .menu > summary path,
   .route-link svg,
   .action svg {
     transition: transform 240ms var(--ease);
@@ -363,29 +440,29 @@ main:focus {
   .menu {
     display: block;
   }
-  .menu summary {
+  .menu > summary {
     list-style: none;
   }
-  .menu summary::-webkit-details-marker {
+  .menu > summary::-webkit-details-marker {
     display: none;
   }
-  .menu summary path {
+  .menu > summary path {
     transform-origin: center;
   }
-  .menu[open] summary path:first-child {
+  .menu[open] > summary path:first-child {
     transform: rotate(45deg) translateY(4px);
   }
-  .menu[open] summary path:last-child {
+  .menu[open] > summary path:last-child {
     transform: rotate(-45deg) translateY(-4px);
   }
   /* Without dismissal on focus exit the open menu must push the page down. */
-  .menu[open]:not([data-overlay]) {
+  .mast:not([data-enhanced]) .menu[open] {
     flex-basis: 100%;
   }
-  .menu[open]:not([data-overlay]) .wrap {
+  .mast:not([data-enhanced]) .menu[open] .wrap {
     width: 100%;
   }
-  .menu[data-overlay] .menu-sheet {
+  .mast[data-enhanced] .menu-sheet {
     position: absolute;
     inset: 100% 0 auto;
     background: var(--ink);
@@ -398,14 +475,26 @@ main:focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem 3rem;
   }
-  .menu-sheet a {
-    width: 100%;
+  .menu-sheet .primary-item {
+    --toggle: 3rem;
+  }
+  .menu-sheet .primary-link {
+    width: calc(100% - var(--toggle));
     min-height: 48px;
-    justify-content: space-between;
     font-size: 1.5rem;
     letter-spacing: -0.025em;
   }
+  .menu-sheet .flydown > summary {
+    min-height: 48px;
+  }
+  .menu-sheet .flydown-links {
+    margin: 0.25rem 0 0.75rem 0.25rem;
+    border-left: 1px solid currentColor;
+  }
   .menu-extra a {
+    width: 100%;
+    min-height: 48px;
+    justify-content: space-between;
     font-size: 1rem;
     font-weight: 500;
     letter-spacing: 0;

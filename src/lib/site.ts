@@ -5,22 +5,17 @@ export const siteOrigin = 'https://akg-kiel.de';
 export const vision =
   'Wir wünschen uns eine Gemeinde, in der Menschen Jesus kennenlernen und im Glauben wachsen können.';
 
-export const navigation = [
-  { href: '/gottesdienste', label: 'Gottesdienste' },
-  { href: '/aktuelles', label: 'Aktuelles' },
-  { href: '/angebote', label: 'Angebote' },
-  { href: '/gemeinde', label: 'Gemeinde' },
-  { href: '/kontakt', label: 'Kontakt' }
-] as const;
-
-export const topicLinks = [
-  {
-    href: '/angebote/kinder-jugend',
-    label: 'Kinder & Jugend',
-    detail: 'Konfi-Kurs & Freizeiten'
-  },
-  { href: '/kontakt/kirche-im-leben', label: 'Kirche im Leben', detail: 'Taufe, Hochzeit & Trauer' }
-] as const;
+const youth = {
+  href: '/angebote/kinder-jugend',
+  label: 'Kinder & Jugend',
+  detail: 'Konfi-Kurs & Freizeiten'
+};
+const lifeEvents = {
+  href: '/kontakt/kirche-im-leben',
+  label: 'Kirche im Leben',
+  detail: 'Taufe, Hochzeit & Trauer'
+};
+export const topicLinks = [youth, lifeEvents] as const;
 
 export const places = [
   { href: '/petruskirche', label: 'Petruskirche' },
@@ -46,6 +41,49 @@ export const externalLinks = [
     label: 'YouTube-Kanal'
   },
   { href: 'https://akg-kiel.church.tools/?q=login#/', label: 'Intern (ChurchTools)' }
+] as const;
+
+export const navigation = [
+  {
+    href: '/gottesdienste',
+    label: 'Gottesdienste',
+    children: [
+      { href: '/besuch', label: 'Dein erster Besuch' },
+      { href: '/gottesdienste#formate', label: 'Gottesdienstformen' },
+      { href: '/gottesdienste#kinder', label: 'Kindergottesdienst' },
+      { href: youtubeStreams, label: 'Livestream auf YouTube' }
+    ]
+  },
+  { href: '/aktuelles', label: 'Aktuelles', children: [] },
+  {
+    href: '/angebote',
+    label: 'Angebote',
+    children: [
+      youth,
+      { href: '/angebote?q=Hauskreise', label: 'Hauskreise' },
+      { href: '/angebote#mitmachen', label: 'Mitmachen' }
+    ]
+  },
+  {
+    href: '/gemeinde',
+    label: 'Gemeinde',
+    children: [
+      { href: '/gemeinde#vision', label: 'Was uns bewegt' },
+      { href: '/gemeinde#leitbild', label: 'Unser Leitbild' },
+      { href: '/gemeinde#kimosonu', label: 'Kiel und Kimosonu' },
+      { href: '/gemeinde#geschichte', label: 'Unsere Geschichte' }
+    ]
+  },
+  {
+    href: '/kontakt',
+    label: 'Kontakt',
+    children: [
+      lifeEvents,
+      { href: '/kontakt#gemeindebuero', label: 'Gemeindebüro' },
+      { href: '/gemeinde#orte', label: 'Kirche und Gemeindehäuser' },
+      { href: '/spenden', label: 'Spenden' }
+    ]
+  }
 ] as const;
 
 export function currentPage(pathname: string, href: string) {

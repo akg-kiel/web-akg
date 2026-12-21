@@ -1,5 +1,27 @@
 ---
 import { navigation, currentPage } from '../lib/site';
+import Arrow from './Arrow.astro';
 const path = Astro.url.pathname;
 ---
-<ul role="list">{navigation.map(({href, label}) => <li><a href={href} aria-current={currentPage(path, href)}>{label}</a></li>)}</ul>
+<ul class="primary-links" role="list">
+  {navigation.map(({href, label, children}) => (
+    <li class="primary-item">
+      <a class="primary-link" href={href} aria-current={currentPage(path, href)}>{label}</a>
+      {children.length > 0 && <details class="flydown" name="primary-sections">
+        <summary aria-label={`Unterseiten: ${label}`}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="m3.5 6 4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </summary>
+        <ul class="flydown-links" role="list">
+          {children.map(item => <li>
+            <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
+              <span>{item.label}{'detail' in item && <small>{item.detail}</small>}</span>
+              {item.href.startsWith('https:') && <Arrow external />}
+            </a>
+          </li>)}
+        </ul>
+      </details>}
+    </li>
+  ))}
+</ul>
