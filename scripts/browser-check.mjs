@@ -784,10 +784,26 @@ try {
           'Render source markup as text at the actual news destination'
         );
       if (route === '/gemeinde') {
-        await checkLinks(page.getByRole('main'), placePaths, 'Local place directory');
-        const vision = await page.locator('#leitbild').innerText();
+        await checkLinks(
+          page.getByRole('main'),
+          [...placePaths, '/kontakt#gemeindebuero', '/angebote', '/angebote?q=Kimosonu'],
+          'Community destinations'
+        );
+        const vision = await page.locator('#vision').innerText();
         assert.match(vision, /Jesus kennenlernen/);
         assert.match(vision, /im Glauben wachsen/);
+        const statement = page.locator('#leitbild blockquote');
+        assert.equal(await statement.locator('p').count(), 6);
+        assert.match(
+          await statement.innerText(),
+          /^Wir sind Gemeinde Jesu\.[\s\S]*Unsere Gemeinde ist ein Ort der Gnade\.$/
+        );
+        assert.ok(await page.locator('#LEITBILD').isVisible(), 'Legacy fragment');
+        const chapters = page.getByRole('navigation', { name: 'Auf dieser Seite' });
+        for (const link of await chapters.getByRole('link').all()) {
+          const fragment = await link.getAttribute('href');
+          assert.ok(await page.locator(fragment + ' h2').isVisible(), fragment);
+        }
       }
       if (route === '/petruskirche')
         await checkLinks(

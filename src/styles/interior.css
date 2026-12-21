@@ -72,11 +72,73 @@
 .in-side-nav h2 {
   margin-bottom: 1rem;
 }
+/* Parish: keep the original mission statement separate from the vision. */
+.parish-head {
+  padding-bottom: clamp(1.5rem, 3vw, 3rem);
+}
+.parish-head .parish-photo {
+  --crop: 3 / 2;
+}
+.parish-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.6rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.parish-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue);
+  font-weight: 650;
+}
+.parish-story {
+  background: white;
+}
+.parish-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-block: var(--space);
+}
+.parish-spread + .parish-spread {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.parish-spread .in-copy {
+  max-width: 56ch;
+}
+.parish-spread .route-link {
+  margin-top: 0.25rem;
+}
+.parish-spread .parish-photo {
+  --crop: 2 / 1;
+  margin-top: 2rem;
+}
+.parish-spread .parish-photo img {
+  object-position: center bottom;
+}
+.parish-spread blockquote strong {
+  display: block;
+  font-size: var(--lead);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.3rem;
+}
+.parish-spread blockquote p + p {
+  margin-top: 1.5rem;
+}
+.parish-spread blockquote p:last-child strong {
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  color: var(--blue);
+  text-wrap: balance;
+}
 .in-history div {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 1.25rem;
-  padding-block: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem 1.5rem;
+  padding-block: 1.2rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
 }
 .in-history dt {
   font-size: var(--lead);
@@ -442,7 +504,19 @@ details[open] > summary > .in-plus::after {
 .archive h3 {
   font-size: var(--lead);
 }
+@media (min-width: 30rem) {
+  .in-history div {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
 @media (min-width: 52rem) {
+  .parish-spread {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: var(--space);
+  }
+  .parish-spread .parish-photo {
+    --crop: 5 / 4;
+  }
   .offer-set > summary {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3rem auto;
     column-gap: 2rem;

@@ -6,8 +6,8 @@ import { places, vision } from '../lib/site';
 
 export const prerender = true;
 ---
-<Interior title="Unsere Gemeinde" description="Was uns als evangelisch-lutherische Apostel-Kirchengemeinde in Kiel verbindet und wie wir unseren Glauben im Alltag leben.">
-  <header class="wrap in-head">
+<Interior title="Unsere Gemeinde" description="Was uns bei Apostel in Kiel verbindet: unser Glaube an Jesus Christus, unser Leitbild und die Geschichte unserer Gemeinde.">
+  <header class="wrap in-head parish-head">
     <div class="in-copy">
       <h1>Unsere Gemeinde</h1>
       <p class="in-lead">Wir sind eine evangelisch-lutherische Gemeinde in Kiel. Uns verbindet der Glaube an Jesus Christus. Wir möchten ihm im Alltag nachfolgen.</p>
@@ -15,28 +15,81 @@ export const prerender = true;
     </div>
     <Picture view="table" priority />
   </header>
-  <div class="in-columns">
-    <div class="in-chapters">
-      <section id="leitbild" class="in-prose">
+  <nav class="wrap parish-nav" aria-label="Auf dieser Seite">
+    <a href="#vision">Was uns bewegt</a>
+    <a href="#leitbild">Leitbild</a>
+    <a href="#menschen">Menschen</a>
+    <a href="#kimosonu">Partnerschaft</a>
+    <a href="#geschichte">Geschichte</a>
+    <a href="#orte">Orte</a>
+  </nav>
+
+  <div class="parish-story">
+    <section class="wrap parish-spread" id="vision">
+      <div class="in-copy">
         <h2>Was uns bewegt</h2>
         <p class="in-lead">{vision}</p>
+      </div>
+      <div class="in-prose">
         <p>Im Gottesdienst hören wir das Evangelium von Jesus Christus. Manchmal geht uns eine Frage aus der Predigt noch tagelang durch den Kopf. Im Hauskreis können wir darüber reden und füreinander beten.</p>
         <p>Wir leben von der Gnade, die Gott uns in Jesus Christus schenkt. Ein Ort der Gnade zu sein heißt für uns auch, einander zuzuhören, gerade wenn wir unterschiedlicher Meinung sind.</p>
-      </section>
-      <section class="in-prose">
-        <h2>Gemeinde unter der Woche</h2>
-        <p>Wir sehen uns nicht nur sonntags zum Gottesdienst. Viele von uns gestalten die Gemeinde ehrenamtlich mit, zum Beispiel in der Jugendarbeit.</p>
-        <p>Vielleicht möchtest du selbst mit anpacken oder erst einmal ein paar Leute kennenlernen. Schau gern bei unseren Gruppen vorbei.</p>
-        <Go href="/angebote">Zu den Angeboten und Gruppen</Go>
-      </section>
-      <section id="geschichte" class="in-prose">
-        <h2>Wie Apostel entstand</h2>
-        <dl class="in-history">
-          <div><dt>2008</dt><dd>Die Gemeinden Petrus-Süd und Jakobi-West schließen sich zur Apostel-Kirchengemeinde Kiel zusammen.</dd></div>
-          <div><dt>2016</dt><dd>Im März zieht die Gemeinde in die Petruskirche in der Wik ein.</dd></div>
-        </dl>
-      </section>
-    </div>
+      </div>
+    </section>
+
+    <section class="wrap parish-spread" id="leitbild">
+      <div class="in-copy">
+        {/* The old parish navigation linked to the uppercase fragment. */}
+        <h2 id="LEITBILD">Unser Leitbild</h2>
+        <p>Was ist unser Auftrag? Wie wollen wir miteinander leben? Der Kirchengemeinderat hat 2015 die Anregungen aus der Gemeinde aufgegriffen und daraus dieses Leitbild formuliert. 2016 hat er es vorgestellt.</p>
+        <Picture view="door" />
+      </div>
+      <blockquote class="in-prose">
+        <p><strong>Wir sind Gemeinde Jesu.</strong>
+          Ihm folgen wir und bringen ihn den Menschen in Wort und Tat nahe.</p>
+        <p><strong>Wir sind eine einladende Gemeinde.</strong>
+          Wir heißen alle Menschen, die zu uns kommen, willkommen.</p>
+        <p><strong>Wir sind offen für Vielfalt.</strong>
+          Wir sind eine lebendige, begeisterungsfähige Gemeinde.
+          Wir lieben Gemeinschaft, das Miteinander von Jung bis Alt.</p>
+        <p><strong>Wir lieben und achten einander.</strong>
+          Wir tragen einander und beten miteinander.
+          Wir bauen Gemeinde mit der Vielfalt unserer Begabungen.
+          Wir gehen barmherzig mit Fehlern und Versagen um.</p>
+        <p><strong>Wir schaffen Orte, an denen Menschen Gott begegnen und im Glauben wachsen können.</strong>
+          Wir feiern Gottesdienste, die Menschen inspirieren, Christen zu werden und als Christen zu leben.
+          Wir fördern die Gemeinschaft durch vielfältige Aktivitäten.
+          Wir bauen liebevolle Beziehungen auf und pflegen sie.</p>
+        <p><strong>Unsere Gemeinde ist ein Ort der Gnade.</strong></p>
+      </blockquote>
+    </section>
+  </div>
+
+  <div class="wrap parish-spread">
+    <section class="in-copy" id="menschen">
+      <h2>Menschen bei Apostel</h2>
+      <p>Wir sehen uns nicht nur sonntags zum Gottesdienst. Viele von uns gestalten die Gemeinde ehrenamtlich mit, zum Beispiel in der Jugendarbeit.</p>
+      <p>Vielleicht möchtest du selbst mit anpacken oder erst einmal ein paar Leute kennenlernen. Schau gern bei unseren Gruppen vorbei.</p>
+      <Go href="/angebote">Zu den Angeboten und Gruppen</Go>
+      <p>Du suchst jemanden für ein Gespräch und weißt nicht, wen du ansprechen kannst?</p>
+      <Go href="/kontakt#gemeindebuero">Zum Gemeindebüro</Go>
+    </section>
+    <section class="in-copy" id="kimosonu">
+      <h2>Kiel und Kimosonu</h2>
+      <p>Unsere Partnergemeinde Kimosonu liegt am Mount Meru in Tansania. Wir beten füreinander und erzählen einander, was uns in unseren Gemeinden beschäftigt.</p>
+      <p>2014 haben wir uns zum ersten Mal getroffen. 2016 kamen Gäste aus Kimosonu zu uns nach Kiel. Im selben Jahr haben beide Gemeinden die Partnerschaftsvereinbarung unterschrieben. 2018 waren wir in Kimosonu zu Besuch.</p>
+      <Go href="/angebote?q=Kimosonu">Partnerschaftsgruppe finden</Go>
+    </section>
+  </div>
+
+  <div class="in-columns">
+    <section class="in-prose" id="geschichte">
+      <h2>Wie Apostel entstand</h2>
+      <dl class="in-history">
+        <div><dt>2008</dt><dd>Petrus-Süd in der Wik und Jakobi-West am Wilhelmplatz arbeiten schon lange zusammen. Am 1. Januar schließen sie sich zur Apostel-Kirchengemeinde zusammen.</dd></div>
+        <div><dt>2010</dt><dd>Eine gemeinsame Kirche haben wir noch nicht. Ab Sommer feiern wir sonntags im Wechsel in der St.-Lukas-Kirche und im Gemeindehaus an der Eckernförder Straße.</dd></div>
+        <div><dt>2016</dt><dd>Am 13. März feiern wir den Einzug in die Petruskirche. Nach acht Jahren an verschiedenen Orten haben wir ein gemeinsames Zuhause in der Wik.</dd></div>
+      </dl>
+    </section>
     <section id="orte" class="in-side-nav">
       <h2>Unsere Orte</h2>
       <ul role="list">{places.map(place => <li><Go href={place.href}>{place.label}</Go></li>)}</ul>
