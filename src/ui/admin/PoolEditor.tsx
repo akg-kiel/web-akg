@@ -7,7 +7,7 @@ import {
   type Selection,
   type Section
 } from '../../lib/featured';
-import { detailPath } from '../../lib/site';
+import { detailPath, offerPath } from '../../lib/site';
 import { Button, Input, NativeSelect } from './shadcn/controls';
 
 type PoolItem = { id: string; name: string; detail: string };
@@ -70,11 +70,7 @@ function Preview({
           <li key={id} className="border-b border-[#1a7663]/25">
             <a
               className="flex min-h-11 items-center justify-between gap-3 py-2 font-semibold underline-offset-4 hover:underline"
-              href={
-                news
-                  ? detailPath('aktuelles', id)
-                  : `/angebote?angebot=${encodeURIComponent(id)}#angebot-${id}`
-              }
+              href={news ? detailPath('aktuelles', id) : offerPath(id)}
               target="_blank"
               rel="noreferrer"
             >

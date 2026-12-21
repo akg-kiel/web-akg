@@ -98,11 +98,16 @@ try {
       'services, news, groups'
     ],
     ['angebote.astro', 'const groups = await loadGroups();', 'groups'],
+    ['angebote/kinder-jugend.astro', 'const groups = await loadGroups();', 'groups'],
     ['gottesdienste/index.astro', 'const services = await loadServices();', 'services'],
     ['aktuelles/index.astro', 'const news = await loadNews();', 'news']
   ]) {
     const path = join(fixture, 'src/pages', file);
-    const page = await readFile(path, 'utf8');
+    let page = await readFile(path, 'utf8');
+    // Match one editorial pick to a fixture group; all other IDs must disappear.
+    if (file === 'angebote/kinder-jugend.astro') {
+      page = page.replace(/offers: \[\s*'[^']+'/, "offers: ['synthetic-alpha'");
+    }
     assert.ok(page.includes(sourceRead), `Missing source result in ${file}`);
     const override = `
       const fixtureState = Astro.url.searchParams.get('__sourceState');

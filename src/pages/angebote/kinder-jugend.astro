@@ -1,0 +1,88 @@
+---
+import Interior from '../../ui/interior/Interior.astro';
+import ContentState from '../../ui/interior/ContentState.astro';
+import Go from '../../ui/interior/Go.astro';
+import Picture from '../../ui/Picture.astro';
+import { offerPath } from '../../lib/site';
+import { loadGroups } from '../../lib/content';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
+const groups = await loadGroups();
+
+// Editorial links, not a local directory. Only the current public feed can supply an offer.
+const byId = new Map(groups.items.map(offer => [offer.id, offer]));
+const youngAdults = byId.get('539BBA77-B7A7-4726-B7CC-20DDF81069F3');
+const chapters = [
+  {
+    id: 'kinder',
+    title: 'Kinder und Familien',
+    text: 'Spielen, draußen unterwegs sein oder andere Eltern kennenlernen: Was passt gerade zu euch?',
+    offers: [
+      'DB83721C-C86E-4715-951D-48A32AC215C2',
+      '92D88C5E-3650-4E90-BED1-A49D464FF70B',
+      'AB3D116E-3834-4635-BC99-1262D03E8BBD',
+      'CA502600-0855-431A-ABA3-15FAF2907007'
+    ]
+  },
+  {
+    id: 'konfi',
+    title: 'Konfi-Kurs',
+    text: 'Wie ist Gott? Was glaube ich selbst? Im Konfi-Kurs geht es um deine Fragen, um die Bibel und darum, was die Konfirmation für dich bedeutet.',
+    offers: ['FFF45B52-89C4-4481-A19F-B7490995E80F']
+  },
+  {
+    id: 'jugend',
+    title: 'Jugend und junge Erwachsene',
+    text: 'Nach der Schule zusammen lernen oder in den Ferien mit auf Freizeit fahren? Frag uns gern, wie du dazukommen kannst.',
+    offers: [
+      '1A8EA67B-FADE-44AF-9B26-01A89D7A2B6E',
+      '2292439A-9C01-4953-8442-4BBCC7D77150'
+    ]
+  },
+  {
+    id: 'mitmachen',
+    title: 'Eine Gruppe leiten',
+    text: 'Wie plane ich eine Gruppenstunde? Was mache ich, wenn es Streit gibt? Darauf kannst du dich vorbereiten, bevor du selbst eine Gruppe leitest.',
+    offers: [
+      'DE21FEB3-886A-4BEC-A384-EB3C21D57A59',
+      '505153FA-B8C6-449C-B674-51CA1FDB9D36'
+    ]
+  }
+];
+---
+<Interior title="Kinder & Jugend" description="Vom ersten Besuch mit Kindern über die Konfi-Zeit bis zur eigenen Gruppenleitung bei Apostel in Kiel." parent={{ href: '/angebote', label: 'Angebote & Gruppen' }}>
+  <header class="wrap in-head parish-head">
+    <div class="in-copy">
+      <h1>Kinder &amp; Jugend</h1>
+      <p class="in-lead">Ob du mit deiner Familie zum Gottesdienst kommst oder allein zum Konfi-Kurs, wir freuen uns auf dich. Du musst hier noch niemanden kennen.</p>
+      <Go href="/gottesdienste#kinder">Mit Kindern in den Gottesdienst</Go>
+    </div>
+    <Picture view="music" priority />
+  </header>
+  <div class="browse">
+    <div class="wrap youth">
+      <ContentState result={groups} subject="Gruppenangebote" />
+      {chapters.map(chapter => {
+        const offers = chapter.offers.map(id => byId.get(id)).filter(offer => offer !== undefined);
+        return <section id={chapter.id} class="youth-chapter">
+          <div class="in-copy">
+            <h2>{chapter.title}</h2>
+            <p>{chapter.text}</p>
+            {chapter.id === 'jugend' && youngAdults && <p>Die {youngAdults.name} ist ein Treffpunkt für junge Erwachsene und Studierende. Hier wird zusammen gekocht, gesungen und gebetet.</p>}
+          </div>
+          {offers.length > 0 && <ul role="list">
+            {offers.map(offer => <li>
+              <Go href={offerPath(offer.id)}>{offer.name}</Go>
+            </li>)}
+          </ul>}
+        </section>;
+      })}
+      <aside class="browse-links">
+        <h2>Noch Fragen?</h2>
+        <Go href="/kontakt#gemeindebuero">Zum Gemeindebüro</Go>
+        <Go href="/angebote">Alle Angebote und Gruppen</Go>
+      </aside>
+    </div>
+  </div>
+</Interior>

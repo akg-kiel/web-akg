@@ -6,12 +6,16 @@ import CurrentSiteLink from '../ui/interior/CurrentSiteLink.astro';
 import Picture from '../ui/Picture.astro';
 import Go from '../ui/interior/Go.astro';
 import { loadGroups } from '../lib/content';
-import { cafeSite } from '../lib/site';
+import { cafeSite, offerPath } from '../lib/site';
 import type { GroupOffer } from '../lib/server/churchtools';
 
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-store');
 const groups = await loadGroups();
+const hasCircles = groups.items.some(offer => offer.type === 'Hauskreis/Kleingruppe');
+const teams = groups.items.filter(offer =>
+  ['3E8D9ED2-A117-4246-8357-C2CD6D4DAE16', '5E58E43A-DA8B-417B-847F-75322DDF1D51'].includes(offer.id)
+);
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
 // HTML collapses whitespace in feed titles and descriptions; search them as displayed.
 const searchable = (text: string) => text.replace(/\s+/gu, ' ').trim().toLocaleLowerCase('de');
@@ -38,9 +42,16 @@ const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'
 ---
 <Interior title="Angebote & Gruppen" description="Finde eine Gruppe bei Apostel in Kiel. Du kannst nach einem Namen oder einem Thema suchen.">
   <header class="wrap in-head browse-head">
-    <h1>Angebote &amp; Gruppen</h1>
     <div class="in-copy">
-      <p class="in-lead">Suchst du einen Hauskreis oder möchtest du dich ehrenamtlich einbringen? Schau dich in Ruhe um. Vielleicht ist etwas für dich dabei.</p>
+      <h1>Angebote &amp; Gruppen</h1>
+      <nav class="topic-links" aria-label="Direkt zu den Angeboten">
+        <a href="/angebote/kinder-jugend">Kinder &amp; Jugend</a>
+        {hasCircles && <a href="/angebote?q=Hauskreise">Hauskreise</a>}
+        <a href="#mitmachen">Mitmachen</a>
+      </nav>
+    </div>
+    <div class="in-copy">
+      <p class="in-lead">Suchst du einen Hauskreis oder möchtest du dich ehrenamtlich einbringen? Schau dich in Ruhe um.</p>
       {groups.items.length > 0 && <form role="search" action="/angebote" method="get" class="in-search">
         <label for="gruppensuche" class="sr-only">Gruppe oder Thema suchen</label>
         <div>
@@ -73,11 +84,15 @@ const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'
         ))}
       </>}
     </section>
-    <aside class="wrap browse-aside">
+    <aside class="wrap browse-aside" id="mitmachen">
       <Picture view="coffee" />
       <div class="in-copy">
-        <h2>{cafeSite.label}</h2>
-        <p>Du möchtest erst einmal bei einem Kaffee ins Gespräch kommen? Dann schau doch im Café Dreimaster vorbei.</p>
+        <h2>Mitmachen</h2>
+        <p>Begrüßt du gern neue Leute an der Kirchentür? Oder stehst du lieber hinten am Mischpult? In unseren Teams kannst du mit anderen zusammen etwas für die Gemeinde tun.</p>
+        {teams.length > 0 ? <div class="actions">
+          {teams.map(team => <Go href={offerPath(team.id)}>{team.name}</Go>)}
+        </div> : <Go href="/kontakt#gemeindebuero">Bei uns nachfragen</Go>}
+        <p>Du möchtest erst einmal bei einem Kaffee ins Gespräch kommen?</p>
         <Go href={cafeSite.href} external>Zum Café Dreimaster</Go>
       </div>
     </aside>

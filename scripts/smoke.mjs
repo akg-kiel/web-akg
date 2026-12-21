@@ -9,8 +9,10 @@ const routes = [
   '/gottesdienste',
   '/aktuelles',
   '/angebote',
+  '/angebote/kinder-jugend',
   '/gemeinde',
   '/kontakt',
+  '/kontakt/kirche-im-leben',
   '/spenden',
   '/impressum',
   '/datenschutz',
@@ -48,9 +50,16 @@ for (const route of routes) {
     );
   }
   if (
-    ['/', '/besuch', '/kontakt', '/spenden', '/gottesdienste', '/aktuelles', '/angebote'].includes(
-      route
-    )
+    [
+      '/',
+      '/besuch',
+      '/kontakt',
+      '/spenden',
+      '/gottesdienste',
+      '/aktuelles',
+      '/angebote',
+      '/angebote/kinder-jugend'
+    ].includes(route)
   ) {
     assert.equal(response.headers.get('cache-control'), 'no-store', route);
   }

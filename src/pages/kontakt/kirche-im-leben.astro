@@ -1,0 +1,46 @@
+---
+import Interior from '../../ui/interior/Interior.astro';
+import Go from '../../ui/interior/Go.astro';
+
+export const prerender = true;
+---
+<Interior title="Kirche im Leben" description="Erste Schritte bei Taufe, Konfirmation, Trauung und Trauer sowie Fragen zur Mitgliedschaft in der Apostel-Kirchengemeinde Kiel." parent={{ href: '/kontakt', label: 'Kontakt' }}>
+  <header class="wrap in-head">
+    <h1>Kirche im Leben</h1>
+    <p class="in-lead">Melde dich gern bei uns, auch wenn du noch nicht genau weißt, was du brauchst.</p>
+  </header>
+  <div class="in-columns">
+    <section class="topics" aria-label="Fragen zu Kirche und Gemeinde">
+      <details class="topic" id="taufe">
+        <summary>Taufe<span class="in-plus" aria-hidden="true"></span></summary>
+        <p>Mit der Taufe nehmen wir einen Menschen in die christliche Gemeinde auf. Als Taufspruch kannst du einen Bibelvers wählen, der dich oder dein Kind durchs Leben begleiten soll.</p>
+        <p>Frag im Gemeindebüro, wann eine Taufe in der Petruskirche möglich ist, welche Unterlagen du brauchst und ob Kosten anfallen.</p>
+      </details>
+      <details class="topic" id="konfirmation">
+        <summary>Konfirmation<span class="in-plus" aria-hidden="true"></span></summary>
+        <p>Du möchtest dich konfirmieren lassen? Frag im Gemeindebüro, wann der nächste Kurs beginnt und wie du dich anmelden kannst. Wenn du noch nicht getauft bist, sprich das gern gleich an.</p>
+        <Go href="/angebote/kinder-jugend#konfi">Zum Konfi-Kurs</Go>
+      </details>
+      <details class="topic" id="trauung">
+        <summary>Trauung<span class="in-plus" aria-hidden="true"></span></summary>
+        <p>Ihr möchtet in der Petruskirche heiraten? Fragt im Gemeindebüro, ob euer Wunschtermin frei ist, wer euch trauen kann und welche Unterlagen ihr braucht.</p>
+        <p>Wenn ihr verschiedenen Kirchen angehört oder jemand von euch nicht in der Kirche ist, fragt gern, welche Form des Segens für euch infrage kommt.</p>
+        <p>Für euren Trauspruch könnt ihr gemeinsam überlegen: Welcher Bibelvers drückt aus, was wir uns für unsere Ehe wünschen?</p>
+      </details>
+      <details class="topic" id="trauer">
+        <summary>Trauer und Bestattung<span class="in-plus" aria-hidden="true"></span></summary>
+        <p>Du kannst im Gemeindebüro um ein seelsorgliches Gespräch bitten. Wenn dir die Worte fehlen, kannst du so anfangen: „Ich habe jemanden verloren und möchte mit jemandem reden.“</p>
+        <p>Frag im Gemeindebüro oder beim Bestattungsunternehmen, wer die Trauerfeier leiten kann und wo ihr Abschied nehmen könnt, etwa in einer Friedhofskapelle oder einer Kirche.</p>
+      </details>
+      <details class="topic" id="mitgliedschaft">
+        <summary>Mitgliedschaft<span class="in-plus" aria-hidden="true"></span></summary>
+        <p>Wenn du aus einer anderen evangelischen Gemeinde zu uns wechseln möchtest, frag im Gemeindebüro nach einer Umgemeindung.</p>
+        <p>Du kannst dort auch um ein Gespräch bitten, wenn du wieder in die Kirche eintreten möchtest, einer anderen Kirche angehörst oder über die Taufe nachdenkst.</p>
+      </details>
+    </section>
+    <aside class="in-prose">
+      <h2>Persönlich nachfragen</h2>
+      <Go href="/kontakt#gemeindebuero">Zum Gemeindebüro</Go>
+    </aside>
+  </div>
+</Interior>

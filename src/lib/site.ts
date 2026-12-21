@@ -26,11 +26,14 @@ export const concertSite = {
 } as const;
 export const cafeSite = { href: 'https://cafe-dreimaster.de/', label: 'Café Dreimaster' } as const;
 
+export const youtubeChannel = 'https://www.youtube.com/channel/UCXlzBLKlUkgAXdd-gPjKZRw';
+export const youtubeStreams = `${youtubeChannel}/streams`;
+
 export const externalLinks = [
   concertSite,
   cafeSite,
   {
-    href: 'https://www.youtube.com/channel/UCXlzBLKlUkgAXdd-gPjKZRw',
+    href: youtubeChannel,
     label: 'YouTube-Kanal'
   },
   { href: 'https://akg-kiel.church.tools/?q=login#/', label: 'Intern (ChurchTools)' }
@@ -40,6 +43,10 @@ export function currentPage(pathname: string, href: string) {
   if (pathname === href) return 'page' as const;
   if (pathname.startsWith(href + '/')) return 'location' as const;
   return undefined;
+}
+
+export function offerPath(id: string) {
+  return `/angebote?angebot=${encodeURIComponent(id)}#angebot-${id}`;
 }
 
 export function detailPath(section: 'gottesdienste' | 'aktuelles', id: string) {

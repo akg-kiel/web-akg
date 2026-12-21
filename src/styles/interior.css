@@ -79,14 +79,18 @@
 .parish-head .parish-photo {
   --crop: 3 / 2;
 }
-.parish-nav {
+.parish-nav,
+.topic-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.6rem;
+}
+.parish-nav {
   padding-block: 0.5rem;
   border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
 }
-.parish-nav a {
+.parish-nav a,
+.topic-links a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -221,7 +225,8 @@
 .nearest-service .parish-photo {
   --crop: 2 / 1;
 }
-.browse summary {
+.browse summary,
+.topic > summary {
   list-style: none;
   display: flex;
   align-items: center;
@@ -230,7 +235,8 @@
   font-weight: 675;
   padding-block: 1rem;
 }
-.browse summary::-webkit-details-marker {
+.browse summary::-webkit-details-marker,
+.topic > summary::-webkit-details-marker {
   display: none;
 }
 .in-plus {
@@ -254,6 +260,60 @@
 }
 details[open] > summary > .in-plus::after {
   display: none;
+}
+
+/* Compact guides and life events */
+.topic {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.topic:last-child {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.topic > summary {
+  font-size: var(--lead);
+  color: var(--blue);
+  line-height: 1.3;
+}
+.topic > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.topic p {
+  max-width: 62ch;
+  margin-bottom: 1rem;
+}
+.topic p:target {
+  scroll-margin-block-start: 6rem;
+}
+.topic .route-link {
+  margin-bottom: 1rem;
+}
+.format-guide,
+.youth-chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.format-guide p,
+.youth-chapter p {
+  max-width: 48ch;
+}
+.youth-chapter {
+  padding-block: 1.75rem;
+  border-bottom: var(--divider);
+}
+.youth-chapter:first-child {
+  padding-top: 0;
+}
+.youth-chapter .route-link {
+  width: 100%;
+  justify-content: space-between;
+}
+.youth .browse-links {
+  margin-top: var(--browse-space);
+}
+.browse-links h2 + p {
+  margin-top: 1rem;
 }
 
 /* Group directory */
@@ -510,9 +570,23 @@ details[open] > summary > .in-plus::after {
   }
 }
 @media (min-width: 52rem) {
+  .format-guide,
   .parish-spread {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
     gap: var(--space);
+  }
+  .youth-chapter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space);
+    align-items: center;
+  }
+  /* Use the link column for the introduction when no matching offer is public. */
+  .youth-chapter .in-copy:only-child {
+    display: contents;
+  }
+  .youth-chapter .in-copy:only-child p {
+    grid-column: 2;
+    margin-top: 0;
   }
   .parish-spread .parish-photo {
     --crop: 5 / 4;

@@ -8,7 +8,7 @@ import ServiceDates from '../ui/interior/ServiceDates.astro';
 import { loadHomeContent } from '../lib/content';
 import { editorialDb } from '../lib/server/admin-config';
 import { homepageItems } from '../lib/server/editorial';
-import { vision } from '../lib/site';
+import { offerPath, vision } from '../lib/site';
 import '../styles/welcome.css';
 
 export const prerender = false;
@@ -54,7 +54,7 @@ const [featuredGroups, featuredNews] = await Promise.all([
         <FeedNote result={groups} subject="Gruppen" />
         {featuredGroups.length > 0 && <ul role="list" class="group-samples">
           {featuredGroups.map(group => <li><h3>
-            <Go href={`/angebote?angebot=${encodeURIComponent(group.id)}#angebot-${group.id}`}>{group.name}</Go>
+            <Go href={offerPath(group.id)}>{group.name}</Go>
           </h3></li>)}
         </ul>}
         <Go href="/angebote">{groups.items.length > 3 ? `Alle ${groups.items.length} Angebote und Gruppen` : 'Angebote und Gruppen'}</Go>

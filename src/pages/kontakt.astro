@@ -10,13 +10,18 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 <Interior title="Kontakt" description="So erreichst du das Gemeindebüro der Apostel-Kirchengemeinde Kiel.">
   <header class="wrap in-head">
     <h1>Kontakt</h1>
-    <p class="in-lead">Du hast Fragen zu deinem Besuch oder weißt nicht, wen du ansprechen kannst? Melde dich gern im Gemeindebüro.</p>
+    <div class="in-copy" id="gemeindebuero">
+      <h2>Gemeindebüro</h2>
+      <p class="in-lead">Du hast eine Frage oder weißt nicht, wen du ansprechen kannst? Melde dich gern bei uns.</p>
+      <p class="in-meta">Telefonnummer, E-Mail-Adresse und Sprechzeiten fehlen noch in dieser Vorschau.</p>
+      <CurrentSiteLink to="office">Kontaktdaten und Sprechzeiten</CurrentSiteLink>
+    </div>
   </header>
   <div class="in-columns">
-    <section id="gemeindebuero" class="in-prose">
-      <h2>So erreichst du uns</h2>
-      <p>Telefonnummer, E-Mail-Adresse und Sprechzeiten fehlen noch in dieser Vorschau.</p>
-      <CurrentSiteLink to="office">Kontaktdaten und Sprechzeiten</CurrentSiteLink>
+    <section class="in-prose" id="faqs">
+      <h2>Kirche im Leben</h2>
+      <p>Hier findest du erste Antworten zu Taufe, Konfirmation, Hochzeit, Trauer und Mitgliedschaft.</p>
+      <Go href="/kontakt/kirche-im-leben">Häufige Fragen und erste Schritte</Go>
     </section>
     <section class="in-side-nav">
       <h2>Kirche und Gemeindehäuser</h2>

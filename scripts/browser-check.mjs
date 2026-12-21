@@ -23,6 +23,8 @@ const routes = [
   '/',
   '/besuch',
   ...primaryPaths,
+  '/angebote/kinder-jugend',
+  '/kontakt/kirche-im-leben',
   '/spenden',
   '/impressum',
   '/datenschutz',
@@ -375,7 +377,15 @@ async function checkVisit(page) {
     : [];
   await checkLinks(
     main,
-    ['/gottesdienste', '/kontakt', '/angebote', '/gemeinde', youtube, ...currentSite],
+    [
+      '/gottesdienste',
+      '/kontakt',
+      '/angebote',
+      '/angebote/kinder-jugend',
+      '/gemeinde',
+      youtube,
+      ...currentSite
+    ],
     'Practical first-visit handoffs'
   );
   // No approved building website, contact details, map, office hours or address yet (AKG-79).
@@ -730,6 +740,37 @@ async function checkNoScriptFallback() {
   await heroActions(page).first().click();
   assert.equal(new URL(page.url()).pathname, '/besuch', 'Primary journey works without JavaScript');
   await checkVisit(page);
+
+  await goto(page, '/kontakt');
+  await page.locator('main a[href="/kontakt/kirche-im-leben"]').click();
+  const topics = page.locator('main details');
+  assert.equal(await topics.count(), 5);
+  assert.equal(await page.locator('main details[open]').count(), 0);
+  for (const summary of await topics.locator('summary').all()) {
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    assert.ok(await summary.evaluate((el) => el.parentElement.open));
+  }
+  await checkReflow(page, 'Open life events without JS');
+  await page.locator('a[href="/angebote/kinder-jugend#konfi"]').click();
+  assert.ok(await page.locator('#konfi:target').isVisible());
+  if (fixtures) {
+    const picks = page.locator('.youth-chapter ul a');
+    assert.equal(await picks.count(), 1);
+    assert.equal(
+      await picks.getAttribute('href'),
+      '/angebote?angebot=synthetic-alpha#angebot-synthetic-alpha'
+    );
+  }
+  await page.locator('a[href="/gottesdienste#kinder"]').click();
+  assert.ok(await page.locator('#kinder:target').isVisible(), 'Open linked service format');
+  await checkLinks(
+    page.getByRole('main'),
+    [youtube + '/streams', '/kontakt#gemeindebuero'],
+    'Worship'
+  );
+  await page.goto(new URL('/gottesdienste#Dreiklang', origin).href);
+  assert.ok(await page.locator('#Dreiklang:target').isVisible(), 'Legacy worship link');
   await context.close();
 }
 
@@ -782,6 +823,12 @@ try {
         assert.ok(
           await page.getByText('<script>not executable</script>', { exact: true }).isVisible(),
           'Render source markup as text at the actual news destination'
+        );
+      if (route === '/angebote')
+        await checkLinks(
+          page.getByRole('main'),
+          ['/angebote/kinder-jugend', '#mitmachen', cafe],
+          'Offer shortcuts'
         );
       if (route === '/gemeinde') {
         await checkLinks(
@@ -858,6 +905,7 @@ try {
         await checkAxe(page, route, width);
         for (const [path, controls] of [
           ['/angebote', '.in-search, .offer-set'],
+          ['/angebote/kinder-jugend', '.youth-chapter ul'],
           ['/gottesdienste', '.agenda, .calendar-leaf'],
           ['/aktuelles', '.bulletin-board article, .archive']
         ]) {

@@ -6,7 +6,7 @@ import ServiceDates from '../../ui/interior/ServiceDates.astro';
 import Go from '../../ui/interior/Go.astro';
 import Picture from '../../ui/Picture.astro';
 import { loadServices } from '../../lib/content';
-import { externalLinks, formatMonth } from '../../lib/site';
+import { formatMonth, youtubeStreams } from '../../lib/site';
 import Arrow from '../../ui/Arrow.astro';
 
 export const prerender = false;
@@ -14,12 +14,14 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 const services = await loadServices();
 const [next, ...later] = services.items;
 const months = Array.from(Map.groupBy(later, item => formatMonth(item.start)));
-const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
 ---
 <Interior title="Gottesdienste" description="Die nächsten Gottesdienste der Apostel-Kirchengemeinde Kiel und Predigten zum Nachhören auf YouTube.">
   <header class="wrap in-head browse-head">
     <h1>Gottesdienste</h1>
-    <p class="in-lead">Im Gottesdienst hören wir die gute Nachricht von Jesus Christus. Wir singen und beten miteinander. Wenn du zum ersten Mal dabei bist, kannst du auch einfach zuhören.</p>
+    <div class="in-copy">
+      <p class="in-lead">Im Gottesdienst hören wir die gute Nachricht von Jesus Christus. Wir singen und beten miteinander.</p>
+      <Go href="#formate">Wie wir Gottesdienst feiern</Go>
+    </div>
   </header>
   <div class="browse">
     <section class="wrap nearest-service" aria-labelledby="termine">
@@ -29,7 +31,10 @@ const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
           <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
         </ContentState>
         {next && <ServiceDates items={[next]} showCalendar />}
-        <Go href="/besuch">Dein erster Besuch</Go>
+        <div class="actions">
+          <Go href="/besuch">Dein erster Besuch</Go>
+          <Go href={youtubeStreams} external>Livestream auf YouTube</Go>
+        </div>
       </div>
       <Picture view="worship" priority />
     </section>
@@ -55,11 +60,34 @@ const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
         </details>
       ))}
     </section>}
-    <aside class="wrap browse-links">
-      <h2>Zum Nachhören</h2>
-      <p>Auf YouTube kannst du dir einen Gottesdienst ansehen oder eine Predigt noch einmal in Ruhe anhören.</p>
-      {youtube && <Go href={youtube.href} external>Zum YouTube-Kanal</Go>}
-    </aside>
+    <section class="wrap format-guide" id="formate">
+      <div class="in-copy">
+        <h2>Wie wir Gottesdienst feiern</h2>
+        <p>Du musst die Lieder und Gebete nicht kennen. Wenn du zum ersten Mal dabei bist, kannst du auch einfach zuhören.</p>
+        <p>Die Gottesdienste kannst du auf YouTube auch nach der Übertragung noch eine Zeit lang ansehen.</p>
+      </div>
+      <div class="topics">
+        <details class="topic">
+          <summary>Klassisch und modern<span class="in-plus" aria-hidden="true"></span></summary>
+          <p>Im klassischen Gottesdienst folgen wir einer vertrauten Liturgie. Gebete, Kirchenlieder und gesungene Antworten wechseln sich ab. Im modernen Gottesdienst singen wir auch neuere Lieder mit einer Band.</p>
+          <p>Zu beiden Gottesdienstformen kann auch das Abendmahl gehören. Dabei teilen wir Brot und Kelch, wie Jesus es mit seinen Jüngern getan hat.</p>
+        </details>
+        <details class="topic">
+          <summary>Dreiklang<span class="in-plus" aria-hidden="true"></span></summary>
+          <p id="Dreiklang">Am Abend nehmen wir uns Zeit zum Singen und Beten. Eine Band begleitet uns durch den Lobpreis. Ein kurzer Gedanke aus der Bibel gibt uns etwas mit in die neue Woche.</p>
+        </details>
+        <details class="topic">
+          <summary>Move Together<span class="in-plus" aria-hidden="true"></span></summary>
+          <p>Move Together ist unser Gottesdienst für Jugendliche. Du möchtest auch unter der Woche oder in den Ferien etwas mit anderen Jugendlichen unternehmen?</p>
+          <Go href="/angebote/kinder-jugend#jugend">Zur Jugendarbeit</Go>
+        </details>
+        <details class="topic">
+          <summary>Kindergottesdienst<span class="in-plus" aria-hidden="true"></span></summary>
+          <p id="kinder">Im Kindergottesdienst entdecken Kinder biblische Geschichten beim Spielen, Singen und Erzählen. Ihr möchtet mit euren Kindern kommen? Fragt gern vorher, ob an eurem Sonntag Kindergottesdienst ist und wo ihr euch trefft.</p>
+          <Go href="/kontakt#gemeindebuero">Beim Gemeindebüro nachfragen</Go>
+        </details>
+      </div>
+    </section>
   </div>
 </Interior>
 

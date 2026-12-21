@@ -3,11 +3,10 @@ import Interior from '../ui/interior/Interior.astro';
 import Picture from '../ui/Picture.astro';
 import Go from '../ui/interior/Go.astro';
 import CurrentSiteLink from '../ui/interior/CurrentSiteLink.astro';
-import { externalLinks } from '../lib/site';
+import { youtubeChannel } from '../lib/site';
 
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-store');
-const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
 ---
 <Interior title="Dein erster Besuch" description="Zum ersten Mal bei Apostel in Kiel? So findest du einen Gottesdienst und lernst uns kennen.">
   <header class="wrap in-head">
@@ -30,18 +29,23 @@ const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
         </div>
       </section>
       <section class="in-prose">
+        <h2>Mit Kindern</h2>
+        <p>Ihr möchtet als Familie kommen? Fragt gern vorab, ob die Kinder an diesem Sonntag gemeinsam Kindergottesdienst feiern.</p>
+        <Go href="/angebote/kinder-jugend">Kinder &amp; Jugend</Go>
+      </section>
+      <section class="in-prose">
         <h2>Von zu Hause aus</h2>
         <p>Auf YouTube kannst du dir schon vor deinem Besuch einen Gottesdienst ansehen oder eine Predigt anhören.</p>
-        {youtube && <Go href={youtube.href} external>Gottesdienste auf YouTube</Go>}
+        <Go href={youtubeChannel} external>Gottesdienste auf YouTube</Go>
       </section>
       <section class="in-prose">
         <h2>Im Gottesdienst</h2>
         <p>Du musst die Lieder und Gebete nicht kennen, um mit uns zu feiern. Wenn du nach dem Gottesdienst noch eine Frage hast oder einfach Hallo sagen möchtest, sprich uns gern an.</p>
-        <CurrentSiteLink to="newcomers">„Neu hier“ lesen</CurrentSiteLink>
       </section>
       <section class="in-prose">
         <h2>Leute kennenlernen</h2>
-        <p>Manchmal kommt man in einer kleinen Runde leichter ins Gespräch. Schau doch mal, welche Gruppe zu dir passt.</p>
+        <p>Manchmal kommt man in einer kleinen Runde leichter ins Gespräch. Beim Kirchkaffee nach dem Gottesdienst kannst du dich einfach dazusetzen.</p>
+        <CurrentSiteLink to="newcomers">Zum Video „Der blaue Pott“</CurrentSiteLink>
         <div class="actions">
           <Go href="/angebote">Zu den Gruppen</Go>
           <Go href="/gemeinde">Unser Glaube und unsere Gemeinde</Go>
