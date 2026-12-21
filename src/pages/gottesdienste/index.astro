@@ -6,32 +6,87 @@ import ServiceDates from '../../ui/interior/ServiceDates.astro';
 import Go from '../../ui/interior/Go.astro';
 import Picture from '../../ui/Picture.astro';
 import { loadServices } from '../../lib/content';
-import { externalLinks } from '../../lib/site';
+import { externalLinks, formatMonth } from '../../lib/site';
+import Arrow from '../../ui/Arrow.astro';
 
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-store');
 const services = await loadServices();
+const [next, ...later] = services.items;
+const months = Array.from(Map.groupBy(later, item => formatMonth(item.start)));
 const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
 ---
 <Interior title="Gottesdienste" description="Die nächsten Gottesdienste der Apostel-Kirchengemeinde Kiel und Predigten zum Nachhören auf YouTube.">
-  <header class="wrap in-head">
+  <header class="wrap in-head browse-head">
     <h1>Gottesdienste</h1>
     <p class="in-lead">Im Gottesdienst hören wir die gute Nachricht von Jesus Christus. Wir singen und beten miteinander. Wenn du zum ersten Mal dabei bist, kannst du auch einfach zuhören.</p>
   </header>
-  <div class="in-columns">
-    <section class="in-prose" aria-labelledby="termine">
-      <h2 id="termine">Nächste Termine</h2>
-      <ContentState result={services} subject="Gottesdiensttermine">
-        <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
-      </ContentState>
-      {services.items.length > 0 && <><p class="in-meta">Ortszeit in Kiel</p><ServiceDates items={services.items} /></>}
-      <Go href="/besuch">Dein erster Besuch</Go>
-    </section>
-    <aside class="in-side-feature">
+  <div class="browse">
+    <section class="wrap nearest-service" aria-labelledby="termine">
+      <div class="in-copy">
+        <h2 id="termine">{next ? 'Nächster Gottesdienst' : 'Nächste Termine'}</h2>
+        <ContentState result={services} subject="Gottesdiensttermine">
+          <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
+        </ContentState>
+        {next && <ServiceDates items={[next]} showCalendar />}
+        <Go href="/besuch">Dein erster Besuch</Go>
+      </div>
       <Picture view="worship" priority />
+    </section>
+    {months.length > 0 && <section class="wrap agenda" aria-labelledby="weitere-termine">
+      <div class="agenda-head">
+        <div>
+          <h2 id="weitere-termine">Weitere Gottesdienste</h2>
+          <p class="in-meta">Ortszeit in Kiel</p>
+        </div>
+        {months.length > 1 && <div class="month-picker" hidden>
+          <output>{months[0][0]}</output>
+          <button type="button" aria-label="Vorheriger Monat mit Terminen"><Arrow /></button>
+          <select aria-label="Monat auswählen">
+            {months.map(([month]) => <option>{month}</option>)}
+          </select>
+          <button type="button" aria-label="Nächster Monat mit Terminen"><Arrow /></button>
+        </div>}
+      </div>
+      {months.map(([month, items], index) => (
+        <details class="month" open={index === 0}>
+          <summary>{month} <span class="in-plus" aria-hidden="true"></span></summary>
+          <ServiceDates items={items} />
+        </details>
+      ))}
+    </section>}
+    <aside class="wrap browse-links">
       <h2>Zum Nachhören</h2>
       <p>Auf YouTube kannst du dir einen Gottesdienst ansehen oder eine Predigt noch einmal in Ruhe anhören.</p>
       {youtube && <Go href={youtube.href} external>Zum YouTube-Kanal</Go>}
     </aside>
   </div>
 </Interior>
+
+<script>
+  // Without JS every month remains an independently expandable list.
+  const picker = document.querySelector<HTMLElement>('.month-picker');
+  if (picker) {
+    const months = document.querySelectorAll<HTMLDetailsElement>('.month');
+    const select = picker.querySelector('select')!;
+    const label = picker.querySelector('output')!;
+    const [previous, next] = picker.querySelectorAll('button');
+
+    function showMonth(index: number) {
+      select.selectedIndex = index;
+      label.value = select.value;
+      previous.disabled = index === 0;
+      next.disabled = index === months.length - 1;
+      months.forEach((month, i) => {
+        month.hidden = i !== index;
+        month.open = i === index;
+      });
+    }
+
+    previous.addEventListener('click', () => showMonth(select.selectedIndex - 1));
+    next.addEventListener('click', () => showMonth(select.selectedIndex + 1));
+    select.addEventListener('change', () => showMonth(select.selectedIndex));
+    showMonth(select.selectedIndex);
+    picker.hidden = false;
+  }
+</script>

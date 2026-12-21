@@ -569,6 +569,7 @@ async function checkNoScriptOffers(offerCount) {
       `angebot-${id}`,
       'Each teaser opens its own disclosure without JavaScript'
     );
+    assert.ok(await selected.isVisible(), 'The parent category must open with its offer');
     const body = selected.locator(':scope > :not(summary)');
     assert.ok(
       (await body.allInnerTexts()).join('').trim(),
@@ -579,11 +580,7 @@ async function checkNoScriptOffers(offerCount) {
   await homeOffers(page).first().click();
   const selectedId = await selected.getAttribute('id');
   const summary = selected.locator('summary');
-  const name = await summary.evaluate((element) => {
-    const copy = element.cloneNode(true);
-    for (const decoration of copy.querySelectorAll('[aria-hidden="true"]')) decoration.remove();
-    return copy.textContent.trim();
-  });
+  const name = await summary.locator('.offer-name').textContent();
   const nameQuery = name.replace(/\s+/gu, ' ').trim().slice(0, 100);
   assert.ok(nameQuery, 'A searchable offer title');
   const description = (await selected.locator('.offer-description').allTextContents()).join(' ');
@@ -616,6 +613,10 @@ async function checkNoScriptOffers(offerCount) {
   const containsSelected = () =>
     details.evaluateAll((offers, id) => offers.some((offer) => offer.id === id), selectedId);
   assert.ok(await containsSelected(), 'A name search finds the selected offer');
+  assert.ok(
+    await page.locator('#' + selectedId).isVisible(),
+    'Show matches inside open categories'
+  );
   if (fixtures) assert.equal(await details.count(), 1, 'The fixture name identifies one offer');
   if (descriptionWord) {
     await search(descriptionWord);
@@ -633,6 +634,24 @@ async function checkNoScriptOffers(offerCount) {
   await page.getByRole('main').locator('a[href="/angebote"]').first().click();
   assert.equal(new URL(page.url()).search, '');
   assert.equal(await details.count(), offerCount);
+  if (fixtures) {
+    const category = page.locator('.offer-set > summary').filter({ hasText: 'Hauskreise' });
+    assert.ok(
+      !(await details.first().isVisible()),
+      'Start with categories, not the full directory'
+    );
+    await category.press('Enter');
+    assert.ok(await page.locator('#angebot-synthetic-gamma').isVisible());
+    await search('Hauskreise');
+    assert.equal(await details.count(), 1);
+    assert.ok(await page.locator('#angebot-synthetic-gamma').isVisible());
+    await goto(page, '/gottesdienste');
+    await page.locator('.month > summary').filter({ hasText: 'März 2099' }).press('Enter');
+    await checkLinks(page, ['/gottesdienste/synthetic-third-service'], 'Later months without JS');
+    await goto(page, '/aktuelles');
+    await page.locator('.archive > summary').press('Enter');
+    await checkLinks(page, ['/aktuelles/synthetic-news-f'], 'Archive without JS');
+  }
   await context.close();
 }
 
@@ -783,6 +802,20 @@ try {
   }
 
   if (fixtures) {
+    await goto(page, '/gottesdienste');
+    const months = page.getByRole('combobox', { name: 'Monat auswählen' });
+    assert.equal(await months.inputValue(), 'Februar 2099');
+    await page.getByRole('button', { name: 'Nächster Monat mit Terminen' }).press('Enter');
+    assert.equal(await months.inputValue(), 'März 2099');
+    await checkLinks(page, ['/gottesdienste/synthetic-third-service'], 'Later month in Kiel');
+    assert.ok(!(await page.locator('a[href$="synthetic-second-service"]').isVisible()));
+    await months.selectOption('Februar 2099');
+    await checkLinks(page, ['/gottesdienste/synthetic-second-service'], 'Month selection');
+    await goto(page, '/aktuelles');
+    assert.equal(await page.getByRole('article').count(), 5);
+    await page.locator('.archive > summary').press('Space');
+    await checkLinks(page, ['/aktuelles/synthetic-news-f'], 'Archive');
+
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const state of ['empty', 'unavailable', 'disabled', 'stale']) {
@@ -807,6 +840,16 @@ try {
         await checkReflow(page, `${state}: overflow at ${width}px`);
         await capture(page, `${state}-${width}`);
         await checkAxe(page, route, width);
+        for (const [path, controls] of [
+          ['/angebote', '.in-search, .offer-set'],
+          ['/gottesdienste', '.agenda, .calendar-leaf'],
+          ['/aktuelles', '.bulletin-board article, .archive']
+        ]) {
+          await goto(page, path + route.slice(1));
+          assert.ok(await page.locator(`main [data-source-state="${state}"]`).isVisible());
+          assert.equal((await page.locator(controls).count()) > 0, state === 'stale', path);
+          await checkReflow(page, `${path}: ${state} overflow at ${width}px`);
+        }
       }
     }
   }

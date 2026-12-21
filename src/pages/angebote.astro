@@ -17,8 +17,16 @@ const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
 const searchable = (text: string) => text.replace(/\s+/gu, ' ').trim().toLocaleLowerCase('de');
 const term = searchable(query);
 const selected = Astro.url.searchParams.get('angebot');
+const labels = new Map([
+  ['Dienst', 'Dienste'],
+  ['Hauskreis/Kleingruppe', 'Hauskreise und Kleingruppen'],
+  ['Regelmäßige Gruppe', 'Regelmäßige Gruppen'],
+  ['Veranstaltung/Aktion', 'Veranstaltungen und Aktionen']
+]);
 const matches = groups.items.filter(offer =>
-  [offer.name, offer.description, offer.type].some(field => field && searchable(field).includes(term))
+  [offer.name, offer.description, offer.type, labels.get(offer.type)].some(
+    field => field && searchable(field).includes(term)
+  )
 );
 const byType = new Map<string, GroupOffer[]>();
 for (const offer of matches) {
@@ -29,33 +37,49 @@ for (const offer of matches) {
 const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'));
 ---
 <Interior title="Angebote & Gruppen" description="Finde eine Gruppe bei Apostel in Kiel. Du kannst nach einem Namen oder einem Thema suchen.">
-  <header class="wrap in-head">
+  <header class="wrap in-head browse-head">
     <h1>Angebote &amp; Gruppen</h1>
-    <p class="in-lead">Suchst du einen Hauskreis oder möchtest du dich ehrenamtlich einbringen? Schau dich in Ruhe um. Vielleicht ist etwas für dich dabei.</p>
+    <div class="in-copy">
+      <p class="in-lead">Suchst du einen Hauskreis oder möchtest du dich ehrenamtlich einbringen? Schau dich in Ruhe um. Vielleicht ist etwas für dich dabei.</p>
+      {groups.items.length > 0 && <form role="search" action="/angebote" method="get" class="in-search">
+        <label for="gruppensuche" class="sr-only">Gruppe oder Thema suchen</label>
+        <div>
+          <input type="search" name="q" id="gruppensuche" maxlength="100" placeholder="Gruppe oder Thema" value={query} />
+          <button type="submit" class="action">Suchen</button>
+        </div>
+      </form>}
+    </div>
   </header>
-  <div class="in-columns">
-    <section aria-label="Gruppen finden" class="in-prose">
+  <div class="browse">
+    <section aria-label="Gruppen finden" class="wrap offer-directory">
       <ContentState result={groups} subject="Gruppenangebote">
         <CurrentSiteLink to="groups">Angebote und Gruppen</CurrentSiteLink>
       </ContentState>
       {groups.items.length > 0 && <>
-        <form role="search" action="/angebote" method="get" class="in-search">
-          <label for="gruppensuche">Gruppe oder Thema suchen</label>
-          <div><input type="search" name="q" id="gruppensuche" maxlength="100" value={query} /><button type="submit" class="action">Suchen</button></div>
-        </form>
-        <p class="in-meta">{matches.length} {matches.length === 1 ? 'Angebot' : 'Angebote'}{query && <> für „{query}“ · <a href="/angebote">Alle anzeigen</a></>}</p>
+        <p class="offer-count">{matches.length} {matches.length === 1 ? 'Angebot' : 'Angebote'}{query && <> für „{query}“ · <a href="/angebote">Alle anzeigen</a></>}</p>
         {categories.length === 0 && <p>Dazu haben wir kein Angebot gefunden. Versuch es mit einem einzelnen Stichwort.</p>}
-        {categories.map(([type, offers]) => <section class="in-offer-set">
-          <h2>{type}</h2>
-          {offers.map(offer => <OfferDetails offer={offer} selected={selected === offer.id} />)}
-        </section>)}
+        {categories.map(([type, offers]) => (
+          <details class="offer-set" open={!!term || categories.length === 1 || offers.some(offer => offer.id === selected)}>
+            <summary>
+              <span class="offer-label">{labels.get(type) ?? type}</span>
+              <span class="offer-examples">{offers.slice(0, 2).map(offer => offer.name).join(' · ')}</span>
+              <span class="offer-total">{offers.length}<span class="sr-only"> {offers.length === 1 ? 'Angebot' : 'Angebote'}</span></span>
+              <span class="in-plus" aria-hidden="true"></span>
+            </summary>
+            <div class="offer-grid">
+              {offers.map(offer => <OfferDetails offer={offer} selected={selected === offer.id} />)}
+            </div>
+          </details>
+        ))}
       </>}
     </section>
-    <aside class="in-side-feature">
+    <aside class="wrap browse-aside">
       <Picture view="coffee" />
-      <h2>{cafeSite.label}</h2>
-      <p>Du möchtest erst einmal bei einem Kaffee ins Gespräch kommen? Dann schau doch im Café Dreimaster vorbei.</p>
-      <Go href={cafeSite.href} external>Zum Café Dreimaster</Go>
+      <div class="in-copy">
+        <h2>{cafeSite.label}</h2>
+        <p>Du möchtest erst einmal bei einem Kaffee ins Gespräch kommen? Dann schau doch im Café Dreimaster vorbei.</p>
+        <Go href={cafeSite.href} external>Zum Café Dreimaster</Go>
+      </div>
     </aside>
   </div>
 </Interior>

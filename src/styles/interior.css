@@ -57,7 +57,6 @@
   max-width: 64ch;
 }
 .in-prose h2,
-.in-side-feature h2,
 .in-side-nav h2 {
   font-size: clamp(1.7rem, 2.8vw, 2.6rem);
 }
@@ -68,12 +67,6 @@
 }
 .in-notice p + p,
 .in-notice a {
-  margin-top: 0.45rem;
-}
-.in-side-feature h2 {
-  margin-block: 1.5rem 0.75rem;
-}
-.in-side-feature .route-link {
   margin-top: 0.45rem;
 }
 .in-side-nav h2 {
@@ -128,53 +121,55 @@
   color: var(--muted);
   font-size: var(--small);
 }
-.in-search label {
-  display: block;
-  margin-bottom: 0.75rem;
-  font-weight: 680;
-  font-size: var(--lead);
+.browse-head {
+  padding-block: clamp(1.75rem, 3.5vw, 3.5rem);
 }
-.in-search div {
-  display: flex;
-  gap: 0.65rem;
-  flex-wrap: wrap;
+.browse {
+  --divider: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  --browse-space: clamp(2rem, 4vw, 4rem);
+  background: white;
+  padding-block: var(--browse-space) var(--space);
 }
-.in-search input {
-  padding: 0.75em 1.3em;
-  border: 2px solid var(--muted);
-  border-radius: 100vmax;
-  min-width: 0;
-  flex: 1 1 12rem;
-  width: 100%;
+.browse h2 {
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
 }
-.in-offer-set {
-  margin-top: 2.5rem;
+.browse > * + * {
+  margin-top: var(--browse-space);
 }
-.in-offer-set h2 {
-  margin-bottom: 1rem;
+.browse .in-notice {
+  margin-bottom: 1.5rem;
 }
-.in-offer {
-  margin-top: 0.4rem;
-  background: var(--surface);
+.browse-links,
+.browse-aside,
+.nearest-service {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
 }
-.in-offer[open],
-.in-offer summary:hover {
-  background: var(--sky);
+.browse-links {
+  justify-items: start;
+  gap: 0.5rem;
 }
-.in-offer summary {
+.browse-links p,
+.browse-aside p {
+  max-width: 44ch;
+}
+.browse-aside .parish-photo,
+.nearest-service .parish-photo {
+  --crop: 2 / 1;
+}
+.browse summary {
+  list-style: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.8rem;
-  padding: 1rem;
+  gap: 1rem;
   font-weight: 675;
-  list-style: none;
+  padding-block: 1rem;
 }
-.in-offer summary::-webkit-details-marker {
+.browse summary::-webkit-details-marker {
   display: none;
-}
-.in-offer-body {
-  padding: 0 1rem 1.2rem;
 }
 .in-plus {
   width: 1.5rem;
@@ -195,10 +190,294 @@
 .in-plus::after {
   transform: rotate(90deg);
 }
-.in-offer[open] .in-plus::after {
+details[open] > summary > .in-plus::after {
   display: none;
 }
+
+/* Group directory */
+.in-search div {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.in-search input {
+  padding: 0.75em 1.25em;
+  border: 1px solid var(--muted);
+  border-radius: 100vmax;
+  min-width: 0;
+  flex: 1 1 10rem;
+  width: 100%;
+  background: white;
+}
+.in-search input::placeholder {
+  color: var(--muted);
+}
+.offer-directory,
+.agenda {
+  container-type: inline-size;
+}
+.offer-count {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+.offer-set,
+.archive,
+.month {
+  border-block-start: var(--divider);
+}
+.offer-set:last-of-type,
+.archive,
+.month:not([open]):last-of-type {
+  border-block-end: var(--divider);
+}
+.offer-set > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.35rem 1rem;
+  padding-block: clamp(1.25rem, 2.4vw, 2rem);
+  color: var(--green);
+}
+.offer-set > summary .in-plus {
+  color: inherit;
+}
+.offer-label {
+  font-size: clamp(1.25rem, 2.25vw, 2rem);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.offer-total {
+  font-variant-numeric: tabular-nums;
+}
+.offer-examples {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.95em;
+}
+@container (width < 16rem) {
+  .offer-set > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+  }
+  .offer-total {
+    grid-area: 2 / 1;
+  }
+  .offer-examples {
+    grid-row: 3;
+  }
+}
+.offer-set[open] .offer-examples {
+  display: none;
+}
+.offer-set > summary:hover .offer-label,
+.archive > summary:hover,
+.month > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.offer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+  align-items: start;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 2rem;
+}
+.in-offer {
+  background: var(--surface);
+}
+.in-offer[open],
+.in-offer summary:hover {
+  background: var(--sky);
+}
+.in-offer summary {
+  padding-inline: 1rem;
+}
+.offer-meeting {
+  display: block;
+  font-size: var(--small);
+  font-weight: 500;
+  color: var(--muted);
+}
+.in-offer-body {
+  padding: 0 1rem 1.2rem;
+}
+
+/* Worship calendar */
+.nearest-service .in-copy {
+  container-type: inline-size;
+}
+.nearest-service .in-entry-link {
+  gap: 1.25rem;
+  justify-content: start;
+}
+.nearest-service h3 {
+  font-size: clamp(1.35rem, 2vw, 2rem);
+}
+.agenda-head,
+.month-picker:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.agenda-head {
+  justify-content: space-between;
+  padding-bottom: 1.5rem;
+}
+.agenda-head .in-meta {
+  margin-top: 0.5rem;
+}
+.month-picker:not([hidden]) {
+  max-width: 100%;
+  gap: 0.5rem;
+  color: var(--blue);
+  font-weight: 650;
+}
+.month-picker button,
+.month-picker select {
+  border: 1px solid currentColor;
+  border-radius: 2rem;
+  min-height: 2.75rem;
+}
+.month-picker button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+}
+.month-picker button:first-of-type svg {
+  transform: rotate(180deg);
+}
+.month-picker button:disabled {
+  color: var(--muted);
+  opacity: 0.55;
+  cursor: default;
+}
+.month-picker button:enabled:hover {
+  background: var(--sky);
+}
+.month-picker select {
+  padding-inline: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  cursor: pointer;
+}
+@container (width >= 17rem) {
+  .month-picker output {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@container (width < 17rem) {
+  .month-picker select {
+    display: none;
+  }
+  .month-picker output {
+    flex-basis: 100%;
+  }
+}
+.agenda:has(.month-picker:not([hidden])) .month summary {
+  display: none;
+}
+.month summary,
+.archive summary {
+  color: var(--blue);
+  font-size: var(--lead);
+}
+.month .in-directory > li {
+  padding-block: 1.25rem;
+  border-bottom: var(--divider);
+}
+.month .in-directory > li + li,
+.bulletin-board .in-directory > li + li {
+  margin-top: 0;
+}
+.month .in-entry-link > div {
+  flex: 1;
+}
+.month time {
+  text-wrap: balance;
+}
+
+/* News */
+.bulletin-board .in-directory {
+  display: grid;
+  gap: 0 3rem;
+}
+.bulletin-board .in-directory > li {
+  padding-block: 1.5rem;
+  border-top: var(--divider);
+}
+.bulletin-board > .in-directory > li:first-child {
+  grid-column: 1 / -1;
+  padding-block: 0 var(--browse-space);
+  border: none;
+}
+.bulletin-board time {
+  color: var(--muted);
+  font-size: var(--small);
+  margin-bottom: 0.75rem;
+}
+.bulletin-board h3 {
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  text-wrap: pretty;
+}
+.bulletin-board h3 a {
+  text-decoration: none;
+}
+.bulletin-board h3 a:hover {
+  text-decoration: underline;
+}
+.bulletin-board > .in-directory > li:first-child h3 {
+  font-size: clamp(1.75rem, 3vw, 3rem);
+  line-height: 1.1;
+  max-width: 30ch;
+}
+.bulletin-board .in-news-row p {
+  max-width: 62ch;
+}
+.archive h3 {
+  font-size: var(--lead);
+}
 @media (min-width: 52rem) {
+  .offer-set > summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3rem auto;
+    column-gap: 2rem;
+  }
+  .offer-examples {
+    grid-area: 1 / 2;
+  }
+  .offer-total {
+    grid-column: 3;
+    text-align: right;
+  }
+  .nearest-service,
+  .browse-aside {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: var(--browse-space);
+  }
+  .browse-aside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+  .bulletin-board .in-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .month .in-entry-link > div {
+    display: grid;
+    align-items: baseline;
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+  .month time {
+    margin-bottom: 0;
+  }
+  .browse-links {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+    column-gap: 2rem;
+  }
   .in-credits section {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

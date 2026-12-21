@@ -7,6 +7,7 @@ import {
   detailPath,
   sourceIdFromPath,
   formatCalendarDay,
+  formatMonth,
   formatDate,
   formatNewsExcerpt,
   formatServiceTime,
@@ -58,6 +59,8 @@ test('news excerpts count Unicode code points without splitting supplementary ch
 test('homepage dates and calendar leaves use the same local day as the service listing', () => {
   const start = '2026-04-30T22:30:00Z';
   assert.deepEqual(formatCalendarDay(start), ['1', 'Mai']);
+  assert.equal(formatMonth(start), 'Mai 2026');
+  assert.equal(formatMonth('2026-12-31T23:15:00Z'), 'Januar 2027');
   assert.equal(formatDate(start, 'long'), '1. Mai 2026');
   assert.equal(formatDate(start), 'Freitag, 1. Mai 2026');
 });

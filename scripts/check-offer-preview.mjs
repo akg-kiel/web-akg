@@ -64,11 +64,11 @@ try {
   await writeFile(
     join(fixture, 'src/lib/content.ts'),
     `
-    // One surplus item per feed proves the homepage limits without truncating the full listings.
+    // Exercise multiple categories, calendar months and the archive beyond the homepage limits.
     const items = [
-      { id: 'synthetic-alpha', name: 'Synthetic Alpha\\nChor', type: 'Synthetic category', description: 'quasaronly description search' },
+      { id: 'synthetic-alpha', name: 'Synthetic Alpha\\nChor', type: 'Synthetic category', weekday: 3, meetingTime: '15:30', description: 'quasaronly description search' },
       { id: 'synthetic-beta', name: 'Synthetic Beta', type: 'Synthetic category', description: 'nebulaonly description search' },
-      { id: 'synthetic-gamma', name: 'Synthetic Gamma', type: 'Synthetic category' },
+      { id: 'synthetic-gamma', name: 'Synthetic Gamma', type: 'Hauskreis/Kleingruppe' },
       { id: 'synthetic-delta', name: 'Synthetic Delta', type: 'Synthetic category' }
     ];
     export async function loadHomeContent() {
@@ -77,37 +77,45 @@ try {
     export async function loadGroups() { return { status: 'ready' as const, items }; }
     export async function loadServices() { return { status: 'ready' as const, items: [
       { id: 'synthetic-service', title: 'Synthetic service with a long title for responsive layout testing', start: '2099-01-25T09:00:00Z', end: '2099-01-25T10:00:00Z', allDay: false },
-      { id: 'synthetic-second-service', title: 'Synthetic second service', start: '2099-02-01T09:00:00Z', end: '2099-02-01T10:00:00Z', allDay: false }
+      { id: 'synthetic-second-service', title: 'Synthetic second service', start: '2099-02-01T09:00:00Z', end: '2099-02-01T10:00:00Z', allDay: false },
+      { id: 'synthetic-third-service', title: 'Synthetic third service', start: '2099-02-28T23:30:00Z', end: '2099-03-01T00:30:00Z', allDay: false }
     ] }; }
     export async function loadNews() { return { status: 'ready' as const, items: [
       { id: 'synthetic-news-a', title: 'Synthetic news with a long heading for the homepage', body: 'Synthetic text for layout testing only. '.repeat(12), publishedAt: '2026-01-04T10:00:00Z' },
       { id: 'synthetic-news-b', title: 'Synthetic second news item', body: '<script>not executable</script>', publishedAt: '2026-01-03T10:00:00Z' },
       { id: 'synthetic-news-c', title: 'Synthetic third news item', body: '', publishedAt: '2026-01-02T10:00:00Z' },
-      { id: 'synthetic-news-d', title: 'Synthetic fourth news item', body: '', publishedAt: '2026-01-01T10:00:00Z' }
+      { id: 'synthetic-news-d', title: 'Synthetic fourth news item', body: '', publishedAt: '2026-01-01T10:00:00Z' },
+      { id: 'synthetic-news-e', title: 'Synthetic fifth news item', body: '', publishedAt: '2025-12-28T10:00:00Z' },
+      { id: 'synthetic-news-f', title: 'Synthetic archived item', body: '', publishedAt: '2025-12-27T10:00:00Z' }
     ] }; }
   `
   );
-  const homePath = join(fixture, 'src/pages/index.astro');
-  const home = await readFile(homePath, 'utf8');
-  const sourceRead = 'const { services, news, groups } = await loadHomeContent();';
-  assert.ok(home.includes(sourceRead), 'Fixture must override the actual homepage source results');
-  await writeFile(
-    homePath,
-    home.replace(
-      sourceRead,
-      sourceRead +
-        `
-    const fixtureState = Astro.url.searchParams.get('__sourceState');
-    if (fixtureState && ['empty', 'unavailable', 'disabled', 'stale'].includes(fixtureState)) {
-      for (const result of [services, news, groups]) Object.assign(result, {
-        status: fixtureState,
-        items: fixtureState === 'stale' ? result.items : [],
-        updatedAt: '2026-01-04T10:00:00Z'
-      });
-    }
-  `
-    )
-  );
+  // Inject failures only in the disposable pages, before they group or split the feed.
+  for (const [file, sourceRead, feeds] of [
+    [
+      'index.astro',
+      'const { services, news, groups } = await loadHomeContent();',
+      'services, news, groups'
+    ],
+    ['angebote.astro', 'const groups = await loadGroups();', 'groups'],
+    ['gottesdienste/index.astro', 'const services = await loadServices();', 'services'],
+    ['aktuelles/index.astro', 'const news = await loadNews();', 'news']
+  ]) {
+    const path = join(fixture, 'src/pages', file);
+    const page = await readFile(path, 'utf8');
+    assert.ok(page.includes(sourceRead), `Missing source result in ${file}`);
+    const override = `
+      const fixtureState = Astro.url.searchParams.get('__sourceState');
+      if (fixtureState && ['empty', 'unavailable', 'disabled', 'stale'].includes(fixtureState)) {
+        for (const result of [${feeds}]) Object.assign(result, {
+          status: fixtureState,
+          items: fixtureState === 'stale' ? result.items : [],
+          updatedAt: '2026-01-04T10:00:00Z'
+        });
+      }
+    `;
+    await writeFile(path, page.replace(sourceRead, sourceRead + override));
+  }
   await run(['node_modules/astro/bin/astro.mjs', 'build']);
   server = spawn(
     process.execPath,

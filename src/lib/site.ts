@@ -57,6 +57,7 @@ export function sourceIdFromPath(pathname: string) {
 const timeZone = 'Europe/Berlin';
 const dateFormat = new Intl.DateTimeFormat('de-DE', { timeZone, dateStyle: 'full' });
 const longDateFormat = new Intl.DateTimeFormat('de-DE', { timeZone, dateStyle: 'long' });
+const monthFormat = new Intl.DateTimeFormat('de-DE', { timeZone, month: 'long', year: 'numeric' });
 const calendarFormat = new Intl.DateTimeFormat('de-DE', {
   timeZone,
   day: 'numeric',
@@ -74,6 +75,10 @@ const timeWithOffsetFormat = new Intl.DateTimeFormat('de-DE', {
   timeZoneName: 'shortOffset'
 });
 
+export function formatMonth(value: string) {
+  return monthFormat.format(new Date(value));
+}
+
 export function formatCalendarDay(value: string) {
   return calendarFormat
     .formatToParts(new Date(value))
@@ -83,7 +88,7 @@ export function formatCalendarDay(value: string) {
 
 export function formatNewsExcerpt(body: string, compact = false) {
   const characters = Array.from(body);
-  // On the homepage only short notices fit in full; longer posts open via the headline.
+  // In lists only short notices fit in full; longer posts open via the headline.
   if (characters.length <= 220) return body;
   return compact ? '' : characters.slice(0, 220).join('') + '…';
 }

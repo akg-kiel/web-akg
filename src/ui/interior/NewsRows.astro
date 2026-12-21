@@ -2,12 +2,12 @@
 import type { NewsItem } from '../../lib/server/churchtools';
 import { detailPath, formatDate, formatNewsExcerpt } from '../../lib/site';
 import Arrow from '../Arrow.astro';
-interface Props { items: NewsItem[]; compact?: boolean }
-const { items, compact = false } = Astro.props;
+interface Props { items: NewsItem[]; compact?: boolean; titlesOnly?: boolean }
+const { items, compact = false, titlesOnly = false } = Astro.props;
 ---
 <ul class="in-directory" role="list">
   {items.map(item => {
-    const excerpt = item.body && formatNewsExcerpt(item.body, compact);
+    const excerpt = !titlesOnly && item.body && formatNewsExcerpt(item.body, true);
     return <li>
       <article class="in-news-row">
         <time datetime={item.publishedAt}>

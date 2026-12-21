@@ -217,7 +217,9 @@ export async function checkAdmin(origin, password) {
     assert.equal(await beta.getAttribute('aria-pressed'), 'true');
     const posts = home.locator('.dispatches article a');
     const postPaths = () => posts.evaluateAll((items) => items.map((a) => a.pathname));
-    const paths = ['a', 'b', 'c', 'd'].map((suffix) => '/aktuelles/synthetic-news-' + suffix);
+    const paths = ['a', 'b', 'c', 'd', 'e', 'f'].map(
+      (suffix) => '/aktuelles/synthetic-news-' + suffix
+    );
     assert.deepEqual(await postPaths(), paths.slice(0, 3));
     await navigate('Beiträge');
     await newsSearch.waitFor();
