@@ -13,7 +13,7 @@ const news = await loadNews();
 <Interior title="Aktuelles" description="Einladungen und Beiträge aus dem Leben der Apostel-Kirchengemeinde Kiel.">
   <header class="wrap in-head">
     <h1>Aktuelles</h1>
-    <p class="in-lead">Hier teilen wir Einladungen und erzählen, was uns als Gemeinde bewegt.</p>
+    <p class="in-lead">Wir erzählen, was bei Apostel los ist, und laden dich zu unseren Veranstaltungen ein.</p>
   </header>
   <div class="in-columns">
     <section class="in-prose" aria-labelledby="meldungen">
@@ -24,7 +24,7 @@ const news = await loadNews();
       {news.items.length > 0 && <NewsRows items={news.items} />}
     </section>
     <aside class="in-side-nav">
-      <h2>Du suchst Termine?</h2>
+      <h2>Wann treffen wir uns?</h2>
       <Go href="/gottesdienste">Zu den Gottesdiensten</Go>
       <Go href="/angebote">Zu den Angeboten und Gruppen</Go>
     </aside>

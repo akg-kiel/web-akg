@@ -11,7 +11,7 @@ export const prerender = false;
 const services = await loadServices();
 const { item, unavailable } = resolveEntry(services, Astro.url.pathname, Astro.response);
 const title = item?.title ?? (unavailable ? 'Gottesdienst gerade nicht abrufbar' : 'Gottesdienst nicht gefunden');
-const description = item ? formatServiceTime(item) : 'Dieser Gottesdienst ist derzeit nicht verfügbar. Hier geht es zur Übersicht.';
+const description = item ? formatServiceTime(item) : 'Diesen Termin können wir gerade nicht anzeigen. Zurück zur Gottesdienstübersicht der Apostel-Kirchengemeinde Kiel.';
 ---
 <Interior title={title} description={description} canonicalPath={item && detailPath('gottesdienste', item.id)} parent={{ href: '/gottesdienste', label: 'Gottesdienste' }}>
   <article class="wrap in-detail">
@@ -22,9 +22,9 @@ const description = item ? formatServiceTime(item) : 'Dieser Gottesdienst ist de
         <div class="in-panel in-copy">
           <h2>Wann wir feiern</h2>
           <p class="in-lead"><time datetime={item.start}>{formatServiceTime(item)}</time></p>
-          <p class="in-meta">Ortszeit Kiel (Europe/Berlin)</p>
+          <p class="in-meta">Ortszeit in Kiel</p>
         </div>
-        <p>Für diesen Termin ist hier kein Ort angegeben. Wenn du Fragen zu Anfahrt oder Ablauf hast, wende dich bitte ans Gemeindebüro.</p>
+        <p>Für diesen Gottesdienst ist kein Ort angegeben. Bei Fragen zum Treffpunkt oder zum Ablauf hilft dir das Gemeindebüro.</p>
         <div class="actions"><Go href="/kontakt">Zum Gemeindebüro</Go><Go href="/gottesdienste">Alle Gottesdienste</Go></div>
       </> : <EntryMissing unavailable={unavailable} href="/gottesdienste" label="Zur Gottesdienstübersicht" />}
     </div>

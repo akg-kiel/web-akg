@@ -13,24 +13,24 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 const services = await loadServices();
 const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
 ---
-<Interior title="Gottesdienste" description="Feiere Gottesdienst mit der Apostel-Kirchengemeinde Kiel. Hier findest du Termine und den Weg zu Gottesdiensten auf YouTube.">
+<Interior title="Gottesdienste" description="Die nächsten Gottesdienste der Apostel-Kirchengemeinde Kiel und Predigten zum Nachhören auf YouTube.">
   <header class="wrap in-head">
     <h1>Gottesdienste</h1>
-    <p class="in-lead">Wir kommen zusammen, um zu beten, zu singen und auf Gottes Wort zu hören. Du bist eingeladen, auch wenn dir Gottesdienst noch nicht vertraut ist.</p>
+    <p class="in-lead">Im Gottesdienst hören wir die gute Nachricht von Jesus Christus. Wir singen und beten miteinander. Wenn du zum ersten Mal dabei bist, kannst du auch einfach zuhören.</p>
   </header>
   <div class="in-columns">
     <section class="in-prose" aria-labelledby="termine">
       <h2 id="termine">Nächste Termine</h2>
       <ContentState result={services} subject="Gottesdiensttermine">
-        <CurrentSiteLink to="worship">Gottesdienstinfos</CurrentSiteLink>
+        <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
       </ContentState>
-      {services.items.length > 0 && <><p class="in-meta">Ortszeit Kiel (Europe/Berlin)</p><ServiceDates items={services.items} /></>}
-      <Go href="/besuch">Tipps für deinen ersten Besuch</Go>
+      {services.items.length > 0 && <><p class="in-meta">Ortszeit in Kiel</p><ServiceDates items={services.items} /></>}
+      <Go href="/besuch">Dein erster Besuch</Go>
     </section>
     <aside class="in-side-feature">
       <Picture view="worship" priority />
-      <h2>Zu Hause mitfeiern</h2>
-      <p>Gottesdienste und Predigten kannst du auf unserem YouTube-Kanal ansehen.</p>
+      <h2>Zum Nachhören</h2>
+      <p>Auf YouTube kannst du dir einen Gottesdienst ansehen oder eine Predigt noch einmal in Ruhe anhören.</p>
       {youtube && <Go href={youtube.href} external>Zum YouTube-Kanal</Go>}
     </aside>
   </div>

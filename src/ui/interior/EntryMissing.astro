@@ -4,6 +4,6 @@ interface Props { unavailable: boolean; href: string; label: string }
 const { unavailable, href, label } = Astro.props;
 ---
 <p>{unavailable
-  ? 'Die Angaben lassen sich gerade nicht abrufen. Bitte versuche es später noch einmal.'
-  : 'Unter dieser Adresse gibt es keinen veröffentlichten Eintrag. Die Übersicht führt dich zu den verfügbaren Einträgen.'}</p>
+  ? 'Wir können die Seite gerade nicht laden. Versuch es bitte später noch einmal.'
+  : 'Vielleicht ist der Link veraltet. Schau am besten in der Übersicht nach.'}</p>
 <Go href={href}>{label}</Go>

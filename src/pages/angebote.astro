@@ -28,10 +28,10 @@ for (const offer of matches) {
 }
 const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'));
 ---
-<Interior title="Angebote & Gruppen" description="Suche nach Angeboten und Gruppen der Apostel-Kirchengemeinde Kiel und finde heraus, wie du mitmachen kannst.">
+<Interior title="Angebote & Gruppen" description="Finde eine Gruppe bei Apostel in Kiel. Du kannst nach einem Namen oder einem Thema suchen.">
   <header class="wrap in-head">
     <h1>Angebote &amp; Gruppen</h1>
-    <p class="in-lead">Gemeinsam etwas unternehmen, beten oder über den Glauben sprechen: Was interessiert dich?</p>
+    <p class="in-lead">Suchst du einen Hauskreis oder möchtest du dich ehrenamtlich einbringen? Schau dich in Ruhe um. Vielleicht ist etwas für dich dabei.</p>
   </header>
   <div class="in-columns">
     <section aria-label="Gruppen finden" class="in-prose">
@@ -44,7 +44,7 @@ const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'
           <div><input type="search" name="q" id="gruppensuche" maxlength="100" value={query} /><button type="submit" class="action">Suchen</button></div>
         </form>
         <p class="in-meta">{matches.length} {matches.length === 1 ? 'Angebot' : 'Angebote'}{query && <> für „{query}“ · <a href="/angebote">Alle anzeigen</a></>}</p>
-        {categories.length === 0 && <p>Kein passendes Angebot gefunden. Versuche es mit einem anderen Suchbegriff.</p>}
+        {categories.length === 0 && <p>Dazu haben wir kein Angebot gefunden. Versuch es mit einem einzelnen Stichwort.</p>}
         {categories.map(([type, offers]) => <section class="in-offer-set">
           <h2>{type}</h2>
           {offers.map(offer => <OfferDetails offer={offer} selected={selected === offer.id} />)}
@@ -54,7 +54,7 @@ const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'
     <aside class="in-side-feature">
       <Picture view="coffee" />
       <h2>{cafeSite.label}</h2>
-      <p>Lieber bei einer Tasse Kaffee ins Gespräch kommen? Plane deinen Besuch auf der eigenen Website des Cafés.</p>
+      <p>Du möchtest erst einmal bei einem Kaffee ins Gespräch kommen? Dann schau doch im Café Dreimaster vorbei.</p>
       <Go href={cafeSite.href} external>Zum Café Dreimaster</Go>
     </aside>
   </div>

@@ -13,12 +13,12 @@ export function getStaticPaths() {
 interface Props { name: string }
 const { name } = Astro.props;
 ---
-<Interior title={name} description={`Dein Weg zum ${name}: Wohin du dich vor deinem Besuch mit Fragen zu Anschrift und Zugang wenden kannst.`} parent={{ href: '/gemeinde#orte', label: 'Unsere Orte' }}>
+<Interior title={name} description={`Du möchtest ins ${name} in Kiel? Bei Fragen zur Anfahrt oder zum Zugang hilft dir das Gemeindebüro.`} parent={{ href: '/gemeinde#orte', label: 'Unsere Orte' }}>
   <div class="wrap in-detail">
     <h1>{name}</h1>
     <div class="in-prose">
-      <p class="in-lead">Du hast eine Einladung ins {name}? Schau für den Treffpunkt zuerst in deiner Einladung nach.</p>
-      <p>Wenn dir die Anschrift fehlt oder du vorab etwas über den Zugang wissen möchtest, frag bitte beim Gemeindebüro nach.</p>
+      <p class="in-lead">Du bist ins {name} eingeladen? Schau in deiner Einladung nach, wo genau ihr euch trefft.</p>
+      <p>Fehlt dir die Adresse oder hast du Fragen zum Zugang? Melde dich gern im Gemeindebüro.</p>
       <div class="actions"><Go href="/kontakt" primary>Zum Gemeindebüro</Go><Go href="/gemeinde#orte">Alle Orte der Gemeinde</Go></div>
     </div>
   </div>

@@ -9,11 +9,11 @@ export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-store');
 const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
 ---
-<Interior title="Dein erster Besuch" description="Zum ersten Mal bei der Apostel-Kirchengemeinde Kiel? Finde einen Gottesdienst, kläre Fragen zur Anfahrt und lerne Menschen aus der Gemeinde kennen.">
+<Interior title="Dein erster Besuch" description="Zum ersten Mal bei Apostel in Kiel? So findest du einen Gottesdienst und lernst uns kennen.">
   <header class="wrap in-head">
     <div class="in-copy">
       <h1>Dein erster Besuch</h1>
-      <p class="in-lead">Du musst hier niemanden kennen. Ob du schon lange glaubst oder einfach neugierig bist: Wir laden dich ein, mit uns Gottesdienst zu feiern.</p>
+      <p class="in-lead">Vielleicht kennst du noch niemanden bei uns. Komm gern zum Gottesdienst und setz dich dazu. Wenn du magst, kannst du erst einmal in Ruhe zuhören.</p>
       <Go href="/gottesdienste" primary>Gottesdienst finden</Go>
     </div>
     <Picture view="welcome" priority />
@@ -21,29 +21,29 @@ const youtube = externalLinks.find(({ label }) => label === 'YouTube-Kanal');
   <div class="in-columns">
     <div class="in-chapters">
       <section class="in-prose">
-        <h2>Wann und wo?</h2>
-        <p>Schau vor deinem Besuch beim jeweiligen Gottesdienst nach, wann er beginnt und wo er stattfindet. Wenn du Fragen zur Anfahrt oder zum Zugang hast, hilft dir das Gemeindebüro.</p>
+        <h2>Wann und wo feiern wir?</h2>
+        <p>Die Uhrzeit steht beim jeweiligen Gottesdienst. Wenn du wissen möchtest, wo wir feiern oder wie du ins Gebäude kommst, frag gern im Gemeindebüro nach.</p>
         <div class="actions">
-          <CurrentSiteLink to="worship">Gottesdienstinfos</CurrentSiteLink>
+          <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
           <Go href="/gemeinde#orte">Kirche und Gemeindehäuser</Go>
           <Go href="/kontakt">Zum Gemeindebüro</Go>
         </div>
       </section>
       <section class="in-prose">
-        <h2>Erst mal zuhören</h2>
-        <p>Du möchtest dir in Ruhe ein Bild machen? Auf unserem YouTube-Kanal kannst du Gottesdienste und Predigten von zu Hause aus anschauen.</p>
-        {youtube && <Go href={youtube.href} external>Auf YouTube reinschauen</Go>}
+        <h2>Von zu Hause aus</h2>
+        <p>Auf YouTube kannst du dir schon vor deinem Besuch einen Gottesdienst ansehen oder eine Predigt anhören.</p>
+        {youtube && <Go href={youtube.href} external>Gottesdienste auf YouTube</Go>}
       </section>
       <section class="in-prose">
-        <h2>Vor Ort ankommen</h2>
-        <p>Du kannst erst einmal einfach mitfeiern. Wenn du jemanden kennenlernen möchtest, sag nach dem Gottesdienst ruhig, dass du zum ersten Mal da bist.</p>
+        <h2>Im Gottesdienst</h2>
+        <p>Du musst die Lieder und Gebete nicht kennen, um mit uns zu feiern. Wenn du nach dem Gottesdienst noch eine Frage hast oder einfach Hallo sagen möchtest, sprich uns gern an.</p>
         <CurrentSiteLink to="newcomers">„Neu hier“ lesen</CurrentSiteLink>
       </section>
       <section class="in-prose">
         <h2>Leute kennenlernen</h2>
-        <p>In einer kleineren Runde fällt es oft leichter, Namen zu behalten oder eine Frage zu stellen. Schau, welche Gruppe dich interessiert.</p>
+        <p>Manchmal kommt man in einer kleinen Runde leichter ins Gespräch. Schau doch mal, welche Gruppe zu dir passt.</p>
         <div class="actions">
-          <Go href="/angebote">Gruppen entdecken</Go>
+          <Go href="/angebote">Zu den Gruppen</Go>
           <Go href="/gemeinde">Unser Glaube und unsere Gemeinde</Go>
         </div>
       </section>
