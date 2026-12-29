@@ -98,6 +98,8 @@ export async function checkAdmin(origin, password) {
     await newsSearch.fill('');
     await pending.fulfill({ status: 503 });
     await navigate('Gruppen');
+    // Wait until the intercepted 503 was consumed, so it cannot be mistaken for the retry.
+    await button('Erneut versuchen').waitFor();
     const retry = page.waitForResponse((response) => response.url() === origin + groupsData);
     await button('Erneut versuchen').click();
     assert.match((await retry).headers()['cache-control'], /no-store/);
@@ -179,6 +181,11 @@ export async function checkAdmin(origin, password) {
     await page.getByText('Welche Rollen zählen?').press('Enter');
     await page.getByText('KGR (23):').waitFor();
     await page.getByText('Teammitglied (3)').waitFor();
+    // checkLayout leaves the viewport at 320 px. Test large type with both retry buttons.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     await page.getByLabel('Rollenfreigabe').selectOption('missing');
     assert.equal(await page.getByRole('status').innerText(), '1 Treffer');
     await offerSearch.fill('Beta');
@@ -187,6 +194,10 @@ export async function checkAdmin(origin, password) {
     await button('Erneut prüfen').press('Enter');
     await page.getByText(/lassen sich gerade nicht prüfen/).waitFor();
     assert.equal(await page.getByRole('table').count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+    });
     const peopleRetry = page.waitForResponse(origin + people);
     await button('Erneut versuchen').press('Enter');
     assert.match((await peopleRetry).headers()['cache-control'], /no-store/);

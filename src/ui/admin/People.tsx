@@ -35,7 +35,7 @@ export default function People({ check, refresh }: { check: PeopleCheck; refresh
         <p className="text-[#50616c]">
           Hier prüfst du die Freigaben aus ChurchTools. Es werden keine Profile veröffentlicht.
         </p>
-        <Button variant="outline" onClick={refresh}>
+        <Button variant="outline" className="max-w-full" onClick={refresh}>
           <RefreshCw aria-hidden="true" /> Erneut prüfen
         </Button>
       </div>

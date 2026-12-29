@@ -132,7 +132,7 @@ const Panel = memo(function Panel({
               ? 'Die ChurchTools-Freigaben lassen sich gerade nicht prüfen.'
               : 'Die Auswahl lässt sich gerade nicht laden. Deine gespeicherte Auswahl bleibt erhalten.'}
           </p>
-          <Button variant="outline" className="mt-4" onClick={() => setData(undefined)}>
+          <Button variant="outline" className="mt-4 max-w-full" onClick={() => setData(undefined)}>
             Erneut versuchen
           </Button>
         </>
