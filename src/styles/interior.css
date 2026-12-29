@@ -93,6 +93,11 @@
   width: fit-content;
   font-weight: 550;
 }
+@media (width < 48rem) {
+  :is(.guide-links, .in-side-nav, .browse-aside .actions) a[href^='/'] svg {
+    display: none;
+  }
+}
 /* Parish: keep the original mission statement separate from the vision. */
 .parish-head:has(+ .parish-nav) {
   padding-bottom: var(--chapter-space);

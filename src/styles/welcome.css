@@ -181,6 +181,14 @@
   padding-block: 0.5rem;
   font-weight: 550;
 }
+@media (width < 48rem) {
+  .group-samples a {
+    color: var(--green);
+  }
+  .group-samples svg {
+    display: none;
+  }
+}
 .dispatches {
   border-bottom: var(--divider);
 }

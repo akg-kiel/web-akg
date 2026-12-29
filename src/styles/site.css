@@ -479,6 +479,14 @@ main:focus {
 .feed-note + .in-directory {
   margin-top: 0.65rem;
 }
+@media (width < 48rem) {
+  .in-directory a {
+    color: var(--blue);
+  }
+  .in-directory a svg {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .action,
   .menu > summary {
