@@ -68,10 +68,10 @@ export const navigation = [
     href: '/gemeinde',
     label: 'Gemeinde',
     children: [
+      { href: '/gemeinde/menschen', label: 'Menschen bei Apostel' },
       { href: '/gemeinde#vision', label: 'Was uns bewegt' },
       { href: '/gemeinde#leitbild', label: 'Unser Leitbild' },
-      { href: '/gemeinde#kimosonu', label: 'Kiel und Kimosonu' },
-      { href: '/gemeinde#geschichte', label: 'Unsere Geschichte' }
+      { href: '/gemeinde#kimosonu', label: 'Kiel und Kimosonu' }
     ]
   },
   {

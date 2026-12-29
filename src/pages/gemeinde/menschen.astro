@@ -1,0 +1,47 @@
+---
+import Interior from '../../ui/interior/Interior.astro';
+import Go from '../../ui/interior/Go.astro';
+import Picture from '../../ui/Picture.astro';
+
+export const prerender = true;
+---
+<Interior title="Menschen bei Apostel" description="Wie du das Gemeindebüro und das Pastorat erreichst, wer die Gemeinde leitet und wo du selbst mitmachen kannst." parent={{ href: '/gemeinde', label: 'Unsere Gemeinde' }}>
+  <header class="wrap in-head parish-head">
+    <div class="in-copy">
+      <h1>Menschen bei Apostel</h1>
+      <p class="in-lead">Manche von uns lernst du schon an der Kirchentür kennen. Mit anderen kommst du vielleicht erst beim Kaffee nach dem Gottesdienst ins Gespräch.</p>
+    </div>
+    <Picture view="coffee" priority />
+  </header>
+
+  <div class="parish-story">
+    <div class="wrap parish-spread">
+      <section id="gemeindebuero" class="in-copy">
+        <h2>Gemeindebüro</h2>
+        <p>Du möchtest dein Kind zur Taufe anmelden oder hast eine Frage zu einem Termin? Melde dich gern im Gemeindebüro. Auch wenn du noch nicht weißt, wen du ansprechen kannst, bist du hier richtig.</p>
+        <Go href="/kontakt#gemeindebuero">So erreichst du das Büro</Go>
+      </section>
+      <section id="pastorat" class="in-copy">
+        <h2>Pastorat</h2>
+        <p>Wenn dich etwas belastet oder du über deinen Glauben sprechen möchtest, kannst du im <a href="/kontakt#gemeindebuero">Gemeindebüro</a> um ein seelsorgliches Gespräch bitten.</p>
+        <p>Auch bei einer Taufe, einer Trauung oder einem Abschied begleitet dich das Pastorat.</p>
+        <Go href="/kontakt/kirche-im-leben">Taufe, Trauung und Abschied</Go>
+      </section>
+    </div>
+
+    <div class="wrap parish-spread">
+      <section id="team" class="in-copy">
+        <h2>Unser Team</h2>
+        <p>Hauptamtliche und Ehrenamtliche gestalten gemeinsam das Leben bei Apostel. Sie begleiten Jugendliche durch die <a href="/angebote/kinder-jugend#konfi">Konfi-Zeit</a>, bereiten den Kindergottesdienst vor oder sorgen am Mischpult dafür, dass man die Predigt auch in der letzten Reihe hört.</p>
+        <p>Du möchtest eine Gruppe kennenlernen oder selbst mithelfen?</p>
+        <Go href="/angebote">Zu den Angeboten und Gruppen</Go>
+      </section>
+      <section id="kgr" class="in-copy">
+        <h2>Kirchengemeinderat</h2>
+        <p>Im Kirchengemeinderat (KGR) leiten Ehrenamtliche und das Pastorat gemeinsam die Gemeinde. Die ehrenamtlichen Mitglieder werden von der Gemeinde gewählt oder vom KGR berufen.</p>
+        <p>Aus den Anregungen der Gemeinde hat der KGR unser <a href="/gemeinde#leitbild">Leitbild</a> erarbeitet. Du hast selbst eine Idee oder eine Frage an den KGR?</p>
+        <Go href="/kontakt#gemeindebuero">Über das Gemeindebüro Kontakt aufnehmen</Go>
+      </section>
+    </div>
+  </div>
+</Interior>

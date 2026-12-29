@@ -25,6 +25,7 @@ const routes = [
   '/besuch',
   ...primaryPaths,
   ...topicPaths,
+  '/gemeinde/menschen',
   '/spenden',
   '/impressum',
   '/datenschutz',
@@ -618,6 +619,8 @@ async function checkNoScriptOffers(offerCount) {
     );
     assert.ok(await selected.isVisible(), 'The parent category must open with its offer');
     const body = selected.locator(':scope > :not(summary)');
+    if (fixtures)
+      await checkLinks(body, ['/kontakt#gemeindebuero'], 'Office for groups without a website');
     assert.ok(
       (await body.allInnerTexts()).join('').trim(),
       'Show useful disclosure text even when the optional fields are absent'
@@ -742,6 +745,8 @@ async function checkNoScriptFallback() {
   await checkPrimaryNavigation(menu, '/');
   await menu.locator('summary[aria-label="Unterseiten: Angebote"]').click();
   await checkLinks(menu, ['/angebote/kinder-jugend'], 'No-JS youth link');
+  await menu.locator('summary[aria-label="Unterseiten: Gemeinde"]').press('Enter');
+  await checkLinks(menu, ['/gemeinde/menschen'], 'No-JS people link');
   await menu.locator('summary[aria-label="Unterseiten: Kontakt"]').click();
   assert.equal(await menu.locator('.flydown[open]').count(), 1);
   await checkLinks(
@@ -799,6 +804,10 @@ async function checkNoScriptFallback() {
   assert.equal(new URL(page.url()).pathname, '/angebote/kinder-jugend');
   await checkLinks(page.locator('main .in-trail'), ['/angebote'], 'Back to all offers');
   await goto(page, '/kontakt');
+  await page.locator('main a[href="/gemeinde/menschen"]').press('Enter');
+  await checkLinks(page.locator('main .in-trail'), ['/gemeinde'], 'Back to the parish');
+  await page.locator('#gemeindebuero a').press('Enter');
+  assert.ok(await page.locator('#gemeindebuero:target').isVisible());
   await page.locator('main a[href="/kontakt/kirche-im-leben"]').click();
   await checkLinks(page.locator('main .in-trail'), ['/kontakt'], 'Back to contact');
   const topics = page.locator('main details');
@@ -891,7 +900,13 @@ try {
       if (route === '/gemeinde') {
         await checkLinks(
           page.getByRole('main'),
-          [...placePaths, '/kontakt#gemeindebuero', '/angebote', '/angebote?q=Kimosonu'],
+          [
+            ...placePaths,
+            '/kontakt#gemeindebuero',
+            '/angebote',
+            '/angebote?q=Kimosonu',
+            '/gemeinde/menschen'
+          ],
           'Community destinations'
         );
         const vision = await page.locator('#vision').innerText();
@@ -909,6 +924,25 @@ try {
           const fragment = await link.getAttribute('href');
           assert.ok(await page.locator(fragment + ' h2').isVisible(), fragment);
         }
+      }
+      if (route === '/gemeinde/menschen') {
+        const main = page.getByRole('main');
+        await checkLinks(
+          main,
+          [
+            '/kontakt#gemeindebuero',
+            '/kontakt/kirche-im-leben',
+            '/angebote',
+            '/angebote/kinder-jugend#konfi',
+            '/gemeinde#leitbild'
+          ],
+          'People destinations'
+        );
+        assert.equal(
+          await main.locator('a[href^="mailto:"], a[href^="tel:"], a[href^="/admin"]').count(),
+          0
+        );
+        assert.doesNotMatch(await main.innerText(), /Gruppe 564|Einzelfreigabe|Rollenfreigabe|@/);
       }
       if (route === '/petruskirche')
         await checkLinks(

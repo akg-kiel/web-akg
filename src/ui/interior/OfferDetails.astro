@@ -13,7 +13,8 @@ const meeting = [offer.weekday !== undefined ? weekdays[offer.weekday] : undefin
   </summary>
   <div class="in-offer-body in-prose">
     {offer.description && <p class="offer-description">{offer.description}</p>}
-    {offer.contactUrl && <Go external href={offer.contactUrl}>Zur Website des Angebots</Go>}
-    {!offer.description && !offer.contactUrl && <p>Zu diesem Angebot sind keine weiteren Angaben veröffentlicht.</p>}
+    {offer.contactUrl
+      ? <Go external href={offer.contactUrl}>Zur Website des Angebots</Go>
+      : <Go href="/kontakt#gemeindebuero">Im Gemeindebüro nachfragen</Go>}
   </div>
 </details>

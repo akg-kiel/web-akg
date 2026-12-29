@@ -11,6 +11,7 @@ const routes = [
   '/angebote',
   '/angebote/kinder-jugend',
   '/gemeinde',
+  '/gemeinde/menschen',
   '/kontakt',
   '/kontakt/kirche-im-leben',
   '/spenden',
