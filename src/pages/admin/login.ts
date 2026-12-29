@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { adminTab } from '../../lib/admin-tabs';
 import { adminConfig } from '../../lib/server/admin-config';
 import { isSameOrigin, login } from '../../lib/server/admin-auth';
 
@@ -12,9 +13,8 @@ export const POST: APIRoute = async ({ request, url, cookies, redirect }) => {
   if (Number(request.headers.get('Content-Length')) > 256)
     return new Response(null, { status: 413 });
 
-  const news = url.searchParams.get('bereich') === 'beitraege';
-  const destination = news ? '/admin?bereich=beitraege' : '/admin';
-  const failure = destination + (news ? '&' : '?') + 'login=';
+  const destination = adminTab(url).href;
+  const failure = destination + (destination.includes('?') ? '&' : '?') + 'login=';
   try {
     const password = (await request.formData()).get('password');
     if (typeof password === 'string' && (await login(config, cookies, password)))

@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { getPeopleCheck } from './server/people';
 import { getGroups, getHomeContent, getNews, getServices } from './server/churchtools';
 
 // Called only from SSR frontmatter; credentials never become component props.
@@ -25,6 +26,10 @@ export function loadServices() {
 
 export function loadGroups() {
   return getGroups(options());
+}
+
+export function loadPeopleCheck() {
+  return getPeopleCheck(options());
 }
 
 export function loadNews() {

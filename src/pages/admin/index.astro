@@ -1,4 +1,5 @@
 ---
+import { adminTab } from '../../lib/admin-tabs';
 import { adminConfig } from '../../lib/server/admin-config';
 import { isEditor } from '../../lib/server/admin-auth';
 import { loadEditorData } from '../../lib/server/editor-data';
@@ -11,9 +12,7 @@ import '../../styles/admin.css';
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 const config = adminConfig(Astro.url);
-const news = Astro.url.searchParams.get('bereich') === 'beitraege';
-const section = news ? 'news' : 'groups';
-const path = news ? '/admin?bereich=beitraege' : '/admin';
+const { section, label, href: path } = adminTab(Astro.url);
 const login = Astro.url.searchParams.get('login');
 let signedIn = false;
 let unavailable = false;
@@ -21,7 +20,7 @@ let editor = null;
 try {
   if (config && await isEditor(config, Astro.cookies)) {
     signedIn = true;
-    editor = await loadEditorData(config.db, section);
+    if (section !== 'people') editor = await loadEditorData(config.db, section);
   }
 } catch {
   unavailable = true;
@@ -36,7 +35,7 @@ if (unavailable) Astro.response.status = 503;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" href="/images/apostel-logo.png" />
-    <title>{signedIn ? (news ? 'Beiträge' : 'Gruppen') : 'Website-Redaktion'} · {siteName}</title>
+    <title>{signedIn ? label : 'Website-Redaktion'} · {siteName}</title>
   </head>
   <body>
     <header class="border-b border-[#d6e2e8] bg-white">
@@ -55,19 +54,19 @@ if (unavailable) Astro.response.status = 503;
     </header>
     <main class="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
       {signedIn ? <>
-        <noscript>Bitte aktiviere JavaScript, um die Auswahl zu bearbeiten.</noscript>
+        <noscript>Bitte aktiviere JavaScript, um die Redaktion zu nutzen.</noscript>
         <EditorTabs client:load section={section} editor={editor} />
       </> : <section class="mx-auto mt-6 max-w-md text-center sm:mt-16">
         <div class="mx-auto mb-7 w-40 text-[#006c9e]"><Church /></div>
-        <h1 class="text-3xl font-bold tracking-tight">{unavailable ? 'Redaktion nicht verfügbar' : 'Startseite bearbeiten'}</h1>
+        <h1 class="text-3xl font-bold tracking-tight">{unavailable ? 'Redaktion nicht verfügbar' : 'Website-Redaktion'}</h1>
         {unavailable ? <>
           <p>Die Redaktion lässt sich gerade nicht öffnen. Deine gespeicherte Auswahl bleibt erhalten.</p>
           <a href={path} class="inline-block py-3 font-semibold text-[#006c9e] underline">Erneut versuchen</a>
         </> : !config ?
           <p>Die Redaktion ist für diese Website nicht eingerichtet.</p>
         : <>
-          <p>Hier wählst du Gruppen und Beiträge für die öffentliche Vorschau aus. Die Website auf akg-kiel.de bleibt unverändert.</p>
-          <form method="post" action={news ? '/admin/login?bereich=beitraege' : '/admin/login'} class="mx-auto mt-6 grid max-w-sm gap-2 text-left">
+          <p>Hier bearbeitest du die Startseite der Vorschau und prüfst die Freigaben aus ChurchTools. Die Website auf akg-kiel.de bleibt unverändert.</p>
+          <form method="post" action={path.replace('/admin', '/admin/login')} class="mx-auto mt-6 grid max-w-sm gap-2 text-left">
             <label for="password" class="font-semibold">Vorschau-Passwort</label>
             <Input id="password" name="password" type="password" required autoComplete="current-password" aria-describedby={login ? 'login-error' : undefined} />
             {login && <p id="login-error" role="alert" class="text-[#962b22]">Das Vorschau-Passwort stimmt nicht.</p>}

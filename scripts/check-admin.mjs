@@ -53,6 +53,11 @@ export async function checkAdmin(origin, password) {
         'page'
       );
     };
+    const people = '/admin/people';
+    let checks = 0;
+    page.on('request', (request) => {
+      if (request.url() === origin + people) checks++;
+    });
     const response = await page.goto('/admin?bereich=beitraege');
     assert.match(response.headers()['cache-control'], /no-store/);
     assert.equal(response.headers()['referrer-policy'], 'same-origin');
@@ -64,6 +69,7 @@ export async function checkAdmin(origin, password) {
     assert.match(await page.getByRole('alert').innerText(), /stimmt nicht/);
     assert.equal(await post({}), 401);
     const groupsData = '/admin/selection?section=groups';
+    assert.equal((await page.request.get(people)).status(), 401);
     const denied = await page.request.get(groupsData);
     assert.equal(denied.status(), 401);
     assert.match(denied.headers()['cache-control'], /no-store/);
@@ -162,6 +168,33 @@ export async function checkAdmin(origin, password) {
     assert.deepEqual(requests, []);
     assert.equal(new URL(page.url()).search, '');
     assert.match(await page.title(), /^Gruppen/);
+    assert.equal(checks, 0, 'No membership check when editing the homepage');
+    await navigate('Menschen');
+    const offerSearch = page.getByRole('searchbox', { name: 'Gruppe suchen' });
+    await offerSearch.waitFor();
+    assert.equal(new URL(page.url()).search, '?bereich=menschen');
+    assert.equal(checks, 1);
+    assert.equal(await button('Veröffentlichen').count(), 0);
+    await checkLayout(page, 'people');
+    await page.getByText('Welche Rollen zählen?').press('Enter');
+    await page.getByText('KGR (23):').waitFor();
+    await page.getByText('Teammitglied (3)').waitFor();
+    await page.getByLabel('Rollenfreigabe').selectOption('missing');
+    assert.equal(await page.getByRole('status').innerText(), '1 Treffer');
+    await offerSearch.fill('Beta');
+    await page.getByText('Keine Gruppe passt zu deiner Suche.').waitFor();
+    await page.route('**/admin/people', (route) => route.fulfill({ status: 503 }), { times: 1 });
+    await button('Erneut prüfen').press('Enter');
+    await page.getByText(/lassen sich gerade nicht prüfen/).waitFor();
+    assert.equal(await page.getByRole('table').count(), 0);
+    const peopleRetry = page.waitForResponse(origin + people);
+    await button('Erneut versuchen').press('Enter');
+    assert.match((await peopleRetry).headers()['cache-control'], /no-store/);
+    await offerSearch.waitFor();
+    await page.goBack();
+    await search.waitFor();
+    assert.equal(await search.inputValue(), 'Delta');
+    assert.ok(await button('Veröffentlichen').isEnabled());
     await page.route('**/admin/selection', (route) => route.fulfill({ status: 503 }), { times: 1 });
     await button('Veröffentlichen').click();
     assert.match(await page.getByRole('alert').innerText(), /nicht bestätigt/);
@@ -264,6 +297,14 @@ export async function checkAdmin(origin, password) {
     await page.context().addCookies([session]);
     assert.equal(await post(old), 401, 'Revoked session cannot be reused');
     assert.equal((await page.request.get(groupsData)).status(), 401);
+    assert.equal((await page.request.get(people)).status(), 401);
+    await page.goto('/admin?bereich=menschen');
+    await field.fill(password);
+    await button('Anmelden').click();
+    await offerSearch.waitFor();
+    assert.equal(new URL(page.url()).search, '?bereich=menschen');
+    await button('Abmelden').click();
+    await field.waitFor();
     console.log(
       'Preview sign-in, accessibility, independent D1 group/news publication and logout passed.'
     );

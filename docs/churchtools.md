@@ -43,7 +43,31 @@ Eine leere, aber funktionierende Quelle erfüllt diesen Sichttest bewusst nicht.
 - Erfolgreich, aber keine freigegebenen Inhalte: `empty`; sonst `ready`.
 - Jeder Quellenfehler: `unavailable`, ohne Stale-Fallback. Keine Fixture-, WordPress- oder Repository-Ersatzdaten. Der bestehende Modellstatus `stale` bleibt für Aufrufer kompatibel, wird von diesen Ladern aber nicht mehr erzeugt.
 
-**Kalender 2, News und öffentliche Gruppenangebote.** Gruppen benötigen zusätzlich ausdrücklich `groupsApproved: true`; ohne Freigabe gibt es weder Abruf noch Cachezugriff. Die eingecheckten Schalter `SERVICES_APPROVED` und `GROUPS_APPROVED` bleiben `false`. Der Nutzerauftrag ermöglicht eine private lokale Sichtprüfung, ist aber kein Abschluss von AKG-74/75. Kalender 1/3/4, Mitgliedschaften, Personen und Gruppenbilder bleiben ausgeschlossen. Nur `/group/grouptypes` ergänzt die Gruppen um ihre Quellkategorie. Die Website-Freigaben werden bei jedem Quellenrefresh dynamisch geladen; keine zweite Liste von Beitragsgruppen im Code.
+**Kalender 2, News und öffentliche Gruppenangebote.** Gruppen benötigen zusätzlich ausdrücklich `groupsApproved: true`; ohne Freigabe gibt es weder Abruf noch Cachezugriff. Die eingecheckten Schalter `SERVICES_APPROVED` und `GROUPS_APPROVED` bleiben `false`. Der Nutzerauftrag ermöglicht eine private lokale Sichtprüfung, ist aber kein Abschluss von AKG-74/75. Kalender 1/3/4, Mitgliedschaften, Personen und Gruppenbilder bleiben für die öffentlichen Seiten ausgeschlossen. Nur `/group/grouptypes` ergänzt die Gruppen um ihre Quellkategorie. Die Website-Freigaben werden bei jedem Quellenrefresh dynamisch geladen; keine zweite Liste von Beitragsgruppen im Code.
+
+## Geschützte Prüfung „Menschen“ (AKG-137)
+
+Nur der angemeldete Vorschau-Admin kann über `GET /admin/people` eine Prüfung
+auslösen. Die öffentliche Website und die Startseiteneditoren rufen keine
+Mitgliedschaften ab. Voraussetzung sind der bestehende Lesezugang und die
+Gruppenfreigabe. Kein generischer Gruppen- oder Personen-Lookup:
+
+- Rollen aus `/group/roles` und `person`-Regeln aus `/website/data` (ohne
+  `domainData`) werden über Gruppen-ID und Gruppentyp-Rollen-ID (`groupTypeRoleId`) verbunden.
+  Für öffentliche Angebote zeigt die Redaktion nur Name und freigegebene
+  Rollen an. Sie prüft keine Mitgliedschaften der einzelnen Angebote.
+- Nur für KGR (23) und Hauptamtliche (115) mit passenden Regeln:
+  `/groups/{id}/members` mit aktiver Mitgliedschaft und genau diesen Rollen.
+  Der Server prüft Gruppe, Status und Rolle erneut. Er zählt pro Gruppe
+  Personen mit `staff`-Eintrag, mit aktiver Mitgliedschaft in Gruppe 564
+  und mit beidem. Eine Person kann in beiden Spalten vorkommen.
+- Die Zuordnung läuft nur im Speicher des Requests. Keine Personenfelder
+  an den Client, in Logs, in D1 oder in einen Cache. Bei fehlerhafter oder
+  unvollständiger Antwort: 503 statt alter oder vermeintlich leerer Zahlen.
+
+Gruppe 564 ist ein technischer Hinweis, keine Bestätigung der Einwilligung
+für diese Website. Keine Veröffentlichung, auch nicht bei vollständigem
+Treffer. AKG-78 und die fachliche Bestätigung bleiben erforderlich.
 
 ## Geprüfter API-Vertrag
 

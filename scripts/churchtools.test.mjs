@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { getGroups, getHomeContent, getServices, getNews } from '../src/lib/server/churchtools.ts';
+import { getPeopleCheck } from '../src/lib/server/people.ts';
 
 // Entirely synthetic; never recorded API responses or production identifiers.
 const NOW = Date.parse('2026-10-26T10:00:00Z');
@@ -652,6 +653,120 @@ function groupSource(groups = [], alter = (value) => value) {
     }
   };
 }
+
+// Only the three fixed CT group references are real. No member data is recorded.
+function peopleSource({ revoked = false, change = () => {} } = {}) {
+  const directory = groupSource([group(901), group(902), group(903, {}, { isHidden: true })]);
+  const grants = [
+    { domainType: 'staff', domainId: 7001 },
+    { domainType: 'staff', domainId: 7002 },
+    ...[23, 115, 901, 903].map((domainId) => ({
+      domainType: 'person',
+      domainId,
+      additionalId: 991
+    }))
+  ];
+  const membershipCalls = [];
+  const fetch = async (input, init) => {
+    const { pathname, searchParams, search } = new URL(input);
+    if (pathname === '/api/groups' || pathname === '/api/group/grouptypes')
+      return directory.fetch(input, init);
+    assert.equal(init.headers.Authorization, 'Login ' + TOKEN);
+    assert.equal(init.redirect, 'manual');
+    assert.equal(init.cache, 'no-store');
+    if (pathname === '/api/website/data') {
+      assert.equal(search, '');
+      return rows(revoked ? [] : grants);
+    }
+    if (pathname === '/api/group/roles') return rows([{ id: 991, name: 'Synthetic role' }]);
+    const id = pathname.match(/^\/api\/groups\/(23|115|564)\/members$/)?.[1];
+    assert.ok(id);
+    membershipCalls.push(id);
+    assert.deepEqual(searchParams.getAll('group_member_statuses[]'), ['active']);
+    assert.deepEqual(searchParams.getAll('role_ids[]'), id === '564' ? [] : ['991']);
+    const ids = id === '23' ? [7001, 7002, 7003] : id === '115' ? [7002] : [7001, 7003];
+    const data = ids.map((personId) => ({
+      personId,
+      group: { domainType: 'group', domainIdentifier: id },
+      groupTypeRoleId: 991,
+      groupMemberStatus: 'active',
+      person: { title: 'NOT_PUBLIC' }
+    }));
+    const pagination = { current: 1, total: data.length, lastPage: 1, limit: 100 };
+    if (id === '23') change(data[0], pagination);
+    return json({ data, meta: { count: data.length, pagination } });
+  };
+  return { fetch, membershipCalls };
+}
+
+test('people check returns only aggregate intersections and the roles of visible offers', async () => {
+  const source = peopleSource();
+  const result = await getPeopleCheck(options({ ...source, groupsApproved: true }));
+  assert.deepEqual(result, {
+    council: {
+      total: 3,
+      individual: 2,
+      marked: 2,
+      both: 1,
+      roles: [{ name: 'Synthetic role', count: 3 }]
+    },
+    employees: {
+      total: 1,
+      individual: 1,
+      marked: 0,
+      both: 0,
+      roles: [{ name: 'Synthetic role', count: 1 }]
+    },
+    offers: [
+      { name: 'Synthetic group 901', roles: ['Synthetic role'] },
+      { name: 'Synthetic group 902', roles: [] }
+    ]
+  });
+  assert.deepEqual(source.membershipCalls.sort(), ['115', '23', '564']);
+  const revoked = peopleSource({ revoked: true });
+  const next = await getPeopleCheck(options({ ...revoked, groupsApproved: true }));
+  assert.equal(next.council.total, 0);
+  assert.deepEqual(next.offers[0].roles, []);
+  assert.deepEqual(revoked.membershipCalls, []);
+});
+
+test('people check never counts unverified, incomplete or out-of-scope memberships', async () => {
+  let calls = 0;
+  for (const flags of [{ groupsApproved: false }, { token: '', groupsApproved: true }]) {
+    await assert.rejects(
+      getPeopleCheck(
+        options({
+          ...flags,
+          fetch: () => {
+            calls++;
+          }
+        })
+      )
+    );
+  }
+  assert.equal(calls, 0);
+  for (const change of [
+    (m) => {
+      m.groupMemberStatus = 'requested';
+    },
+    (m) => {
+      m.group.domainIdentifier = '115';
+    },
+    (m) => {
+      m.groupTypeRoleId = 990;
+    },
+    (m) => {
+      m.personId = null;
+    },
+    (_, page) => {
+      page.total++;
+    }
+  ]) {
+    await assert.rejects(
+      getPeopleCheck(options({ ...peopleSource({ change }), groupsApproved: true }))
+    );
+  }
+});
 
 test('group pagination, public visibility, active status, types and field allowlist', async () => {
   const mock = groupSource([

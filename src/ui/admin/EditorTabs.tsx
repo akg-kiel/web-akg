@@ -1,17 +1,14 @@
 import { memo, useEffect, useState } from 'react';
-import type { Section } from '../../lib/featured';
+import { adminTab, adminTabs as tabs } from '../../lib/admin-tabs';
+import type { PeopleCheck } from '../../lib/server/people';
 import type { EditorData } from '../../lib/server/editor-data';
 import { siteName } from '../../lib/site';
 import Dashboard from './Dashboard';
+import People from './People';
 import { Button } from './shadcn/controls';
 
-const tabs = [
-  { section: 'groups', label: 'Gruppen', href: '/admin' },
-  { section: 'news', label: 'Beiträge', href: '/admin?bereich=beitraege' }
-] as const;
-
 type Props = {
-  section: Section;
+  section: (typeof tabs)[number]['section'];
   editor: EditorData | null;
 };
 
@@ -20,23 +17,21 @@ export default function EditorTabs({ section, editor }: Props) {
 
   useEffect(() => {
     function restore() {
-      setActive(
-        new URL(location.href).searchParams.get('bereich') === 'beitraege' ? 'news' : 'groups'
-      );
+      setActive(adminTab(new URL(location.href)).section);
     }
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
   }, []);
 
   useEffect(() => {
-    document.title = (active === 'news' ? 'Beiträge' : 'Gruppen') + ' · ' + siteName;
+    document.title = tabs.find((tab) => tab.section === active)!.label + ' · ' + siteName;
   }, [active]);
 
   return (
     <>
       <nav
-        aria-label="Startseite bearbeiten"
-        className="mb-6 flex gap-6 border-b border-[#cedde4] font-semibold"
+        aria-label="Website-Redaktion"
+        className="mb-6 flex flex-wrap gap-x-3 border-b border-[#cedde4] font-semibold sm:gap-x-6"
       >
         {tabs.map((tab) => (
           <a
@@ -63,19 +58,25 @@ export default function EditorTabs({ section, editor }: Props) {
         ))}
       </nav>
       {/* Keep drafts and filters in their own mounted editors across history changes. */}
-      {tabs.map((tab) => (
-        <div key={tab.section} hidden={active !== tab.section}>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {tab.label} auf der Startseite
-          </h1>
-          <Panel tab={tab} initial={tab.section === section ? editor : undefined} />
-        </div>
-      ))}
+      {tabs.map((tab) =>
+        tab.section === 'people' && active !== 'people' ? null : (
+          <div key={tab.section} hidden={active !== tab.section}>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {tab.label}
+              {tab.section !== 'people' && ' auf der Startseite'}
+            </h1>
+            <Panel
+              tab={tab}
+              initial={tab.section !== 'people' && tab.section === section ? editor : undefined}
+            />
+          </div>
+        )
+      )}
     </>
   );
 }
 
-// The requested panel is server-rendered. Warm the other after hydration without blocking it.
+// Warm both editors, but request membership counts only while “Menschen” is open.
 const Panel = memo(function Panel({
   tab,
   initial
@@ -84,7 +85,7 @@ const Panel = memo(function Panel({
   initial?: EditorData | null;
 }) {
   const { section, label, href } = tab;
-  const [data, setData] = useState(initial);
+  const [data, setData] = useState<EditorData | PeopleCheck | null | undefined>(initial);
   const [expired, setExpired] = useState(false);
 
   useEffect(() => {
@@ -92,13 +93,15 @@ const Panel = memo(function Panel({
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch('/admin/selection?section=' + section, {
+        const endpoint =
+          section === 'people' ? '/admin/people' : '/admin/selection?section=' + section;
+        const response = await fetch(endpoint, {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
           cache: 'no-store'
         });
         if (response.status === 401 || response.status === 403) setExpired(true);
         if (!response.ok) throw new Error();
-        setData((await response.json()) as EditorData);
+        setData((await response.json()) as EditorData | PeopleCheck);
       } catch {
         if (!controller.signal.aborted) setData(null);
       }
@@ -107,11 +110,14 @@ const Panel = memo(function Panel({
     return () => controller.abort();
   }, [data, section]);
 
-  if (data) return <Dashboard section={section} {...data} />;
+  if (data && 'offers' in data) return <People check={data} refresh={() => setData(undefined)} />;
+  if (data && section !== 'people') return <Dashboard section={section} {...data} />;
   return (
     <div className="mt-5 min-h-64 rounded-xl border border-[#cedde4] bg-white p-6">
       {data === undefined ? (
-        <p role="status">{label} werden geladen …</p>
+        <p role="status">
+          {section === 'people' ? 'Freigaben werden geprüft …' : label + ' werden geladen …'}
+        </p>
       ) : expired ? (
         <p role="alert">
           Deine Sitzung ist abgelaufen.{' '}
@@ -122,7 +128,9 @@ const Panel = memo(function Panel({
       ) : (
         <>
           <p role="alert">
-            Die Auswahl lässt sich gerade nicht laden. Deine gespeicherte Auswahl bleibt erhalten.
+            {section === 'people'
+              ? 'Die ChurchTools-Freigaben lassen sich gerade nicht prüfen.'
+              : 'Die Auswahl lässt sich gerade nicht laden. Deine gespeicherte Auswahl bleibt erhalten.'}
           </p>
           <Button variant="outline" className="mt-4" onClick={() => setData(undefined)}>
             Erneut versuchen

@@ -33,7 +33,7 @@ export interface ContentResult<T> {
   updatedAt?: string;
 }
 
-type Options = {
+export type Options = {
   token?: string;
   /** Legacy caller option, deliberately ignored: mutable publication snapshots are not cached. */
   cache?: Cache;
@@ -52,13 +52,13 @@ const MAX_PAGES = 10;
 const INVALID_SOURCE = new Error('Invalid public source');
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
 
-function object(value: unknown): ObjectData {
+export function object(value: unknown): ObjectData {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as ObjectData)
     : {};
 }
 
-function numericId(value: unknown): string | undefined {
+export function numericId(value: unknown): string | undefined {
   if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return String(value);
   if (typeof value === 'string' && /^[1-9]\d{0,14}$/.test(value)) return value;
   return undefined;
@@ -239,7 +239,11 @@ async function fetchEnvelope(
   signal: AbortSignal
 ): Promise<ObjectData> {
   // Public content must be visible without any privileges of the technical account.
-  const needsLogin = path === '/website/data' || path === '/group/grouptypes';
+  const needsLogin =
+    path === '/website/data' ||
+    path === '/group/grouptypes' ||
+    path === '/group/roles' ||
+    /^\/groups\/\d+\/members\?/.test(path);
   const response = await (options.fetch ?? fetch)(`${API}${path}`, {
     headers: {
       Accept: 'application/json',
@@ -271,7 +275,39 @@ async function fetchEnvelope(
   return envelope;
 }
 
-async function fetchRows(path: string, options: Options, signal: AbortSignal) {
+export async function* fetchPages(
+  path: string,
+  query: URLSearchParams,
+  options: Options,
+  signal: AbortSignal
+) {
+  let total: number | undefined;
+  query.set('limit', String(PAGE_SIZE));
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    query.set('page', String(page));
+    const envelope = await fetchEnvelope(`${path}?${query}`, options, signal);
+    const rows = envelope.data as unknown[];
+    const pagination = object(object(envelope.meta).pagination);
+    if (
+      typeof pagination.total !== 'number' ||
+      !Number.isSafeInteger(pagination.total) ||
+      pagination.total < 0 ||
+      pagination.total > MAX_ITEMS ||
+      pagination.current !== page ||
+      pagination.limit !== PAGE_SIZE ||
+      pagination.lastPage !== Math.max(1, Math.ceil(pagination.total / PAGE_SIZE)) ||
+      (total !== undefined && total !== pagination.total) ||
+      rows.length !== Math.min(PAGE_SIZE, Math.max(0, pagination.total - (page - 1) * PAGE_SIZE))
+    )
+      throw INVALID_SOURCE;
+    total = pagination.total;
+    yield rows;
+    if (page === pagination.lastPage) return;
+  }
+  throw INVALID_SOURCE;
+}
+
+export async function fetchRows(path: string, options: Options, signal: AbortSignal) {
   return (await fetchEnvelope(path, options, signal)).data as unknown[];
 }
 
@@ -374,7 +410,9 @@ function publicGroup(value: unknown, now: number): GroupOffer | undefined {
 }
 
 export async function getGroups(
-  options: Options & { groupsApproved?: boolean }
+  options: Options & { groupsApproved?: boolean },
+  // Optional join for the admin check only. Never add numeric CT IDs to GroupOffer.
+  groupIds?: Map<string, string>
 ): Promise<ContentResult<GroupOffer>> {
   if (options.groupsApproved !== true) return { status: 'disabled', items: [] };
   return content(options, publicGroup, async (signal, now) => {
@@ -388,30 +426,9 @@ export async function getGroups(
     const items: GroupOffer[] = [];
     const seen = new Set<string>();
     const guids = new Set<string>();
-    let total: number | undefined;
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      const query = new URLSearchParams({
-        visibility: 'public',
-        limit: String(PAGE_SIZE),
-        page: String(page)
-      });
-      // Anonymous reads prove public visibility independently of the token's permissions.
-      const envelope = await fetchEnvelope(`/groups?${query}`, options, signal);
-      const rows = envelope.data as unknown[];
-      const pagination = object(object(envelope.meta).pagination);
-      if (
-        typeof pagination.total !== 'number' ||
-        !Number.isSafeInteger(pagination.total) ||
-        pagination.total < 0 ||
-        pagination.total > MAX_ITEMS ||
-        pagination.current !== page ||
-        pagination.limit !== PAGE_SIZE ||
-        pagination.lastPage !== Math.max(1, Math.ceil(pagination.total / PAGE_SIZE)) ||
-        (total !== undefined && total !== pagination.total) ||
-        rows.length !== Math.min(PAGE_SIZE, Math.max(0, pagination.total - (page - 1) * PAGE_SIZE))
-      )
-        throw INVALID_SOURCE;
-      total = pagination.total;
+    // Anonymous reads prove public visibility independently of the token's permissions.
+    const query = new URLSearchParams({ visibility: 'public' });
+    for await (const rows of fetchPages('/groups', query, options, signal)) {
       for (const row of rows) {
         const id = numericId(object(row).id);
         if (!id || seen.has(id)) throw INVALID_SOURCE;
@@ -420,6 +437,7 @@ export async function getGroups(
         if (postId(guid)) {
           if (guids.has(guid)) throw INVALID_SOURCE;
           guids.add(guid);
+          groupIds?.set(guid, id);
         }
       }
       items.push(
@@ -454,11 +472,8 @@ export async function getGroups(
           now
         )
       );
-      if (page === pagination.lastPage) {
-        return items.sort((a, b) => a.name.localeCompare(b.name, 'de'));
-      }
     }
-    throw INVALID_SOURCE;
+    return items.sort((a, b) => a.name.localeCompare(b.name, 'de'));
   });
 }
 

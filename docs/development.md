@@ -114,7 +114,7 @@ gelesen. Nach Änderungen an der Worker-Konfiguration erneut ausführen.
 - `GROUPS_APPROVED = "false"` bleibt in der öffentlichen Konfiguration geschlossen,
   bis AKG-74 fachlich bestätigt ist. Die private lokale Gruppenansicht verwendet
   nur öffentlich anonym lesbare, aktive Angebote der Typen 1/2/3/5.
-- Personen, Mitgliederlisten, Gruppenbilder und zusätzliche Kalender bleiben aus.
+- Öffentlich bleiben Personen, Mitgliederlisten, Gruppenbilder und zusätzliche Kalender aus.
 - Leere/nicht verfügbare Daten bleiben echte Fehler-/Leerzustände, keine
   WordPress- oder Demo-Fallbacks.
 - ChurchTools-Zugriff bleibt serverseitig. Ein erfolgreicher technischer Test
@@ -398,7 +398,12 @@ unverändert. Auch Production-Builds bleiben bis zur gesonderten Launch-Freigabe
 **noindex ist keine Zugriffskontrolle**. Für private Inhalte vorab Cloudflare Access
 oder eine getrennte geschützte Umgebung einrichten.
 
-### Startseitenredaktion in einer Branch-Vorschau
+### Redaktion in einer Branch-Vorschau
+
+`/admin?bereich=menschen` bietet die [geschützte Freigabeprüfung](churchtools.md#geschützte-prüfung-menschen-akg-137).
+Sie läuft erst beim Öffnen des Bereichs oder über „Erneut prüfen“. Änderungen
+der Rollen oder Einzelfreigaben erfolgen in ChurchTools. Der Bereich hat
+keine Schreib- oder Veröffentlichungsfunktion.
 
 `/admin` öffnet die Gruppen, `/admin?bereich=beitraege` die Beiträge. Beide
 Bereiche haben eigene Auswahlen und Versionsnummern. Nach der Anmeldung

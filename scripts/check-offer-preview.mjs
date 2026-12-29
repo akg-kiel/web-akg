@@ -75,6 +75,13 @@ try {
       return { services: await loadServices(), news: await loadNews(), groups: await loadGroups() };
     }
     export async function loadGroups() { return { status: 'ready' as const, items }; }
+    export async function loadPeopleCheck() {
+      return {
+        council: { total: 3, individual: 0, marked: 2, both: 0, roles: [{ name: 'Teammitglied', count: 3 }] },
+        employees: { total: 2, individual: 0, marked: 1, both: 0, roles: [{ name: 'Leitungsmitglied', count: 2 }] },
+        offers: items.map(({ name }, i) => ({ name, roles: i ? ['Leitungsmitglied'] : [] }))
+      };
+    }
     export async function loadServices() { return { status: 'ready' as const, items: [
       { id: 'synthetic-service', title: 'Synthetic service with a long title for responsive layout testing', start: '2099-01-25T09:00:00Z', end: '2099-01-25T10:00:00Z', allDay: false },
       { id: 'synthetic-second-service', title: 'Synthetic second service', start: '2099-02-01T09:00:00Z', end: '2099-02-01T10:00:00Z', allDay: false },
