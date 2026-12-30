@@ -12,13 +12,16 @@ import '../../styles/admin.css';
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 const config = adminConfig(Astro.url);
-const { section, label, href: path } = adminTab(Astro.url);
+const { section, label, href } = adminTab(Astro.url);
+const previewPeople = config?.portraitsEnabled && Astro.url.searchParams.get('ziel') === 'menschen';
+const path = previewPeople ? '/admin?ziel=menschen' : href;
 const login = Astro.url.searchParams.get('login');
 let signedIn = false;
 let unavailable = false;
 let editor = null;
 try {
   if (config && await isEditor(config, Astro.cookies)) {
+    if (previewPeople) return Astro.redirect('/gemeinde/menschen#team', 303);
     signedIn = true;
     if (section !== 'people') editor = await loadEditorData(config.db, section);
   }
@@ -58,14 +61,16 @@ if (unavailable) Astro.response.status = 503;
         <EditorTabs client:load section={section} editor={editor} />
       </> : <section class="mx-auto mt-6 max-w-md text-center sm:mt-16">
         <div class="mx-auto mb-7 w-40 text-[#006c9e]"><Church /></div>
-        <h1 class="text-3xl font-bold tracking-tight">{unavailable ? 'Redaktion nicht verfügbar' : 'Website-Redaktion'}</h1>
+        <h1 class="text-3xl font-bold tracking-tight">{unavailable ? 'Redaktion nicht verfügbar' : previewPeople ? 'Menschen bei Apostel' : 'Website-Redaktion'}</h1>
         {unavailable ? <>
           <p>Die Redaktion lässt sich gerade nicht öffnen. Deine gespeicherte Auswahl bleibt erhalten.</p>
           <a href={path} class="inline-block py-3 font-semibold text-[#006c9e] underline">Erneut versuchen</a>
         </> : !config ?
           <p>Die Redaktion ist für diese Website nicht eingerichtet.</p>
         : <>
-          <p>Hier bearbeitest du die Startseite der Vorschau und prüfst die Freigaben aus ChurchTools. Die Website auf akg-kiel.de bleibt unverändert.</p>
+          {previewPeople
+            ? <p>Melde dich an, um das Team und den Kirchengemeinderat direkt auf der Website mit Namen und Fotos zu sehen.</p>
+            : <p>Hier bearbeitest du die Startseite der Vorschau und prüfst die Freigaben aus ChurchTools. Die Website auf akg-kiel.de bleibt unverändert.</p>}
           <form method="post" action={path.replace('/admin', '/admin/login')} class="mx-auto mt-6 grid max-w-sm gap-2 text-left">
             <label for="password" class="font-semibold">Vorschau-Passwort</label>
             <Input id="password" name="password" type="password" required autoComplete="current-password" aria-describedby={login ? 'login-error' : undefined} />

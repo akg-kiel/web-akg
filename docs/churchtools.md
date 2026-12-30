@@ -77,6 +77,14 @@ der [explizit konfigurierte Vorschau-Branch](development.md#redaktion-in-einer-b
 `PREVIEW_PORTRAITS=true`, gleicher Origin und eine vor und nach dem Laden gültige
 Redaktionssitzung. Der GET für die Statistik enthält weiterhin keine Profile.
 
+Auf `/gemeinde/menschen` sieht die angemeldete Redaktion dieselben Porträts im
+Seitenlayout (AKG-139). Diese Seite wird immer pro Anfrage gerendert, nie als
+statische Datei oder Cache-Eintrag ausgeliefert (`private, no-store`, `Vary: Cookie`).
+Nur bei aktivem Vorschau-Schalter und gültiger Sitzung wird ChurchTools
+angefragt. Vor der Ausgabe prüft die Seite die Sitzung erneut. Anonym, bei
+Ausfall oder nach Abmeldung bleiben die Beschreibungen und Kontaktwege ohne
+Personendaten verfügbar.
+
 - Jede Ansicht prüft die für KGR und Hauptamtliche freigegebenen Rollen, die
   aktiven Mitgliedschaften und den aktiven Marker 564 neu. Keine automatische
   Übernahme aus der bisherigen Website, kein `/persons`-Abruf. Rollen genügen

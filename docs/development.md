@@ -444,11 +444,14 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   Schlüsselwechsel alle Sitzungen der Vorschau.
 - `PREVIEW_PORTRAITS=true`: nur für die ausdrücklich autorisierte interne
   [Porträtvorschau](churchtools.md#interne-porträtvorschau-akg-138). Damit
-  erhält jeder mit gültigem Vorschauzugang nach Klick auf „Porträts ansehen“
-  echte Namen und Fotos. Nicht auf geteilten oder weiteren Vorschauen setzen.
-  Fehlt der Schalter, bleibt nur die Statistik. Bei Widerruf Schalter entfernen
-  und ggf. Zugang wechseln. Offene Dialoge schließen beim Wechsel des
-  Browsertabs oder nach fünf Minuten.
+  sieht die angemeldete Redaktion echte Namen und Fotos direkt auf
+  `/gemeinde/menschen` sowie über „Porträts ansehen“. Der geschützte Einstieg
+  `/admin?ziel=menschen` führt nach Anmeldung direkt zu „Unser Team“.
+  Nicht auf geteilten oder weiteren Vorschauen setzen. Fehlt der Schalter,
+  bleibt nur die Statistik. Bei Widerruf Schalter entfernen und ggf. Zugang
+  wechseln. Mit JavaScript werden die Porträts beim Wechsel des Browsertabs
+  oder nach fünf Minuten ausgeblendet. Auf gemeinsam genutzten Geräten
+  abmelden und den Tab schließen.
 
 Nach automatischen Builds die Bindings des neuen Deployments prüfen und ggf.
 nur dort erneut setzen, einschließlich der separat freigegebenen Datenquellen.

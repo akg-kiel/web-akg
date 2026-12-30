@@ -13,12 +13,13 @@ export const POST: APIRoute = async ({ request, url, cookies, redirect }) => {
   if (Number(request.headers.get('Content-Length')) > 256)
     return new Response(null, { status: 413 });
 
-  const destination = adminTab(url).href;
+  const previewPeople = config.portraitsEnabled && url.searchParams.get('ziel') === 'menschen';
+  const destination = previewPeople ? '/admin?ziel=menschen' : adminTab(url).href;
   const failure = destination + (destination.includes('?') ? '&' : '?') + 'login=';
   try {
     const password = (await request.formData()).get('password');
     if (typeof password === 'string' && (await login(config, cookies, password)))
-      return redirect(destination, 303);
+      return redirect(previewPeople ? '/gemeinde/menschen#team' : destination, 303);
     return redirect(failure + 'invalid', 303);
   } catch {
     return redirect(failure + 'unavailable', 303);

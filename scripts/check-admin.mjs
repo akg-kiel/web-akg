@@ -345,6 +345,40 @@ export async function checkAdmin(origin, password) {
     assert.equal((await page.request.get(groupsData)).status(), 401);
     assert.equal((await page.request.get(people)).status(), 401);
     assert.equal((await requestPortraits()).status(), 401, 'Revoked session cannot read portraits');
+    // A deep link into the website must not bypass login, even with a revoked cookie.
+    const teamPath = '/gemeinde/menschen';
+    const privateLists = page.locator('[data-private-portraits] ul');
+    const anonymous = await page.goto(teamPath + '?ziel=menschen');
+    assert.doesNotMatch(await anonymous.text(), /Verylonghyphenatedname|Synthetic Beta|data:image/);
+    await page.goto('/admin?ziel=menschen');
+    await field.fill(password);
+    const teamResponse = page.waitForResponse(origin + teamPath);
+    await button('Anmelden').click();
+    await privateLists.first().waitFor();
+    assert.equal(page.url(), origin + teamPath + '#team');
+    assert.equal(await privateLists.count(), 2);
+    await page.locator('#team').getByText('Synthetic Verylonghyphenatedname-X').waitFor();
+    await page.locator('#kgr').getByText('Synthetic Beta').waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    const signedIn = await teamResponse;
+    assert.match(signedIn.headers()['cache-control'], /private, no-store/);
+    assert.match(signedIn.headers().vary, /cookie/i);
+    assert.equal(signedIn.status(), 200);
+    await checkLayout(page, 'website-people');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    assert.equal(await privateLists.count(), 0);
+    await page.locator('#team').getByText('Porträts erneut laden').press('Enter');
+    await privateLists.first().waitFor();
+    await button('Abmelden').press('Enter');
+    await field.waitFor();
+    assert.doesNotMatch(
+      await (await page.request.get(teamPath)).text(),
+      /Verylonghyphenatedname|Synthetic Beta/
+    );
     await page.goto('/admin?bereich=menschen');
     await field.fill(password);
     await button('Anmelden').click();
