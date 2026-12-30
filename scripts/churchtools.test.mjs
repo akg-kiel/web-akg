@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { getGroups, getHomeContent, getServices, getNews } from '../src/lib/server/churchtools.ts';
-import { getPeopleCheck } from '../src/lib/server/people.ts';
+import { getPeopleCheck, getPortraits } from '../src/lib/server/people.ts';
+import { thumbnail } from '../src/lib/server/portraits.ts';
 
 // Entirely synthetic; never recorded API responses or production identifiers.
 const NOW = Date.parse('2026-10-26T10:00:00Z');
@@ -690,7 +691,17 @@ function peopleSource({ revoked = false, change = () => {} } = {}) {
       group: { domainType: 'group', domainIdentifier: id },
       groupTypeRoleId: 991,
       groupMemberStatus: 'active',
-      person: { title: 'NOT_PUBLIC' }
+      person: {
+        title: 'NOT_PUBLIC',
+        domainType: 'person',
+        domainIdentifier: String(personId),
+        domainAttributes: {
+          firstName: 'Synthetic',
+          lastName: 'Example',
+          isArchived: false,
+          dateOfDeath: null
+        }
+      }
     }));
     const pagination = { current: 1, total: data.length, lastPage: 1, limit: 100 };
     if (id === '23') change(data[0], pagination);
@@ -728,6 +739,93 @@ test('people check returns only aggregate intersections and the roles of visible
   assert.equal(next.council.total, 0);
   assert.deepEqual(next.offers[0].roles, []);
   assert.deepEqual(revoked.membershipCalls, []);
+});
+
+const photoUrl = 'https://akg-kiel.church.tools/images/901/' + 'a'.repeat(64);
+
+test('internal portraits require a fresh allowed role, active marker and matching name, not staff', async () => {
+  const selected = { name: 'Synthetic Example', photo: null };
+  const get = (source) => getPortraits(options({ ...source, groupsApproved: true }));
+  // 7001 and 7003 have a marker, but only 7001 also has staff. 7002 has only staff.
+  assert.deepEqual(await get(peopleSource()), { council: [selected, selected], employees: [] });
+  assert.deepEqual(await get(peopleSource({ revoked: true })), { council: [], employees: [] });
+  await assert.rejects(getPortraits(options(peopleSource())));
+  await assert.rejects(
+    get(
+      peopleSource({
+        change: (m) => {
+          m.groupTypeRoleId = 987;
+        }
+      })
+    )
+  );
+  for (const change of [
+    (m) => {
+      m.person.domainIdentifier = '7002';
+    },
+    (m) => {
+      m.person.domainType = 'group';
+    },
+    (m) => {
+      m.person.domainAttributes.isArchived = true;
+    },
+    (m) => {
+      m.person.domainAttributes.dateOfDeath = '2020-01-01';
+    },
+    (m) => {
+      m.person.domainAttributes.lastName = ' ';
+    },
+    (m) => {
+      m.person.domainAttributes.firstName = 'private@example.invalid';
+    },
+    (m) => {
+      m.person = null;
+    }
+  ]) {
+    assert.deepEqual(await get(peopleSource({ change })), { council: [selected], employees: [] });
+  }
+});
+
+test('preview downloads only ChurchTools thumbnails, without credentials or redirects', async () => {
+  const signal = AbortSignal.timeout(2000);
+  let calls = 0;
+  let response;
+  const source = {
+    fetch(input, init) {
+      calls++;
+      assert.equal(input, photoUrl);
+      assert.equal(init.redirect, 'manual');
+      assert.equal(init.cache, 'no-store');
+      assert.equal(init.credentials, 'omit');
+      assert.equal(init.headers, undefined);
+      return response;
+    }
+  };
+  for (const url of [
+    photoUrl + '?private',
+    photoUrl.replace('https:', 'http:'),
+    photoUrl.replace('akg-kiel.', 'other.'),
+    photoUrl.replace('/images/', '/api/'),
+    null
+  ]) {
+    assert.equal(await thumbnail(url, source, signal), null);
+  }
+  assert.equal(calls, 0);
+  const headers = { 'Content-Type': 'image/jpeg' };
+  const bytes = Uint8Array.of(255, 216, 255, 224);
+  response = new Response(bytes, { headers });
+  assert.equal(await thumbnail(photoUrl, source, signal), 'data:image/jpeg;base64,/9j/4A==');
+  for (const invalid of [
+    Response.redirect('https://other.invalid'),
+    new Response('<svg/>', { headers }),
+    new Response(bytes, { headers: { 'Content-Type': 'text/html' } }),
+    new Response(Uint8Array.of(255, 216, 255, 225), { headers }),
+    new Response(new Uint8Array(100_000), { headers })
+  ]) {
+    response = invalid;
+    assert.equal(await thumbnail(photoUrl, source, signal), null);
+  }
+  assert.equal(calls, 6);
 });
 
 test('people check never counts unverified, incomplete or out-of-scope memberships', async () => {

@@ -442,6 +442,13 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   ChurchTools-Token verwenden. Klartext nur privat außerhalb des Projekts aufbewahren.
   Sitzungen laufen nach einer Stunde ab. Abmelden widerruft die einzelne Sitzung,
   Schlüsselwechsel alle Sitzungen der Vorschau.
+- `PREVIEW_PORTRAITS=true`: nur für die ausdrücklich autorisierte interne
+  [Porträtvorschau](churchtools.md#interne-porträtvorschau-akg-138). Damit
+  erhält jeder mit gültigem Vorschauzugang nach Klick auf „Porträts ansehen“
+  echte Namen und Fotos. Nicht auf geteilten oder weiteren Vorschauen setzen.
+  Fehlt der Schalter, bleibt nur die Statistik. Bei Widerruf Schalter entfernen
+  und ggf. Zugang wechseln. Offene Dialoge schließen beim Wechsel des
+  Browsertabs oder nach fünf Minuten.
 
 Nach automatischen Builds die Bindings des neuen Deployments prüfen und ggf.
 nur dort erneut setzen, einschließlich der separat freigegebenen Datenquellen.

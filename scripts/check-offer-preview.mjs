@@ -47,6 +47,7 @@ try {
   ];
   Object.assign(config.vars, {
     PREVIEW_ADMIN_ORIGIN: origin,
+    PREVIEW_PORTRAITS: 'true',
     PREVIEW_ADMIN_SHA256: createHash('sha256').update(password).digest('hex')
   });
   await writeFile(configPath, JSON.stringify(config));
@@ -75,6 +76,13 @@ try {
       return { services: await loadServices(), news: await loadNews(), groups: await loadGroups() };
     }
     export async function loadGroups() { return { status: 'ready' as const, items }; }
+    export async function loadPortraits() {
+      const portrait = (name) => ({ name: 'Synthetic ' + name, photo: null });
+      return {
+        council: [portrait('Alpha'), portrait('Beta')],
+        employees: [portrait('Gamma'), portrait('Verylonghyphenatedname-X')]
+      };
+    }
     export async function loadPeopleCheck() {
       return {
         council: { total: 3, individual: 0, marked: 2, both: 0, roles: [{ name: 'Teammitglied', count: 3 }] },

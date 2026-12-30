@@ -69,6 +69,32 @@ Gruppe 564 ist ein technischer Hinweis, keine Bestätigung der Einwilligung
 für diese Website. Keine Veröffentlichung, auch nicht bei vollständigem
 Treffer. AKG-78 und die fachliche Bestätigung bleiben erforderlich.
 
+## Interne Porträtvorschau (AKG-138)
+
+Die gesondert beauftragte Sichtprüfung ist **keine Veröffentlichungsfreigabe**.
+Nur „Porträts ansehen“ ruft `POST /admin/portraits` auf. Voraussetzung sind
+der [explizit konfigurierte Vorschau-Branch](development.md#redaktion-in-einer-branch-vorschau),
+`PREVIEW_PORTRAITS=true`, gleicher Origin und eine vor und nach dem Laden gültige
+Redaktionssitzung. Der GET für die Statistik enthält weiterhin keine Profile.
+
+- Jede Ansicht prüft die für KGR und Hauptamtliche freigegebenen Rollen, die
+  aktiven Mitgliedschaften und den aktiven Marker 564 neu. Keine automatische
+  Übernahme aus der bisherigen Website, kein `/persons`-Abruf. Rollen genügen
+  für den [CT-Import als Entwurf](https://churchtools.academy/de/help/website-und-finder/oeffentlichkeitsarbeit/wie-verwalte-ich-die-freigaben-fur-die-churchtools-website/).
+  Die interne Ansicht verlangt **keine** zusätzliche Einzelübermittlung
+  (`staff`). Die strengeren Bedingungen für die öffentliche Nutzung in
+  [content-models.md](content-models.md) und AKG-78 bleiben bestehen.
+- Nur vollständiger Name und optionales Vorschaubild; keine IDs, persönlichen
+  Kontaktfelder, Funktionsannahmen oder Bild-URLs aus CT im Browser. Bei
+  Doppelzuordnung ein Bildabruf, aber Darstellung in beiden Bereichen.
+  Höchstens 30 unterschiedliche Personen pro Abruf. Bei fehlerhafter
+  Mitgliedschaftsprüfung keine Daten; bei Bildfehlern nur der Name mit Initiale.
+- Der Worker liest ausschließlich die kleinen JPEG-/PNG-Bilder vom bekannten
+  CT-Bildpfad, ohne Login-Token oder Redirects (max. 96 KiB pro Bild).
+  Bilddaten kommen in derselben privaten Antwort wie die Namen. Keine
+  separaten Bildrouten, kein Cache, keine Speicherung in D1, Logs oder
+  Testnachweisen. Niemals Screenshots der echten Porträts weitergeben.
+
 ## Geprüfter API-Vertrag
 
 Geprüft anhand der installationsspezifischen [OpenAPI-Spezifikation](https://akg-kiel.church.tools/system/runtime/swagger/openapi.json) am 2026-10-26, ohne Token und ohne Abruf produktiver Inhaltsdatensätze. Der verbindliche fachliche Vertrag bleibt [content-models.md](content-models.md); AKG-59 und AKG-75 einschließlich Kommentare sowie der Meilenstein „2 · Technisches Fundament“ wurden gelesen. Projekt: **Website AKG**.

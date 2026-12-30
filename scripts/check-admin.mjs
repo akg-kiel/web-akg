@@ -54,9 +54,14 @@ export async function checkAdmin(origin, password) {
       );
     };
     const people = '/admin/people';
+    const portraits = '/admin/portraits';
+    const requestPortraits = (source = origin) =>
+      page.request.post(portraits, { headers: { Origin: source } });
+    let portraitRequests = 0;
     let checks = 0;
     page.on('request', (request) => {
       if (request.url() === origin + people) checks++;
+      if (request.url() === origin + portraits) portraitRequests++;
     });
     const response = await page.goto('/admin?bereich=beitraege');
     assert.match(response.headers()['cache-control'], /no-store/);
@@ -70,6 +75,7 @@ export async function checkAdmin(origin, password) {
     assert.equal(await post({}), 401);
     const groupsData = '/admin/selection?section=groups';
     assert.equal((await page.request.get(people)).status(), 401);
+    assert.equal((await requestPortraits()).status(), 401);
     const denied = await page.request.get(groupsData);
     assert.equal(denied.status(), 401);
     assert.match(denied.headers()['cache-control'], /no-store/);
@@ -178,6 +184,35 @@ export async function checkAdmin(origin, password) {
     assert.equal(checks, 1);
     assert.equal(await button('Veröffentlichen').count(), 0);
     await checkLayout(page, 'people');
+    assert.equal(portraitRequests, 0, 'Membership checks must not preload portraits');
+    assert.equal((await requestPortraits('https://other.invalid')).status(), 403);
+    const openPortraits = button('Porträts ansehen');
+    const dialog = page.getByRole('dialog', { name: 'Menschen bei Apostel' });
+    const portraitResponse = page.waitForResponse(origin + portraits);
+    await openPortraits.press('Enter');
+    const result = await portraitResponse;
+    assert.equal(result.status(), 200);
+    assert.match(result.headers()['cache-control'], /private, no-store/);
+    await dialog.getByText('Synthetic Verylonghyphenatedname-X').waitFor();
+    assert.equal(await dialog.getByRole('listitem').count(), 4);
+    await checkLayout(page, 'portraits');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.ok(await openPortraits.evaluate((el) => el === document.activeElement));
+    assert.doesNotMatch(await page.content(), /Verylonghyphenatedname/);
+    await page.route('**/admin/portraits', (route) => route.fulfill({ status: 503 }), { times: 1 });
+    await openPortraits.click();
+    await dialog.getByRole('alert').waitFor();
+    assert.equal(await dialog.getByRole('listitem').count(), 0);
+    await button('Vorschau schließen').click();
+    await dialog.waitFor({ state: 'detached' });
     await page.getByText('Welche Rollen zählen?').press('Enter');
     await page.getByText('KGR (23):').waitFor();
     await page.getByText('Teammitglied (3)').waitFor();
@@ -309,6 +344,7 @@ export async function checkAdmin(origin, password) {
     assert.equal(await post(old), 401, 'Revoked session cannot be reused');
     assert.equal((await page.request.get(groupsData)).status(), 401);
     assert.equal((await page.request.get(people)).status(), 401);
+    assert.equal((await requestPortraits()).status(), 401, 'Revoked session cannot read portraits');
     await page.goto('/admin?bereich=menschen');
     await field.fill(password);
     await button('Anmelden').click();

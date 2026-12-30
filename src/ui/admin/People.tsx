@@ -1,13 +1,14 @@
-import { RefreshCw, Search } from 'lucide-react';
+import { RefreshCw, Search, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import type { PeopleCheck } from '../../lib/server/people';
+import PortraitPreview from './PortraitPreview';
 import { Button, Input, NativeSelect } from './shadcn/controls';
 
 const counts = [
   ['total', 'Aktiv mit freigegebener Rolle'],
-  ['individual', 'Einzeln freigegeben (staff)'],
+  ['individual', 'Einzeln übermittelt (staff)'],
   ['marked', 'In Gruppe 564'],
-  ['both', 'Beides vorhanden']
+  ['both', 'Gruppe 564 und staff']
 ] as const;
 
 function roleSummary(team: PeopleCheck['council']) {
@@ -17,8 +18,15 @@ function roleSummary(team: PeopleCheck['council']) {
   );
 }
 
-export default function People({ check, refresh }: { check: PeopleCheck; refresh: () => void }) {
+export default function People({
+  check,
+  refresh
+}: {
+  check: PeopleCheck & { portraitsEnabled?: boolean };
+  refresh: () => void;
+}) {
   const { council, employees, offers } = check;
+  const [preview, setPreview] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const granted = offers.filter((offer) => offer.roles.length > 0).length;
@@ -48,6 +56,22 @@ export default function People({ check, refresh }: { check: PeopleCheck; refresh
             Die Spalte „Team“ zeigt die Hauptamtlichen. Wer auch im KGR mitarbeitet, zählt in beiden
             Spalten.
           </p>
+          {check.portraitsEnabled && (
+            <div className="mt-5">
+              <Button
+                className="max-w-full"
+                aria-haspopup="dialog"
+                onClick={() => setPreview(true)}
+              >
+                <UsersRound aria-hidden="true" /> Porträts ansehen
+              </Button>
+              <p className="mt-2 text-sm text-[#50616c]">
+                Nur intern: vollständige Namen und vorhandene Fotos aus freigegebenen Rollen mit
+                aktivem Eintrag in Gruppe 564.
+              </p>
+              {preview && <PortraitPreview onClose={() => setPreview(false)} />}
+            </div>
+          )}
           <table
             aria-labelledby="people-teams"
             className="mt-4 w-full table-fixed text-right text-sm tabular-nums sm:text-base"
@@ -84,8 +108,8 @@ export default function People({ check, refresh }: { check: PeopleCheck; refresh
             {council.individual + employees.individual === 0 &&
               council.total + employees.total > 0 && (
                 <p className="mt-1">
-                  Für diese Personen fehlt die Einzelfreigabe in ChurchTools unter
-                  „Öffentlichkeitsarbeit“.
+                  Für diese Teams gibt es keine Einzelübermittlung (staff). Das ist eine zusätzliche
+                  Bedingung für die öffentliche Website.
                 </p>
               )}
             <p className="mt-1">

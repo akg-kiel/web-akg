@@ -1,3 +1,5 @@
+import { Buffer } from 'node:buffer';
+
 export interface EventItem {
   id: string;
   kind: 'service';
@@ -200,36 +202,36 @@ function mapNews(value: unknown, groups: Set<string>, now: number): NewsItem | u
   );
 }
 
-async function readJson(response: Response, maxBytes = MAX_BYTES): Promise<unknown> {
+export async function readBytes(response: Response, maxBytes: number) {
   const length = response.headers.get('content-length');
   if ((length !== null && (!/^\d+$/.test(length) || Number(length) > maxBytes)) || !response.body) {
     await response.body?.cancel();
     throw INVALID_SOURCE;
   }
   const reader = response.body.getReader();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const chunks: Uint8Array[] = [];
   let size = 0;
-  let body = '';
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
       if (size > maxBytes) throw INVALID_SOURCE;
-      try {
-        body += decoder.decode(value, { stream: true });
-      } catch {
-        throw INVALID_SOURCE;
-      }
+      chunks.push(value);
     }
-    try {
-      return JSON.parse(body + decoder.decode());
-    } catch {
-      throw INVALID_SOURCE;
-    }
+    return Buffer.concat(chunks, size);
   } finally {
     await reader.cancel().catch(() => {});
     reader.releaseLock();
+  }
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const bytes = await readBytes(response, MAX_BYTES);
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  } catch {
+    throw INVALID_SOURCE;
   }
 }
 

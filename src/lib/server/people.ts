@@ -1,3 +1,4 @@
+import { thumbnail } from './portraits.ts';
 import {
   fetchPages,
   fetchRows,
@@ -12,6 +13,8 @@ const council = '23';
 const employees = '115';
 const marker = '564';
 type Team = typeof council | typeof employees;
+type Membership = { role: string; person?: unknown };
+type PeopleOptions = Options & { groupsApproved?: boolean };
 
 function requiredId(value: unknown) {
   const id = numericId(value);
@@ -25,7 +28,7 @@ async function members(
   options: Options,
   signal: AbortSignal
 ) {
-  const people = new Map<string, string>();
+  const people = new Map<string, Membership>();
   if (group !== marker && !roles.size) return people;
 
   const filter = new URLSearchParams({ 'group_member_statuses[]': 'active' });
@@ -45,25 +48,18 @@ async function members(
       ) {
         throw new Error('Unexpected ChurchTools membership');
       }
-      people.set(person, role);
+      people.set(person, { role, person: group === marker ? undefined : member.person });
     }
   }
   return people;
 }
 
-// Preview diagnostics only. A matching marker is not consent for this website (AKG-78).
-// Project to counts here: even the authenticated client must not receive person identifiers.
-export async function getPeopleCheck(options: Options & { groupsApproved?: boolean }) {
-  if (!options.token?.trim() || options.groupsApproved !== true) throw new Error('Check disabled');
-  const signal = AbortSignal.timeout(10_000);
-  const groupIds = new Map<string, string>();
-  const [grants, catalog, offers] = await Promise.all([
+// Always read grants, roles and memberships together. Nothing here is cached or client-facing.
+async function readTeams(options: PeopleOptions, signal: AbortSignal) {
+  const [grants, catalog] = await Promise.all([
     fetchRows('/website/data', options, signal),
-    fetchRows('/group/roles', options, signal),
-    getGroups(options, groupIds)
+    fetchRows('/group/roles', options, signal)
   ]);
-  if (offers.status !== 'ready' && offers.status !== 'empty') throw new Error('Groups unavailable');
-
   const names = new Map<string, string>();
   for (const row of catalog) {
     const role = object(row);
@@ -92,14 +88,30 @@ export async function getPeopleCheck(options: Options & { groupsApproved?: boole
     members(employees, rolesFor(employees), options, signal),
     allowed.has(council) || allowed.has(employees)
       ? members(marker, new Set(), options, signal)
-      : new Map<string, string>()
+      : new Map<string, Membership>()
   ]);
+  return { kgr, team, markers, staff, rolesFor, names };
+}
 
-  function totals(group: Team, people: Map<string, string>) {
+function checkAccess(options: PeopleOptions) {
+  if (!options.token?.trim() || options.groupsApproved !== true) throw new Error('Check disabled');
+}
+
+// The normal dashboard request still returns counts only, never individual records.
+export async function getPeopleCheck(options: PeopleOptions) {
+  checkAccess(options);
+  const groupIds = new Map<string, string>();
+  const [{ kgr, team, markers, staff, rolesFor, names }, offers] = await Promise.all([
+    readTeams(options, AbortSignal.timeout(10_000)),
+    getGroups(options, groupIds)
+  ]);
+  if (offers.status !== 'ready' && offers.status !== 'empty') throw new Error('Groups unavailable');
+
+  function totals(group: Team, people: Map<string, Membership>) {
     const ids = [...people.keys()];
     const roles = Array.from(rolesFor(group), (role) => ({
       name: names.get(role)!,
-      count: ids.filter((id) => people.get(id) === role).length
+      count: ids.filter((id) => people.get(id)?.role === role).length
     }));
     return {
       total: ids.length,
@@ -120,3 +132,54 @@ export async function getPeopleCheck(options: Options & { groupsApproved?: boole
 }
 
 export type PeopleCheck = Awaited<ReturnType<typeof getPeopleCheck>>;
+
+function namePart(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    value.length <= 120 &&
+    !/[@<>:\d\r\n]/.test(value)
+  );
+}
+
+// AKG-138: a marked membership permits this internal preview only. Never use this
+// selection for publication: staff and the approvals in AKG-78 remain separate.
+export async function getPortraits(options: PeopleOptions) {
+  checkAccess(options);
+  const signal = AbortSignal.timeout(15_000);
+  const { kgr, team, markers } = await readTeams(options, signal);
+  const photos = new Map<string, Promise<string | null>>();
+
+  async function portraits(memberships: Map<string, Membership>) {
+    const people = [];
+    for (const [id, membership] of memberships) {
+      if (!markers.has(id)) continue;
+      const person = object(membership.person);
+      const { firstName, lastName, isArchived, dateOfDeath } = object(person.domainAttributes);
+      if (
+        person.domainType !== 'person' ||
+        numericId(person.domainIdentifier) !== id ||
+        isArchived !== false ||
+        dateOfDeath !== null ||
+        !namePart(firstName) ||
+        !namePart(lastName)
+      )
+        continue;
+      const name = firstName.trim() + ' ' + lastName.trim();
+      let photo = photos.get(id);
+      if (!photo) {
+        if (photos.size >= 30) throw new Error('Preview limit exceeded');
+        photo = thumbnail(person.imageUrl, options, signal);
+        photos.set(id, photo);
+      }
+      people.push({ name, photo });
+    }
+    people.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    return Promise.all(people.map(async ({ name, photo }) => ({ name, photo: await photo })));
+  }
+
+  const [council, employees] = await Promise.all([portraits(kgr), portraits(team)]);
+  return { council, employees };
+}
+
+export type Portraits = Awaited<ReturnType<typeof getPortraits>>;
