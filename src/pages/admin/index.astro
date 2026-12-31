@@ -69,7 +69,7 @@ if (unavailable) Astro.response.status = 503;
           <p>Die Redaktion ist für diese Website nicht eingerichtet.</p>
         : <>
           {previewPeople
-            ? <p>Melde dich an, um das Team und den Kirchengemeinderat direkt auf der Website mit Namen und Fotos zu sehen.</p>
+            ? <p>Melde dich für die interne Ansicht an. Sie kann auch unveröffentlichte Porträts enthalten.</p>
             : <p>Hier bearbeitest du die Startseite der Vorschau und prüfst die Freigaben aus ChurchTools. Die Website auf akg-kiel.de bleibt unverändert.</p>}
           <form method="post" action={path.replace('/admin', '/admin/login')} class="mx-auto mt-6 grid max-w-sm gap-2 text-left">
             <label for="password" class="font-semibold">Vorschau-Passwort</label>

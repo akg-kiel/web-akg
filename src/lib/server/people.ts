@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { thumbnail } from './portraits.ts';
 import {
   fetchPages,
@@ -142,30 +143,47 @@ function namePart(value: unknown): value is string {
   );
 }
 
-// Public approval is scoped to one website, not to all aliases of a Worker.
-// Leave the binding absent until the field and role approvals in AKG-78 are documented.
+// AKG-140: the public branch was approved for the reviewed portraits, not
+// future members or replacement images. Neither names nor images live in the binding.
+type PortraitGrants = Record<string, string>;
+const fingerprint = (value: string) => createHash('sha256').update(value).digest('hex');
+
+export function portraitKey(group: string, id: string, role: string, name: string) {
+  return fingerprint(JSON.stringify([group, id, role, name]));
+}
+
 export function getPublicPortraits(
   url: URL,
-  options: PeopleOptions & { approvedPortraitsOrigin?: string }
+  options: PeopleOptions & { approvedPortraitsOrigin?: string; previewPortraitGrants?: string }
 ) {
   if (url.protocol !== 'https:' || url.origin !== options.approvedPortraitsOrigin) return null;
-  return getPortraits(options, 'public');
+  if (url.hostname.endsWith('.workers.dev')) {
+    if (!options.previewPortraitGrants) return null;
+    const grants: PortraitGrants = JSON.parse(options.previewPortraitGrants);
+    if (!grants || typeof grants !== 'object' || Array.isArray(grants)) return null;
+    return getPortraits(options, grants);
+  }
+  // The separate staff requirement for the parish domain is unchanged.
+  return getPortraits(options, 'staff');
 }
 
 export function getPreviewPortraits(options: PeopleOptions) {
   return getPortraits(options, 'preview');
 }
 
-async function getPortraits(options: PeopleOptions, audience: 'public' | 'preview') {
+async function getPortraits(
+  options: PeopleOptions,
+  audience: 'staff' | 'preview' | PortraitGrants
+) {
   checkAccess(options);
   const signal = AbortSignal.timeout(15_000);
   const { kgr, team, markers, staff } = await readTeams(options, signal);
   const photos = new Map<string, Promise<string | null>>();
 
-  async function portraits(memberships: Map<string, Membership>) {
+  async function portraits(group: Team, memberships: Map<string, Membership>) {
     const people = [];
     for (const [id, membership] of memberships) {
-      if (!markers.has(id) || (audience === 'public' && !staff.has(id))) continue;
+      if (!markers.has(id) || (audience === 'staff' && !staff.has(id))) continue;
       const person = object(membership.person);
       const { firstName, lastName, isArchived, dateOfDeath } = object(person.domainAttributes);
       if (
@@ -178,11 +196,21 @@ async function getPortraits(options: PeopleOptions, audience: 'public' | 'previe
       )
         continue;
       const name = firstName.trim() + ' ' + lastName.trim();
+      let approvedPhoto: string | undefined;
+      if (typeof audience === 'object') {
+        approvedPhoto = audience[portraitKey(group, id, membership.role, name)];
+        if (typeof approvedPhoto !== 'string' || !/^[a-f0-9]{64}$/.test(approvedPhoto)) continue;
+      }
       let photo = photos.get(id);
       if (!photo) {
         if (photos.size >= 30) throw new Error('Portrait limit exceeded');
         photo = thumbnail(person.imageUrl, options, signal);
         photos.set(id, photo);
+      }
+      if (approvedPhoto) {
+        photo = photo.then((image) =>
+          image && fingerprint(image) === approvedPhoto ? image : null
+        );
       }
       people.push({ name, photo });
     }
@@ -190,8 +218,11 @@ async function getPortraits(options: PeopleOptions, audience: 'public' | 'previe
     return Promise.all(people.map(async ({ name, photo }) => ({ name, photo: await photo })));
   }
 
-  const [council, employees] = await Promise.all([portraits(kgr), portraits(team)]);
-  return { council, employees };
+  const [councilProfiles, teamProfiles] = await Promise.all([
+    portraits(council, kgr),
+    portraits(employees, team)
+  ]);
+  return { council: councilProfiles, employees: teamProfiles };
 }
 
 export type Portraits = Awaited<ReturnType<typeof getPortraits>>;

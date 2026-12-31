@@ -18,6 +18,7 @@ for (const config of [source, built]) {
   assert.equal(config.vars.PREVIEW_ADMIN_SHA256, undefined);
   assert.equal(config.vars.PREVIEW_ADMIN_ORIGIN, undefined);
   assert.equal(config.vars.APPROVED_PORTRAITS_ORIGIN, undefined);
+  assert.equal(config.vars.PREVIEW_PORTRAIT_GRANTS, undefined);
   assert.ok(
     !config.d1_databases?.some((db) => db.binding === 'EDITORIAL'),
     'No preview database in production'
@@ -52,7 +53,11 @@ for (const path of publicFiles) {
   assert(!/(^|\/)(?:wrangler\.[^/]+|\.dev\.vars[^/]*|\.env[^/]*)$/.test(path), path);
   if (/\.(?:html|js|css|json|map|txt|xml)$/.test(path)) {
     const content = await readFile(join('dist', path), 'utf8');
-    assert.doesNotMatch(content, /CHURCHTOOLS_TOKEN|PREVIEW_ADMIN_SHA256/, path);
+    assert.doesNotMatch(
+      content,
+      /CHURCHTOOLS_TOKEN|PREVIEW_ADMIN_SHA256|PREVIEW_PORTRAIT_GRANTS/,
+      path
+    );
     assert.doesNotMatch(content, /\/entwuerfe\//, `${path}: reference to retired prototypes`);
     for (const name of withheldPhotoNames)
       assert(!content.includes(`/images/${name}-`), `${path}: unapproved photo reference`);

@@ -41,7 +41,7 @@ export default function People({
     <>
       <div className="mt-2 mb-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-[#50616c]">
-          Hier prüfst du die Freigaben aus ChurchTools. Es werden keine Profile veröffentlicht.
+          Hier prüfst du die Freigaben aus ChurchTools. Die Prüfung selbst veröffentlicht nichts.
         </p>
         <Button variant="outline" className="max-w-full" onClick={refresh}>
           <RefreshCw aria-hidden="true" /> Erneut prüfen
@@ -66,8 +66,8 @@ export default function People({
                 <UsersRound aria-hidden="true" /> Porträts ansehen
               </Button>
               <p className="mt-2 text-sm text-[#50616c]">
-                Nur intern: vollständige Namen und vorhandene Fotos aus freigegebenen Rollen mit
-                aktivem Eintrag in Gruppe 564.
+                Die interne Ansicht kann weitere Personen zeigen, die auf der Website noch nicht zu
+                sehen sind.
               </p>
               {preview && <PortraitPreview onClose={() => setPreview(false)} />}
             </div>
@@ -104,17 +104,17 @@ export default function People({
             </tbody>
           </table>
           <div className="mt-3 rounded-lg bg-[#eaf3f7] p-4 text-sm">
-            <h3 className="font-bold">Was ist noch zu klären?</h3>
+            <h3 className="font-bold">Wer ist auf der Website zu sehen?</h3>
             {council.individual + employees.individual === 0 &&
               council.total + employees.total > 0 && (
                 <p className="mt-1">
-                  Für diese Teams gibt es keine Einzelübermittlung (staff). Das ist eine zusätzliche
-                  Bedingung für die öffentliche Website.
+                  Für diese Teams gibt es keine Einzelübermittlung (staff). Sie bleibt für den
+                  späteren Betrieb auf akg-kiel.de erforderlich.
                 </p>
               )}
             <p className="mt-1">
-              Gruppe 564 kennzeichnet bisherige Einwilligungen. Ob sie auch für die neue Website
-              gelten, ist noch offen.
+              Auf der öffentlichen Vorschauseite erscheinen nur die ausdrücklich bestätigten
+              Porträts. Die Rolle und der Eintrag in Gruppe 564 müssen weiterhin aktiv sein.
             </p>
           </div>
           <details className="mt-3 text-sm">

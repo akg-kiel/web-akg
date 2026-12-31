@@ -9,12 +9,14 @@ function options() {
     SERVICES_APPROVED?: string;
     GROUPS_APPROVED?: string;
     APPROVED_PORTRAITS_ORIGIN?: string;
+    PREVIEW_PORTRAIT_GRANTS?: string;
   };
   return {
     token: bindings.CHURCHTOOLS_TOKEN,
     servicesApproved: bindings.SERVICES_APPROVED === 'true',
     groupsApproved: bindings.GROUPS_APPROVED === 'true',
-    approvedPortraitsOrigin: bindings.APPROVED_PORTRAITS_ORIGIN
+    approvedPortraitsOrigin: bindings.APPROVED_PORTRAITS_ORIGIN,
+    previewPortraitGrants: bindings.PREVIEW_PORTRAIT_GRANTS
   };
 }
 

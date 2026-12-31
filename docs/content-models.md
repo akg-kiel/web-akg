@@ -137,7 +137,9 @@ Die vorhandenen Felder sind lückenhaft: 81/88 Gruppen haben eine Beschreibung, 
 | `role` | ja | Name der freigegebenen Gruppenrolle |
 | `imageUrl` | nein | freigegebenes `imageUrl` |
 
-Eine Zuordnung wird nur veröffentlicht, wenn **alle** Bedingungen erfüllt sind:
+Die [bestandsgebundene Porträtfreigabe für die Cloudflare-Vorschau](churchtools.md#öffentliche-porträts-akg-140) ist auf die in AKG-140 bestätigten Namen, Bilder und Teamzuordnungen beschränkt. Sie veröffentlicht keine einzelnen Funktionstitel oder Kontaktdaten und gilt nicht für die Gemeindedomain.
+
+Im Regelbetrieb wird eine Zuordnung nur veröffentlicht, wenn **alle** Bedingungen erfüllt sind:
 
 1. `/api/website/data` enthält eine `person`-Freigabe für genau diese Gruppe und Rolle.
 2. Die Person besitzt dort eine aktive Mitgliedschaft in genau dieser Rolle.

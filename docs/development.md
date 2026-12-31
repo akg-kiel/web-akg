@@ -454,6 +454,17 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   wechseln. Mit JavaScript werden die Porträts beim Wechsel des Browsertabs
   oder nach fünf Minuten ausgeblendet. Auf gemeinsam genutzten Geräten
   abmelden und den Tab schließen.
+- Für die separat bestätigte öffentliche Anzeige auf dem Vorschau-Branch
+  (AKG-140): `APPROVED_PORTRAITS_ORIGIN` ist die exakte stabile HTTPS-Origin,
+  `PREVIEW_PORTRAIT_GRANTS` ein Secret mit den bestätigten Prüfsummen.
+  JSON-Objekt: Schlüssel ist `portraitKey` für die CT-Gruppe, Person, Rolle
+  und den angezeigten Namen, Wert der SHA-256-Hexdigest der Bild-Data-URL.
+  Keine Namen, Fotos oder IDs hinterlegen. Die Prüfsummen vertraulich behandeln.
+  Beim erneuten Binden die bestätigte Fassung aus
+  `~/.local/state/web-akg/preview-portrait-grants.json` verwenden,
+  **niemals automatisch aus dem aktuellen Datenbestand neu erzeugen**.
+  Änderungen erfordern eine neue Freigabe. Fehlt eines der beiden Bindings,
+  zeigt der Branch ohne Sitzung keine Porträts.
 
 Nach automatischen Builds die Bindings des neuen Deployments prüfen und ggf.
 nur dort erneut setzen, einschließlich der separat freigegebenen Datenquellen.

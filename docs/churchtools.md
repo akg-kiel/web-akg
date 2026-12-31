@@ -65,32 +65,38 @@ Gruppenfreigabe. Kein generischer Gruppen- oder Personen-Lookup:
   an den Client, in Logs, in D1 oder in einen Cache. Bei fehlerhafter oder
   unvollständiger Antwort: 503 statt alter oder vermeintlich leerer Zahlen.
 
-Gruppe 564 ist ein technischer Hinweis, keine Bestätigung der Einwilligung
-für diese Website. Keine Veröffentlichung, auch nicht bei vollständigem
-Treffer. AKG-78 und die fachliche Bestätigung bleiben erforderlich.
+Gruppe 564 ist ein technischer Hinweis, keine eigenständige Freigabe.
+Die Statistik selbst veröffentlicht keine Daten.
 
 ## Öffentliche Porträts (AKG-140)
 
 `/gemeinde/menschen` kann die Porträts ohne Login und ohne JavaScript
-ausliefern. **Bis zur schriftlichen Freigabe in AKG-78 bleibt
-`APPROVED_PORTRAITS_ORIGIN` ungesetzt.** Das gilt auch für eine frei
-zugängliche Vorschau. Die Freigabe muss Namen, Team- bzw. KGR-Zugehörigkeit
-und Fotos für die konkrete Website abdecken. Die Gruppenleitungen müssen
-die Zuordnung bestätigen. Nachweis und Widerruf sind vorab zu klären.
+ausliefern. Am 31.12.2026 bestätigte der Auftraggeber die öffentliche
+Anzeige der elf geprüften Personen mit Namen, Bild und Team- bzw.
+KGR-Zuordnung auf der Branch-Vorschau. Das ist keine pauschale Freigabe
+künftiger Profile oder der Produktivseite. Für den Regelbetrieb bleiben
+die dokumentierte Freigabe in AKG-78 und die Bestätigung der Gruppenleitungen
+erforderlich.
 
 - Nur für die genau freigegebene HTTPS-Origin (Schema und Host, ohne Pfad)
   liest der öffentliche Seitenaufruf die Zuordnungen. Der Lesezugang und
   `GROUPS_APPROVED=true` bleiben erforderlich. Eine andere Deployment-Adresse,
   eine URL-Option oder `PREVIEW_PORTRAITS` allein genügt nicht.
-- Zur aktiven Mitgliedschaft in einer freigegebenen Rolle von Gruppe 23
-  oder 115 und dem aktiven Marker 564 muss dieselbe Person als `staff`
-  freigegeben sein. Der Filter greift schon vor dem Bildabruf. Er übernimmt
-  keine Kontaktdaten oder Funktionstitel. Eine manuelle Ersatzliste gibt es nicht.
+- Immer erforderlich: aktive Mitgliedschaft in einer freigegebenen Rolle
+  von Gruppe 23 oder 115 und aktiver Marker 564. Keine Kontaktdaten,
+  Funktionstitel oder manuelle Ersatzliste.
+- Auf `workers.dev` gilt zusätzlich **nur der bestätigte Bestand** über
+  [PREVIEW_PORTRAIT_GRANTS](development.md#redaktion-in-einer-branch-vorschau)
+  statt der `staff`-Übermittlung. Neue Personen, geänderte Namen oder andere
+  Zuordnungen erscheinen nicht. Ein neues Bild zeigt bis zur erneuten
+  Freigabe nur die Initiale. Auf der Gemeindedomain gilt weiterhin
+  `staff` als zusätzliche Voraussetzung; die Vorschaufreigabe greift dort nie.
 - Bei Widerruf die jeweilige Freigabe in ChurchTools entfernen. Bei jeder
   Anfrage wird neu geprüft. Bei Ausfall und fehlender Freigabe bleiben die
   Texte und Kontaktwege ohne alte Profile sichtbar. Die interne Vorschau
   ist niemals eine Ersatzquelle. Für einen vollständigen Veröffentlichungsstopp
-  die Origin-Bindung entfernen.
+  die Origin-Bindung entfernen. Bei dauerhaftem Widerruf auch die betroffenen
+  Prüfsummen aus der Vorschaufreigabe und ihrer geschützten Kopie entfernen.
 
 ## Interne Porträtvorschau (AKG-138)
 

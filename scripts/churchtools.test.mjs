@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { getGroups, getHomeContent, getServices, getNews } from '../src/lib/server/churchtools.ts';
 import {
   getPeopleCheck,
   getPreviewPortraits,
-  getPublicPortraits
+  getPublicPortraits,
+  portraitKey
 } from '../src/lib/server/people.ts';
 import { thumbnail } from '../src/lib/server/portraits.ts';
 
@@ -801,6 +803,80 @@ test('public portraits require current staff, role and consent together, even af
   assert.equal(downloads, 1, 'No image request after staff revocation');
   assert.deepEqual(await read(peopleSource({ revoked: true })), empty);
   await assert.rejects(read({ fetch: async () => new Response(null, { status: 503 }) }));
+});
+
+test('the public branch shows only the reviewed names, team assignments and image bytes', async () => {
+  const page = new URL('https://review.example.workers.dev/gemeinde/menschen');
+  const name = 'Synthetic Example';
+  const photo = 'data:image/jpeg;base64,/9j/4A==';
+  const key = portraitKey('23', '7001', '991', name);
+  const grants = JSON.stringify({ [key]: createHash('sha256').update(photo).digest('hex') });
+  const read = ({
+    url = page,
+    change = () => {},
+    lastByte = 224,
+    revoked = false,
+    staff = []
+  } = {}) => {
+    const source = peopleSource({
+      staff,
+      revoked,
+      change: (m) => {
+        m.person.imageUrl = photoUrl;
+        change(m);
+      }
+    });
+    return getPublicPortraits(
+      url,
+      options({
+        approvedPortraitsOrigin: page.origin,
+        previewPortraitGrants: grants,
+        groupsApproved: true,
+        fetch: (input, init) =>
+          input === photoUrl
+            ? new Response(Uint8Array.of(255, 216, 255, lastByte), {
+                headers: { 'Content-Type': 'image/jpeg' }
+              })
+            : source.fetch(input, init)
+      })
+    );
+  };
+  const empty = { council: [], employees: [] };
+  assert.deepEqual(await read(), { council: [{ name, photo }], employees: [] });
+  assert.deepEqual(await read({ staff: [7003] }), { council: [{ name, photo }], employees: [] });
+  assert.deepEqual(await read({ lastByte: 225 }), {
+    council: [{ name, photo: null }],
+    employees: []
+  });
+  assert.deepEqual(
+    await read({
+      change: (m) => {
+        m.person.domainAttributes.lastName = 'Other';
+      }
+    }),
+    empty
+  );
+  assert.deepEqual(await read({ revoked: true }), empty);
+  assert.equal(await read({ url: new URL('https://other.example.workers.dev') }), null);
+  const noApproval = options({
+    ...peopleSource(),
+    groupsApproved: true,
+    approvedPortraitsOrigin: page.origin
+  });
+  assert.equal(await getPublicPortraits(page, noApproval), null);
+  const parish = new URL('https://parish.example/gemeinde/menschen');
+  assert.deepEqual(
+    await getPublicPortraits(
+      parish,
+      options({
+        ...peopleSource({ staff: [] }),
+        groupsApproved: true,
+        approvedPortraitsOrigin: parish.origin,
+        previewPortraitGrants: grants
+      })
+    ),
+    empty
+  );
 });
 
 test('internal portraits require a fresh allowed role, active marker and matching name, not staff', async () => {
