@@ -1,7 +1,8 @@
-import { RefreshCw, Search, UsersRound } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { ArrowUpRight, ChevronRight, RefreshCw, Search } from 'lucide-react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type { PeopleCheck } from '../../lib/server/people';
 import PortraitPreview from './PortraitPreview';
+import { teamLabels, teams, type Team } from './PortraitEditor';
 import { Button, Input, NativeSelect } from './shadcn/controls';
 
 const counts = [
@@ -18,16 +19,65 @@ function roleSummary(team: PeopleCheck['council']) {
   );
 }
 
-export default function People({
-  check,
-  refresh
-}: {
-  check: PeopleCheck & { portraitsEnabled?: boolean };
-  refresh: () => void;
-}) {
+export default function People({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  const [team, setTeam] = useState<Team>();
+  const closePreview = useCallback(() => setTeam(undefined), []);
+  const [checking, setChecking] = useState(!enabled);
+  return (
+    <>
+      {enabled && (
+        <section className="mt-2 mb-7 max-w-4xl" aria-label="Personen bearbeiten">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <p className="text-[#50616c]">Wähle den Bereich, den du bearbeiten möchtest.</p>
+            <a
+              href="/gemeinde/menschen#team"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#006c9e] hover:underline"
+            >
+              Auf der Website ansehen <ArrowUpRight aria-hidden="true" className="size-4" />
+            </a>
+          </div>
+          <div className="divide-y divide-[#deeaef] rounded-xl border border-[#cedde4] bg-white">
+            {teams.map((key) => (
+              <button
+                type="button"
+                key={key}
+                className="group flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-5 text-left first:rounded-t-xl last:rounded-b-xl hover:bg-[#f4fafc] sm:px-6"
+                aria-haspopup="dialog"
+                onClick={() => setTeam(key)}
+              >
+                <span>
+                  <span className="block text-lg font-bold group-hover:text-[#006c9e]">
+                    {teamLabels[key]}
+                  </span>
+                  <span className="mt-1 block text-sm text-[#50616c]">
+                    {key === 'employees'
+                      ? 'Aufgaben, Reihenfolge und Sichtbarkeit'
+                      : 'Reihenfolge und Sichtbarkeit. Die Ämter kommen aus ChurchTools.'}
+                  </span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-[#006c9e]" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          {team && <PortraitPreview initialTeam={team} onClose={closePreview} />}
+        </section>
+      )}
+      <details
+        className="mt-4"
+        open={checking}
+        onToggle={(event) => setChecking(event.currentTarget.open)}
+      >
+        <summary className="w-fit cursor-pointer py-3 font-semibold text-[#006c9e]">
+          Rollen und Freigaben in ChurchTools prüfen
+        </summary>
+        {checking && children}
+      </details>
+    </>
+  );
+}
+
+export function RoleCheck({ check, refresh }: { check: PeopleCheck; refresh: () => void }) {
   const { council, employees, offers } = check;
-  const [preview, setPreview] = useState(false);
-  const closePreview = useCallback(() => setPreview(false), []);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const granted = offers.filter((offer) => offer.roles.length > 0).length;
@@ -40,10 +90,8 @@ export default function People({
 
   return (
     <>
-      <div className="mt-2 mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[#50616c]">
-          Hier prüfst du die Freigaben aus ChurchTools. Die Prüfung selbst veröffentlicht nichts.
-        </p>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-[#50616c]">Die Prüfung selbst veröffentlicht nichts.</p>
         <Button variant="outline" className="max-w-full" onClick={refresh}>
           <RefreshCw aria-hidden="true" /> Erneut prüfen
         </Button>
@@ -54,25 +102,8 @@ export default function People({
             Kirchengemeinderat und Hauptamtliche
           </h2>
           <p className="mt-1 text-sm text-[#50616c]">
-            Die Spalte „Team“ zeigt die Hauptamtlichen. Wer auch im KGR mitarbeitet, zählt in beiden
-            Spalten.
+            Wer in beiden Gruppen mitarbeitet, zählt in beiden Spalten.
           </p>
-          {check.portraitsEnabled && (
-            <div className="mt-5">
-              <Button
-                className="max-w-full"
-                aria-haspopup="dialog"
-                onClick={() => setPreview(true)}
-              >
-                <UsersRound aria-hidden="true" /> Porträts bearbeiten
-              </Button>
-              <p className="mt-2 text-sm text-[#50616c]">
-                Lege Reihenfolge und Sichtbarkeit für jedes Team getrennt fest. Für Hauptamtliche
-                kannst du einen Aufgabenbereich ergänzen.
-              </p>
-              {preview && <PortraitPreview onClose={closePreview} />}
-            </div>
-          )}
           <table
             aria-labelledby="people-teams"
             className="mt-4 w-full table-fixed text-right text-sm tabular-nums sm:text-base"

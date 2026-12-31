@@ -195,9 +195,12 @@ export async function checkAdmin(origin, password) {
     assert.equal(checks, 0, 'No membership check when editing the homepage');
     await navigate('Menschen');
     const offerSearch = page.getByRole('searchbox', { name: 'Gruppe suchen' });
-    await offerSearch.waitFor();
+    const shortcuts = page.getByRole('region', { name: 'Personen bearbeiten' });
+    const openPortraits = shortcuts.getByRole('button', { name: /^Hauptamtliche/ });
+    await openPortraits.waitFor();
     assert.equal(new URL(page.url()).search, '?bereich=menschen');
-    assert.equal(checks, 1);
+    assert.equal(checks, 0, 'Portrait editing should not depend on diagnostics');
+    assert.ok(!(await offerSearch.isVisible()));
     assert.equal(await button('Veröffentlichen').count(), 0);
     await checkLayout(page, 'people');
     assert.equal(portraitRequests, 0, 'Membership checks must not preload portraits');
@@ -211,7 +214,6 @@ export async function checkAdmin(origin, password) {
       ).status(),
       403
     );
-    const openPortraits = button('Porträts bearbeiten');
     const dialog = page.getByRole('dialog', { name: 'Menschen bei Apostel' });
     const portraitResponse = page.waitForResponse(origin + portraits);
     await openPortraits.press('Enter');
@@ -227,7 +229,12 @@ export async function checkAdmin(origin, password) {
     assert.equal(await savePortraits({ ...settings, council: [] }), 409);
     assert.equal(await savePortraits({ ...settings, council: roster.council }), 400);
     await dialog.getByText('Synthetic Verylonghyphenatedname-X', { exact: true }).waitFor();
-    assert.equal(await dialog.getByRole('listitem').count(), 4);
+    await dialog.getByText(/Ein weiterer Eintrag aus ChurchTools/).waitFor();
+    await dialog.getByText('Neues Foto noch nicht freigegeben').waitFor();
+    assert.equal(await dialog.getByRole('listitem').count(), 2);
+    assert.equal(await dialog.getByRole('textbox').count(), 0);
+    assert.equal(await dialog.getByRole('switch').count(), 2);
+    assert.equal(await dialog.getByRole('combobox').count(), 0);
     await checkLayout(page, 'portraits');
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
@@ -236,21 +243,45 @@ export async function checkAdmin(origin, password) {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '';
     });
+    const editTask = dialog.getByRole('button', {
+      name: /^Aufgabe für Synthetic Gamma bearbeiten/
+    });
+    await editTask.press('Enter');
     const task = dialog.getByLabel('Aufgabenbereich für Synthetic Gamma');
     const publish = dialog.getByRole('button', { name: 'Veröffentlichen' });
     await task.fill('private@example.org');
     assert.ok(await publish.isDisabled());
     await task.fill('Kinder und Jugend');
-    await button('Synthetic Gamma nach unten').press('Enter');
-    await button('Synthetic Alpha ausblenden').press('Space');
+    await task.press('Enter');
+    assert.ok(await editTask.evaluate((el) => el === document.activeElement));
+    await button('Sortieren').press('Enter');
+    const position = dialog.getByLabel('Position von Synthetic Gamma');
+    await position.selectOption({ label: '2' });
+    assert.equal(await dialog.getByRole('listitem').last().getByRole('combobox').inputValue(), '1');
+    await button('Fertig').press('Enter');
+    const councilTab = dialog.getByRole('button', { name: /^(KGR|Kirchengemeinderat)$/ });
+    await councilTab.press('Enter');
+    assert.equal(await dialog.getByRole('listitem').count(), 2);
+    assert.ok(!(await editTask.isVisible()));
+    assert.equal(portraitRequests, 1);
+    assert.equal(await dialog.getByText('Mitglied', { exact: true }).count(), 0);
+    assert.equal(await dialog.getByText('Keine Aufgabe hinterlegt').count(), 0);
+    const visible = dialog.getByRole('switch', {
+      name: 'Synthetic Alpha auf der Website sichtbar'
+    });
+    await visible.press('Space');
     await dialog.getByText('Ausgeblendet', { exact: true }).waitFor();
+    await dialog.getByText('Geändert: beide Bereiche').waitFor();
     await page.route('**/admin/portraits', (route) => route.fulfill({ status: 503 }), { times: 1 });
     await publish.press('Enter');
     await dialog.getByRole('alert').waitFor();
-    assert.equal(await task.inputValue(), 'Kinder und Jugend');
+    assert.equal(await visible.getAttribute('aria-checked'), 'false');
+    await button('Hauptamtliche').click();
+    assert.equal((await editTask.innerText()).trim(), 'Kinder und Jugend');
+    await councilTab.click();
     const submitted = page.waitForRequest(origin + portraits);
     await publish.press('Enter');
-    assert.doesNotMatch((await submitted).postData(), /Synthetic|photo|Vorsitz/);
+    assert.doesNotMatch((await submitted).postData(), /Synthetic|photo|unlisted|Vorsitz/);
     await dialog.getByText('Änderungen veröffentlicht.').waitFor();
     assert.equal(await savePortraits(settings), 409);
     const reloaded = await readRoster();
@@ -270,7 +301,7 @@ export async function checkAdmin(origin, password) {
     } finally {
       await anonymousPage.close();
     }
-    await button('Synthetic Alpha einblenden').press('Enter');
+    await visible.press('Enter');
     await publish.press('Enter');
     await dialog.getByText('Änderungen veröffentlicht.').waitFor();
     assert.equal((await readRoster()).council[0].hidden, false);
@@ -278,12 +309,33 @@ export async function checkAdmin(origin, password) {
     await dialog.waitFor({ state: 'detached' });
     assert.ok(await openPortraits.evaluate((el) => el === document.activeElement));
     assert.doesNotMatch(await page.content(), /Verylonghyphenatedname/);
+    const openCouncil = shortcuts.getByRole('button', { name: /^Kirchengemeinderat/ });
+    await openCouncil.press('Enter');
+    await visible.waitFor();
+    await visible.press('Space');
+    assert.equal(await visible.getAttribute('aria-checked'), 'false');
+    assert.ok(await publish.isEnabled());
+    page.once('dialog', async (prompt) => {
+      assert.equal(prompt.type(), 'confirm');
+      await prompt.dismiss();
+    });
+    await page.keyboard.press('Escape');
+    assert.equal(await visible.getAttribute('aria-checked'), 'false');
+    await button('Verwerfen').press('Enter');
+    assert.equal(await visible.getAttribute('aria-checked'), 'true');
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await dialog.waitFor({ state: 'detached' });
+    assert.doesNotMatch(await page.content(), /Verylonghyphenatedname/);
     await page.route('**/admin/portraits', (route) => route.fulfill({ status: 503 }), { times: 1 });
     await openPortraits.click();
     await dialog.getByRole('alert').waitFor();
     assert.equal(await dialog.getByRole('listitem').count(), 0);
-    await button('Vorschau schließen').click();
+    await button('Bearbeitung schließen').click();
     await dialog.waitFor({ state: 'detached' });
+    assert.equal(checks, 0);
+    await page.getByText('Rollen und Freigaben in ChurchTools prüfen').press('Enter');
+    await offerSearch.waitFor();
+    assert.equal(checks, 1);
     await page.getByText('Welche Rollen zählen?').press('Enter');
     await page.getByText('KGR (23):').waitFor();
     await page.getByText('Teammitglied (3)').waitFor();
@@ -299,6 +351,7 @@ export async function checkAdmin(origin, password) {
     await page.route('**/admin/people', (route) => route.fulfill({ status: 503 }), { times: 1 });
     await button('Erneut prüfen').press('Enter');
     await page.getByText(/lassen sich gerade nicht prüfen/).waitFor();
+    assert.ok(await openPortraits.isEnabled());
     assert.equal(await page.getByRole('table').count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     await page.evaluate(() => {
@@ -461,7 +514,8 @@ export async function checkAdmin(origin, password) {
     await page.goto('/admin?bereich=menschen');
     await field.fill(password);
     await button('Anmelden').click();
-    await offerSearch.waitFor();
+    await openPortraits.waitFor();
+    assert.ok(!(await offerSearch.isVisible()));
     assert.equal(new URL(page.url()).search, '?bereich=menschen');
     await button('Abmelden').click();
     await field.waitFor();

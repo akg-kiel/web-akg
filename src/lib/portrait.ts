@@ -1,6 +1,17 @@
-export type Portrait = { key: string; name: string; photo: string | null; task: string };
+export type Portrait = {
+  key: string;
+  name: string;
+  photo: string | null;
+  photoChanged?: boolean;
+  task: string;
+};
 export type RosterEntry = Portrait & { hidden: boolean };
-export type Roster = { version: number; employees: RosterEntry[]; council: RosterEntry[] };
+export type Roster = {
+  version: number;
+  employees: RosterEntry[];
+  council: RosterEntry[];
+  unlisted?: { employees: number; council: number };
+};
 
 // The task line is for duties, not contact details, links or markup.
 export const taskLimit = 100;

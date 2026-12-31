@@ -4,15 +4,16 @@ import type { PeopleCheck } from '../../lib/server/people';
 import type { EditorData } from '../../lib/server/editor-data';
 import { siteName } from '../../lib/site';
 import Dashboard from './Dashboard';
-import People from './People';
+import People, { RoleCheck } from './People';
 import { Button } from './shadcn/controls';
 
 type Props = {
   section: (typeof tabs)[number]['section'];
   editor: EditorData | null;
+  portraitsEnabled: boolean;
 };
 
-export default function EditorTabs({ section, editor }: Props) {
+export default function EditorTabs({ section, editor, portraitsEnabled }: Props) {
   const [active, setActive] = useState(section);
 
   useEffect(() => {
@@ -65,10 +66,13 @@ export default function EditorTabs({ section, editor }: Props) {
               {tab.label}
               {tab.section !== 'people' && ' auf der Startseite'}
             </h1>
-            <Panel
-              tab={tab}
-              initial={tab.section !== 'people' && tab.section === section ? editor : undefined}
-            />
+            {tab.section === 'people' ? (
+              <People enabled={portraitsEnabled}>
+                <Panel tab={tab} />
+              </People>
+            ) : (
+              <Panel tab={tab} initial={tab.section === section ? editor : undefined} />
+            )}
           </div>
         )
       )}
@@ -76,7 +80,7 @@ export default function EditorTabs({ section, editor }: Props) {
   );
 }
 
-// Warm both editors, but request membership counts only while “Menschen” is open.
+// Only mount the membership check when requested; its availability must not block editing.
 const Panel = memo(function Panel({
   tab,
   initial
@@ -110,7 +114,8 @@ const Panel = memo(function Panel({
     return () => controller.abort();
   }, [data, section]);
 
-  if (data && 'offers' in data) return <People check={data} refresh={() => setData(undefined)} />;
+  if (data && 'offers' in data)
+    return <RoleCheck check={data} refresh={() => setData(undefined)} />;
   if (data && section !== 'people') return <Dashboard section={section} {...data} />;
   return (
     <div className="mt-5 min-h-64 rounded-xl border border-[#cedde4] bg-white p-6">

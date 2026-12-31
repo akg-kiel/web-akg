@@ -1,20 +1,31 @@
-import { LockKeyhole, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Roster } from '../../lib/portrait';
-import PortraitEditor from './PortraitEditor';
+import PortraitEditor, { type Team } from './PortraitEditor';
 import { Button } from './shadcn/controls';
 
 type Session = { roster: Roster; signal: AbortSignal };
 
-export default function PortraitPreview({ onClose }: { onClose: () => void }) {
+export default function PortraitPreview({
+  initialTeam,
+  onClose
+}: {
+  initialTeam: Team;
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [result, setResult] = useState<Session | 'expired' | 'error'>();
+  const [dirty, setDirty] = useState(false);
 
   // Restore focus natively, but remove the private data without waiting for the queued close event.
   const close = useCallback(() => {
     dialog.current?.close();
     onClose();
   }, [onClose]);
+
+  function requestClose() {
+    if (!dirty || window.confirm('Unveröffentlichte Änderungen verwerfen und schließen?')) close();
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,54 +68,54 @@ export default function PortraitPreview({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       ref={dialog}
-      onCancel={close}
-      aria-labelledby="portraits-title"
-      className="@container m-auto max-h-[92dvh] w-[min(60rem,94vw)] max-w-none scroll-pb-[min(12rem,30dvh)] overscroll-contain rounded-xl bg-white text-[#173b50] backdrop:bg-[#102f40]/55"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          requestClose();
+        }
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
+      }}
+      aria-label="Menschen bei Apostel"
+      className="@container m-auto max-h-[100dvh] w-full max-w-none overscroll-contain open:flex open:flex-col [@media(max-height:36rem)]:open:block bg-white text-[#173b50] backdrop:bg-[#102f40]/55 sm:max-h-[92dvh] sm:w-[min(50rem,94vw)] sm:rounded-xl"
     >
-      <div className="flex items-center justify-between gap-2 bg-[#eaf3f7] px-4 py-3 sm:px-8 @max-[16rem]:px-2">
-        <h2
-          id="portraits-title"
-          className="text-xl font-bold leading-tight tracking-tight sm:text-2xl"
-        >
-          Menschen bei Apostel
-        </h2>
+      <div className="flex items-center justify-between gap-2 px-4 pt-3 sm:px-6 @max-[16rem]:px-2">
+        <p className="text-sm text-[#50616c]">
+          Nach 5 Minuten oder beim Tabwechsel gehen Entwürfe verloren.
+        </p>
         <Button
           size="icon"
           variant="ghost"
           className="max-h-[48px] max-w-[48px]"
-          aria-label="Vorschau schließen"
-          onClick={close}
+          aria-label="Bearbeitung schließen"
+          onClick={requestClose}
         >
           <X aria-hidden="true" />
         </Button>
       </div>
-      <div className="px-4 py-4 sm:px-8 @max-[16rem]:px-2">
-        {!result ? (
-          <p role="status">Porträts werden aus ChurchTools geladen …</p>
-        ) : result === 'expired' ? (
-          <p role="alert">
-            Deine Sitzung ist abgelaufen oder dir fehlt die Berechtigung.{' '}
-            <a className="underline" href="/admin?bereich=menschen">
-              Erneut anmelden
-            </a>
-          </p>
-        ) : result === 'error' ? (
-          <p role="alert">
-            Die Porträts lassen sich gerade nicht laden. Schließe die Vorschau und versuche es noch
-            einmal.
-          </p>
-        ) : (
-          <p className="flex items-start gap-2 text-sm text-[#50616c]">
-            <LockKeyhole
-              className="mt-0.5 size-4 shrink-0 @max-[16rem]:hidden"
-              aria-hidden="true"
-            />
-            Die Vorschau schließt sich beim Tabwechsel oder nach fünf Minuten. Beim Schließen wird
-            dein Entwurf verworfen.
-          </p>
-        )}
-      </div>
-      {result && typeof result === 'object' && <PortraitEditor {...result} />}
+      {result && typeof result === 'object' ? (
+        <PortraitEditor {...result} initialTeam={initialTeam} onDirty={setDirty} />
+      ) : (
+        <div className="px-4 py-4 sm:px-6 @max-[16rem]:px-2">
+          {!result ? (
+            <p role="status">Porträts werden aus ChurchTools geladen …</p>
+          ) : result === 'expired' ? (
+            <p role="alert">
+              Deine Sitzung ist abgelaufen oder dir fehlt die Berechtigung.{' '}
+              <a className="underline" href="/admin?bereich=menschen">
+                Erneut anmelden
+              </a>
+            </p>
+          ) : (
+            <p role="alert">
+              Die Porträts lassen sich gerade nicht laden. Schließe die Bearbeitung und versuche es
+              noch einmal.
+            </p>
+          )}
+        </div>
+      )}
     </dialog>
   );
 }

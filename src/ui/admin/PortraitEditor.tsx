@@ -1,9 +1,11 @@
-import { ArrowDown, ArrowUp, Eye, EyeOff } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowDownUp, Check, Pencil } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { taskLimit, validTask, type Roster, type RosterEntry } from '../../lib/portrait';
-import { Button, Input } from './shadcn/controls';
+import { Button, NativeSelect } from './shadcn/controls';
 
-const teams = ['employees', 'council'] as const;
+export const teams = ['employees', 'council'] as const;
+export const teamLabels = { employees: 'Hauptamtliche', council: 'Kirchengemeinderat' };
+export type Team = keyof typeof teamLabels;
 
 function Portrait({ name, photo }: Pick<RosterEntry, 'name' | 'photo'>) {
   const [failed, setFailed] = useState(false);
@@ -22,18 +24,86 @@ function Portrait({ name, photo }: Pick<RosterEntry, 'name' | 'photo'>) {
   );
 }
 
-function Team({
+function Task({ person, onChange }: { person: RosterEntry; onChange: (value: string) => void }) {
+  const { name, task } = person;
+  const hintId = useId();
+  const [editing, setEditing] = useState(!validTask(task));
+  const trigger = useRef<HTMLButtonElement>(null);
+  const invalid = !validTask(task);
+
+  function finish() {
+    setEditing(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        hidden={editing}
+        aria-label={`Aufgabe für ${name} bearbeiten: ${task || 'Aufgabe ergänzen'}`}
+        className="min-h-11 w-full cursor-pointer text-left text-sm text-[#006c9e] hover:underline"
+        onClick={() => setEditing(true)}
+      >
+        {task || 'Aufgabe ergänzen'} <Pencil aria-hidden="true" className="ml-1 inline size-3.5" />
+      </button>
+      {editing && (
+        <div className="mt-1">
+          <div className="flex items-start gap-1">
+            <textarea
+              autoFocus
+              aria-label={`Aufgabenbereich für ${name}`}
+              aria-invalid={invalid}
+              aria-describedby={hintId}
+              rows={2}
+              maxLength={taskLimit}
+              value={task}
+              className="min-w-0 flex-1 rounded-md border border-[#788e9a] bg-white p-2 text-base"
+              onChange={(event) => onChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  if (!invalid) finish();
+                }
+              }}
+            />
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={`Aufgabe für ${name} übernehmen`}
+              disabled={invalid}
+              onClick={finish}
+            >
+              <Check aria-hidden="true" />
+            </Button>
+          </div>
+          <p
+            id={hintId}
+            className={`mt-1 text-sm ${invalid ? 'text-[#962b22]' : 'text-[#50616c]'}`}
+          >
+            {invalid
+              ? 'Nur eine Zeile ohne Links, Kontaktdaten, <, > oder @.'
+              : `${task.length} von ${taskLimit} Zeichen`}
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function TeamList({
   team,
   people,
   onChange
 }: {
-  team: (typeof teams)[number];
+  team: Team;
   people: RosterEntry[];
   onChange: (people: RosterEntry[]) => void;
 }) {
+  const [sorting, setSorting] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const employees = team === 'employees';
-  const title = employees ? 'Hauptamtliches Team' : 'Kirchengemeinderat';
 
   function update(index: number, change: { task: string } | { hidden: boolean }) {
     const next = [...people];
@@ -41,157 +111,150 @@ function Team({
     onChange(next);
   }
 
-  function move(index: number, offset: -1 | 1, button: HTMLButtonElement) {
-    const target = index + offset;
-    if (target < 0 || target >= people.length) return;
+  function move(index: number, select: HTMLSelectElement) {
+    const target = Number(select.value);
     const next = [...people];
-    [next[index], next[target]] = [next[target], next[index]];
+    next.splice(index, 1);
+    next.splice(target, 0, people[index]);
     onChange(next);
     setAnnouncement(`${people[index].name} auf Platz ${target + 1} von ${people.length}.`);
     requestAnimationFrame(() => {
-      button.focus();
-      button.scrollIntoView({ block: 'nearest' });
+      select.focus();
+      select.scrollIntoView({ block: 'nearest' });
     });
   }
 
+  if (!people.length)
+    return <p className="py-6">Für diesen Bereich liegen keine bestätigten Porträts vor.</p>;
+
   return (
-    <section>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 id={team} className="text-lg font-bold">
-          {title}
-        </h3>
-        <span className="text-sm text-[#50616c] tabular-nums">
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+        <p className="text-sm text-[#50616c] tabular-nums">
           {people.filter((person) => !person.hidden).length} von {people.length} sichtbar
-        </span>
+        </p>
+        <Button
+          variant="outline"
+          className="max-w-full"
+          disabled={people.length < 2}
+          onClick={() => setSorting(!sorting)}
+        >
+          {sorting ? <Check aria-hidden="true" /> : <ArrowDownUp aria-hidden="true" />}
+          {sorting ? 'Fertig' : 'Sortieren'}
+        </Button>
       </div>
+      {sorting && (
+        <p className="pb-3 text-sm text-[#50616c]">
+          Wähle die neue Position. Die anderen rücken automatisch nach.
+        </p>
+      )}
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      {!people.length ? (
-        <p className="mt-1 text-sm">Für dieses Team liegen keine bestätigten Porträts vor.</p>
-      ) : (
-        <>
-          <p id={`${team}-hint`} className="mt-1 text-sm text-[#50616c]">
-            {employees
-              ? `Aufgabenbereich (optional): bis zu ${taskLimit} Zeichen, ohne Links oder Kontaktdaten.`
-              : 'Die Aufgaben ergeben sich aus den Rollen in ChurchTools.'}
-          </p>
-          <ol
-            role="list"
-            aria-labelledby={team}
-            className="mt-3 divide-y divide-[#deeaef] border-y border-[#deeaef]"
-          >
-            {people.map((person, index) => {
-              const { key, name, task, hidden } = person;
-              const invalid = employees && !validTask(task);
-              return (
-                <li
-                  key={key}
-                  className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+      <ol
+        role="list"
+        aria-label={teamLabels[team]}
+        className="divide-y divide-[#deeaef] border-t border-[#deeaef] @min-[18rem]:overflow-y-auto @min-[18rem]:min-h-36 px-2 -mx-2"
+      >
+        {people.map((person, index) => {
+          const { name, key, task, hidden } = person;
+          return (
+            <li key={key} className="flex items-center gap-3 py-3 @max-[16rem]:flex-wrap">
+              <Portrait name={name} photo={person.photo} />
+              <div className="min-w-0 flex-1 basis-24">
+                <p className="font-semibold leading-snug">{name}</p>
+                {hidden && <p className="text-sm font-medium text-[#99410f]">Ausgeblendet</p>}
+                {person.photoChanged && (
+                  <p className="text-sm text-[#99410f]">Neues Foto noch nicht freigegeben</p>
+                )}
+                {employees && !sorting ? (
+                  <Task person={person} onChange={(value) => update(index, { task: value })} />
+                ) : (
+                  task && <p className="mt-1 text-sm text-[#50616c]">{task}</p>
+                )}
+              </div>
+              {sorting ? (
+                <div className="w-20 max-w-full">
+                  <NativeSelect
+                    aria-label={`Position von ${name}`}
+                    value={index}
+                    onChange={(event) => move(index, event.currentTarget)}
+                  >
+                    {people.map((_, i) => (
+                      <option key={i} value={i}>
+                        {i + 1}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-label={`${name} auf der Website sichtbar`}
+                  aria-checked={!hidden}
+                  title={hidden ? 'Einblenden' : 'Ausblenden'}
+                  className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md"
+                  onClick={() => update(index, { hidden: !hidden })}
                 >
-                  <div className="flex items-center gap-3">
-                    <Portrait name={name} photo={person.photo} />
-                    <div className="min-w-0 leading-snug">
-                      <p className="font-semibold">{name}</p>
-                      {hidden && <p className="text-sm font-medium text-[#99410f]">Ausgeblendet</p>}
-                    </div>
-                  </div>
-                  {employees ? (
-                    <div className="min-w-0">
-                      <Input
-                        aria-label={`Aufgabenbereich für ${name}`}
-                        aria-invalid={invalid}
-                        aria-describedby={invalid ? `task-error-${index}` : 'employees-hint'}
-                        placeholder="Aufgabenbereich"
-                        autoComplete="off"
-                        maxLength={taskLimit}
-                        value={task}
-                        onChange={(event) => update(index, { task: event.target.value })}
-                      />
-                      {invalid && (
-                        <p id={`task-error-${index}`} className="mt-1 text-sm text-[#962b22]">
-                          Bitte nur Text ohne Links, Kontaktdaten, &lt;, &gt; oder @ eingeben.
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-[#50616c]">{task || 'Keine Aufgabe hinterlegt'}</p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-y-1">
-                    <Button
-                      variant="ghost"
-                      className="mr-auto max-w-full text-[#006c9e]"
-                      aria-label={`${name} ${hidden ? 'einblenden' : 'ausblenden'}`}
-                      onClick={() => {
-                        update(index, { hidden: !hidden });
-                        setAnnouncement(`${name} ${hidden ? 'eingeblendet' : 'ausgeblendet'}.`);
-                      }}
-                    >
-                      {hidden ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
-                      {hidden ? 'Einblenden' : 'Ausblenden'}
-                    </Button>
-                    <div className="flex">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Nach oben"
-                        aria-label={`${name} nach oben`}
-                        aria-disabled={index === 0}
-                        onClick={(event) => move(index, -1, event.currentTarget)}
-                      >
-                        <ArrowUp aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Nach unten"
-                        aria-label={`${name} nach unten`}
-                        aria-disabled={index === people.length - 1}
-                        onClick={(event) => move(index, 1, event.currentTarget)}
-                      >
-                        <ArrowDown aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </>
-      )}
-    </section>
+                  <span
+                    className={`flex h-6 w-10 items-center rounded-full border p-0.5 ${hidden ? 'border-[#788e9a] bg-white' : 'justify-end border-[#006c9e] bg-[#006c9e]'}`}
+                  >
+                    <span
+                      className={`size-4 rounded-full border ${hidden ? 'border-[#50616c] bg-[#50616c]' : 'border-white bg-white'}`}
+                    />
+                  </span>
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 
 // Only the ordered editorial settings belong in the request, never names, photos or KGR roles.
 function settings({ version, employees, council }: Roster) {
-  return JSON.stringify({
+  return {
     version,
     employees: employees.map(({ key, hidden, task }) => ({ key, hidden, task })),
     council: council.map(({ key, hidden }) => ({ key, hidden }))
-  });
+  };
 }
 
 export default function PortraitEditor({
   roster,
-  signal
+  signal,
+  initialTeam,
+  onDirty
 }: {
   roster: Roster;
   signal: AbortSignal;
+  initialTeam: Team;
+  onDirty: (dirty: boolean) => void;
 }) {
+  const [team, setTeam] = useState(initialTeam);
   const [published, setPublished] = useState(roster);
   const [draft, setDraft] = useState(roster);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const body = settings(draft);
-  const dirty = body !== settings(published);
+  const next = settings(draft);
+  const previous = settings(published);
+  const changed = teams.filter(
+    (key) => JSON.stringify(next[key]) !== JSON.stringify(previous[key])
+  );
+  const unlisted = roster.unlisted?.[team] ?? 0;
+  const dirty = changed.length > 0;
   const invalid = draft.employees.some(({ task }) => !validTask(task));
 
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+
   const status = invalid
-    ? 'Bitte prüfe die Aufgabenbereiche.'
+    ? 'Bitte prüfe die Aufgaben unter „Hauptamtliche“.'
     : dirty
-      ? 'Unveröffentlichte Änderungen'
+      ? 'Geändert: ' + (changed.length > 1 ? 'beide Bereiche' : teamLabels[changed[0]])
       : message || 'Keine Änderungen';
 
   function edit(next: Roster, status = '') {
@@ -208,7 +271,7 @@ export default function PortraitEditor({
         method: 'PUT',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body,
+        body: JSON.stringify(next),
         signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)])
       });
       if (response.status === 401 || response.status === 403) {
@@ -249,18 +312,53 @@ export default function PortraitEditor({
 
   return (
     <>
-      <fieldset disabled={busy} className="min-w-0 space-y-6 px-4 pb-5 sm:px-8 @max-[16rem]:px-2">
+      <fieldset
+        disabled={busy}
+        className="flex min-h-0 min-w-0 flex-col px-4 sm:px-6 @max-[16rem]:px-2"
+      >
         <legend className="sr-only">Porträts bearbeiten</legend>
-        {teams.map((team) => (
-          <Team
-            key={team}
-            team={team}
-            people={draft[team]}
-            onChange={(people) => edit({ ...draft, [team]: people })}
-          />
-        ))}
+        <div
+          className="mt-2 flex flex-wrap gap-1 rounded-lg bg-[#edf3f6] p-1"
+          role="group"
+          aria-label="Bereich"
+        >
+          {teams.map((key) => (
+            <Button
+              key={key}
+              variant="ghost"
+              aria-pressed={key === team}
+              className="max-w-full flex-auto px-2"
+              onClick={() => setTeam(key)}
+            >
+              {key === 'employees' ? (
+                teamLabels[key]
+              ) : (
+                <>
+                  <span className="@max-[27rem]:hidden">{teamLabels[key]}</span>
+                  <abbr title={teamLabels[key]} className="@min-[27rem]:hidden no-underline">
+                    KGR
+                  </abbr>
+                </>
+              )}
+            </Button>
+          ))}
+        </div>
+        {unlisted > 0 && (
+          <p className="mt-3 text-sm text-[#99410f]">
+            {unlisted === 1
+              ? 'Ein weiterer Eintrag aus ChurchTools fehlt'
+              : `${unlisted} weitere Einträge aus ChurchTools fehlen`}{' '}
+            in dieser Liste. Freigabe oder Profildaten sind unvollständig.
+          </p>
+        )}
+        <TeamList
+          key={team}
+          team={team}
+          people={draft[team]}
+          onChange={(people) => edit({ ...draft, [team]: people })}
+        />
       </fieldset>
-      <div className="bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-[#cedde4] bg-[#f4f7f8] px-4 py-3 sm:px-8 @min-[18rem]:sticky @max-[16rem]:px-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#cedde4] bg-[#f4f7f8] px-4 py-3 sm:px-6 @max-[16rem]:px-2">
         <div className="min-w-0 flex-1 basis-52 text-sm font-medium">
           <p role="status">{busy ? 'Wird veröffentlicht …' : status}</p>
           {error && (

@@ -9,10 +9,7 @@ export const GET: APIRoute = async ({ url, cookies }) => {
   if (!config) return new Response(null, { status: 403 });
   try {
     if (!(await isEditor(config, cookies))) return new Response(null, { status: 401 });
-    return Response.json({
-      ...(await loadPeopleCheck()),
-      portraitsEnabled: config.portraitsEnabled
-    });
+    return Response.json(await loadPeopleCheck());
   } catch {
     return new Response(null, { status: 503 });
   }

@@ -36,7 +36,7 @@ const handle: APIRoute = async ({ request, url, cookies }) => {
     if (!current) return fail(503);
     const roster = await readRoster(config.db, current);
     if (!(await isEditor(config, cookies))) return fail(401);
-    return Response.json(roster);
+    return Response.json({ ...roster, unlisted: current.unlisted });
   } catch {
     return fail(503);
   }

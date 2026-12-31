@@ -20,7 +20,7 @@ type PeopleOptions = Options & { groupsApproved?: boolean; previewPortraitGrants
 const councilRoles = new Map([
   ['13', 'Vorsitz'],
   ['17', 'Stellvertretender Vorsitz'],
-  ['25', 'Mitglied'],
+  ['25', ''], // Keep the position between chairs and assessors, without a generic title.
   ['21', 'Ständiger Beisitz']
 ]);
 
@@ -250,21 +250,21 @@ async function getPortraits(
         photo = thumbnail(person.imageUrl, options, signal);
         photos.set(id, photo);
       }
-      if (approvedPhoto) {
-        photo = photo.then((image) =>
-          image && fingerprint(image) === approvedPhoto ? image : null
-        );
-      }
       // The per-assignment editor key is not a grant. Neither it nor a CT ID
       // belongs in public markup. The same person can be edited in both lists.
       const key = fingerprint('editor:' + approval);
       const task = group === council ? (councilRoles.get(membership.role) ?? '') : '';
       const rank = group === council ? [...councilRoles.keys()].indexOf(membership.role) : 0;
-      people.push({ key, name, photo, task, rank });
+      people.push({ key, name, photo, approvedPhoto, task, rank });
     }
     people.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'de'));
     return Promise.all(
-      people.map(async ({ key, name, photo, task }) => ({ key, name, photo: await photo, task }))
+      people.map(async ({ key, name, photo, approvedPhoto, task }) => {
+        const image = await photo;
+        if (image && approvedPhoto && fingerprint(image) !== approvedPhoto)
+          return { key, name, photo: null, task, photoChanged: true };
+        return { key, name, photo: image, task };
+      })
     );
   }
 
@@ -272,7 +272,12 @@ async function getPortraits(
     portraits(council, kgr),
     portraits(employees, team)
   ]);
-  return { council: councilProfiles, employees: teamProfiles };
+  // Report only counts for excluded assignments, never names, keys or pictures.
+  const unlisted = {
+    council: kgr.size - councilProfiles.length,
+    employees: team.size - teamProfiles.length
+  };
+  return { council: councilProfiles, employees: teamProfiles, ...(grants && { unlisted }) };
 }
 
 export type Portraits = Awaited<ReturnType<typeof getPortraits>>;

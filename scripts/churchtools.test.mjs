@@ -881,11 +881,17 @@ test('the public branch shows only the reviewed names, team assignments and imag
   };
   const empty = { council: [], employees: [] };
   const selected = { key: editorKey('7001', name), name, photo, task: '' };
-  assert.deepEqual(await read(), { council: [selected], employees: [] });
-  assert.deepEqual(await read({ staff: [7003] }), { council: [selected], employees: [] });
+  const approved = { council: [selected], employees: [], unlisted: { council: 2, employees: 1 } };
+  assert.deepEqual(await read(), approved);
+  assert.deepEqual(await read({ staff: [7003] }), approved);
+  assert.deepEqual(await read({ lastByte: 219 }), {
+    ...approved,
+    council: [{ ...selected, photo: null, photoChanged: true }]
+  });
+  // An unsafe image (JPEG APP1) is rejected before the comparison, not a pending photo.
   assert.deepEqual(await read({ lastByte: 225 }), {
-    council: [{ ...selected, photo: null }],
-    employees: []
+    ...approved,
+    council: [{ ...selected, photo: null }]
   });
   assert.deepEqual(
     await read({
@@ -893,9 +899,12 @@ test('the public branch shows only the reviewed names, team assignments and imag
         m.person.domainAttributes.lastName = 'Other';
       }
     }),
-    empty
+    { ...empty, unlisted: { council: 3, employees: 1 } }
   );
-  assert.deepEqual(await read({ revoked: true }), empty);
+  assert.deepEqual(await read({ revoked: true }), {
+    ...empty,
+    unlisted: { council: 0, employees: 0 }
+  });
   assert.equal(await read({ url: new URL('https://other.example.workers.dev') }), null);
   const noApproval = options({
     ...peopleSource(),
@@ -941,13 +950,13 @@ test('reviewed preview roster maps KGR responsibilities but grants no access to 
   assert.deepEqual(await duties(approval), [
     'Vorsitz',
     'Stellvertretender Vorsitz',
-    'Mitglied',
+    '',
     'Ständiger Beisitz',
     'Ständiger Beisitz'
   ]);
   assert.deepEqual(await duties({ ...approval, withoutMarker: [] }), [
     'Stellvertretender Vorsitz',
-    'Mitglied'
+    ''
   ]);
   assert.deepEqual(await duties({ ...approval, deputy: keys[1] }, []), [
     'Vorsitz',
@@ -956,7 +965,7 @@ test('reviewed preview roster maps KGR responsibilities but grants no access to 
   ]);
   assert.deepEqual(
     await duties({ ...approval, photos: { [keys[0]]: photos[keys[0]] } }, [7001, 7003]),
-    ['Mitglied']
+    ['']
   );
   assert.deepEqual(await duties(approval, []), [
     'Vorsitz',

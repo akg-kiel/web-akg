@@ -400,14 +400,19 @@ oder eine getrennte geschützte Umgebung einrichten.
 
 ### Redaktion in einer Branch-Vorschau
 
-`/admin?bereich=menschen` bietet die [geschützte Freigabeprüfung](churchtools.md#geschützte-prüfung-menschen-akg-137).
-Sie läuft erst beim Öffnen des Bereichs oder über „Erneut prüfen“. Änderungen
-der Mitgliedschaften und Rollen erfolgen in ChurchTools. „Porträts bearbeiten“
-öffnet die bestätigten Einträge. Pro Team lassen sich Reihenfolge und Sichtbarkeit
-ändern, bei den Hauptamtlichen zusätzlich der Aufgabenbereich (Klartext,
-maximal 100 Zeichen, keine Namen oder Kontaktdaten). „Veröffentlichen“ schreibt
-beide Listen gemeinsam. Bei einem Versionskonflikt oder geänderten Zuordnungen
-muss die Redaktion den Dialog neu öffnen. Der Dialog speichert keine Entwürfe.
+Unter `/admin?bereich=menschen` öffnet „Hauptamtliche“ oder „Kirchengemeinderat“
+die jeweilige Liste. „Sortieren“ erlaubt die direkte Wahl der Position, der
+Schalter neben dem Namen steuert die Sichtbarkeit. Bei den Hauptamtlichen
+lässt sich die Aufgabe direkt unter dem Namen bearbeiten (Klartext, maximal
+100 Zeichen, keine Namen oder Kontaktdaten). „Veröffentlichen“ schreibt beide
+Listen gemeinsam. Entwürfe bleiben beim Wechsel **zwischen den Listen** erhalten,
+nicht beim Schließen, Browsertab-Wechsel oder nach fünf Minuten. Bei einem
+Versionskonflikt oder geänderten Zuordnungen den Dialog neu öffnen.
+
+Die [geschützte Freigabeprüfung](churchtools.md#geschützte-prüfung-menschen-akg-137)
+ist unabhängig vom Editor. Sie läuft beim Aufklappen oder über „Erneut prüfen“,
+bei abgeschaltetem Editor direkt beim Öffnen des Bereichs. Mitgliedschaften und
+Rollen werden in ChurchTools geändert.
 
 `/admin` öffnet die Gruppen, `/admin?bereich=beitraege` die Beiträge. Beide
 Bereiche haben eigene Auswahlen und Versionsnummern. Nach der Anmeldung
@@ -453,7 +458,7 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
 - `PREVIEW_PORTRAITS=true`: nur für die ausdrücklich autorisierte interne
   [Porträtvorschau](churchtools.md#interne-porträtvorschau-akg-138). Damit
   sieht die angemeldete Redaktion echte Namen und Fotos direkt auf
-  `/gemeinde/menschen` sowie über „Porträts bearbeiten“. Der geschützte Einstieg
+  `/gemeinde/menschen` sowie in beiden Listen der Redaktion. Der geschützte Einstieg
   `/admin?ziel=menschen` führt nach Anmeldung direkt zu „Unser Team“.
   Nicht auf geteilten oder weiteren Vorschauen setzen. Fehlt der Schalter,
   bleibt im Dashboard nur die Statistik. Der Schalter gibt keine

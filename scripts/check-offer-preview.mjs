@@ -90,8 +90,9 @@ try {
     export async function loadPreviewPortraits() {
       const portrait = (key, name, task='') => ({ key:key.repeat(64), name: 'Synthetic ' + name, photo: null, task });
       return {
-        council: [portrait('a','Alpha','Vorsitz'), portrait('b','Beta','Ständiger Beisitz')],
-        employees: [portrait('c','Gamma'), portrait('d','Verylonghyphenatedname-X')]
+        council: [portrait('a','Alpha','Vorsitz'), portrait('b','Beta')],
+        employees: [portrait('c','Gamma'), {...portrait('d','Verylonghyphenatedname-X'),photoChanged:true}],
+        unlisted: {employees:1, council:0}
       };
     }
     export async function loadPeopleCheck() {

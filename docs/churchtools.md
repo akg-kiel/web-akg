@@ -89,9 +89,11 @@ Pauschalfreigabe zukünftiger Personen, neuer Bilder oder der Produktivseite.
   Bei allen übrigen Zuordnungen entzieht der Verlust der bisherigen Rollen-
   oder Markerfreigabe die Sichtbarkeit. Bei Bildwechsel bleibt nur die Initiale.
 - Im KGR bedeuten die Gruppentyp-Rollen 13 Vorsitz, 17 stellvertretender
-  Vorsitz, 25 Mitglied und 21 („Kontakt im KGR“) ständiger Beisitz.
-  Für Hauptamtliche sind Aufgaben redaktionelle Angaben, keine Ableitungen
-  aus CT-Leitungsrollen. Ohne Eintrag erscheint nur der Name beim Bild.
+  Vorsitz, 25 reguläres Mitglied (ohne Funktionstext) und 21 („Kontakt im
+  KGR“) ständiger Beisitz. Für Hauptamtliche sind Aufgaben redaktionelle Angaben,
+  keine Ableitungen aus CT-Leitungsrollen. Auf ausdrücklichen Wunsch wurden
+  einmalig die bisherigen Aufgaben bei eindeutiger Zuordnung übernommen (AKG-141).
+  Die weitere Pflege erfolgt nur im Dashboard. Ohne Eintrag steht der Name beim Bild.
 - Bei Widerruf in der Redaktion ausblenden und die betroffene Freigabe aus
   der geschützten Kopie und dem Branch-Secret entfernen, insbesondere bei
   Einzelbestätigungen ohne Marker. Zum vollständigen Abschalten die
@@ -104,12 +106,17 @@ Pauschalfreigabe zukünftiger Personen, neuer Bilder oder der Produktivseite.
 ## Interne Porträtvorschau (AKG-138)
 
 Die gesondert beauftragte Sichtprüfung ist **keine Veröffentlichungsfreigabe**.
-„Porträts bearbeiten“ lädt mit `POST /admin/portraits` die Liste, einschließlich
+Die Wahl einer der beiden Listen lädt mit `POST /admin/portraits` beide Bereiche einschließlich
 redaktionell ausgeblendeter Einträge. `PUT /admin/portraits` prüft die
 Zuordnungen erneut und speichert nur die Darstellung. Voraussetzungen sind
 der [explizit konfigurierte Vorschau-Branch](development.md#redaktion-in-einer-branch-vorschau),
 `PREVIEW_PORTRAITS=true`, gleicher Origin und eine vor und nach dem Laden gültige
 Redaktionssitzung. Der GET für die Statistik enthält weiterhin keine Profile.
+Bei jedem Öffnen und bei jedem Seitenabruf werden die Mitgliedschaften neu
+geprüft. Der Editor meldet auf dem freigegebenen Branch die Anzahl aktiver
+Zuordnungen in den geprüften Rollen, die nicht alle Bedingungen erfüllen.
+Ein abweichendes Foto wird markiert, aber nicht übertragen. Beide Hinweise
+sind unabhängig von der redaktionellen Ausblendung und werden nicht gespeichert.
 
 Auf `/gemeinde/menschen` greift die Ausblendung auch für angemeldete
 Personen. Ist eine öffentliche Liste konfiguriert, gelten deren
