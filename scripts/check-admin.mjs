@@ -349,7 +349,14 @@ export async function checkAdmin(origin, password) {
     const teamPath = '/gemeinde/menschen';
     const privateLists = page.locator('[data-private-portraits] ul');
     const anonymous = await page.goto(teamPath + '?ziel=menschen');
-    assert.doesNotMatch(await anonymous.text(), /Verylonghyphenatedname|Synthetic Beta|data:image/);
+    assert.match(anonymous.headers()['cache-control'], /private, no-store/);
+    const publicHtml = await anonymous.text();
+    assert.match(publicHtml, /Synthetic Alpha/);
+    assert.match(publicHtml, /Synthetic Gamma/);
+    assert.doesNotMatch(publicHtml, /Verylonghyphenatedname|Synthetic Beta|Interne Vorschau/);
+    assert.equal(await privateLists.count(), 0);
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    assert.equal(await page.locator('.portraits img').count(), 2);
     await page.goto('/admin?ziel=menschen');
     await field.fill(password);
     const teamResponse = page.waitForResponse(origin + teamPath);

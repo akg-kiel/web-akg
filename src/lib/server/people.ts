@@ -142,18 +142,30 @@ function namePart(value: unknown): value is string {
   );
 }
 
-// AKG-138: a marked membership permits this internal preview only. Never use this
-// selection for publication: staff and the approvals in AKG-78 remain separate.
-export async function getPortraits(options: PeopleOptions) {
+// Public approval is scoped to one website, not to all aliases of a Worker.
+// Leave the binding absent until the field and role approvals in AKG-78 are documented.
+export function getPublicPortraits(
+  url: URL,
+  options: PeopleOptions & { approvedPortraitsOrigin?: string }
+) {
+  if (url.protocol !== 'https:' || url.origin !== options.approvedPortraitsOrigin) return null;
+  return getPortraits(options, 'public');
+}
+
+export function getPreviewPortraits(options: PeopleOptions) {
+  return getPortraits(options, 'preview');
+}
+
+async function getPortraits(options: PeopleOptions, audience: 'public' | 'preview') {
   checkAccess(options);
   const signal = AbortSignal.timeout(15_000);
-  const { kgr, team, markers } = await readTeams(options, signal);
+  const { kgr, team, markers, staff } = await readTeams(options, signal);
   const photos = new Map<string, Promise<string | null>>();
 
   async function portraits(memberships: Map<string, Membership>) {
     const people = [];
     for (const [id, membership] of memberships) {
-      if (!markers.has(id)) continue;
+      if (!markers.has(id) || (audience === 'public' && !staff.has(id))) continue;
       const person = object(membership.person);
       const { firstName, lastName, isArchived, dateOfDeath } = object(person.domainAttributes);
       if (
@@ -168,7 +180,7 @@ export async function getPortraits(options: PeopleOptions) {
       const name = firstName.trim() + ' ' + lastName.trim();
       let photo = photos.get(id);
       if (!photo) {
-        if (photos.size >= 30) throw new Error('Preview limit exceeded');
+        if (photos.size >= 30) throw new Error('Portrait limit exceeded');
         photo = thumbnail(person.imageUrl, options, signal);
         photos.set(id, photo);
       }

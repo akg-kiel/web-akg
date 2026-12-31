@@ -17,6 +17,7 @@ for (const config of [source, built]) {
   assert.equal(config.vars.CHURCHTOOLS_TOKEN, undefined, 'Token must be a server-side secret');
   assert.equal(config.vars.PREVIEW_ADMIN_SHA256, undefined);
   assert.equal(config.vars.PREVIEW_ADMIN_ORIGIN, undefined);
+  assert.equal(config.vars.APPROVED_PORTRAITS_ORIGIN, undefined);
   assert.ok(
     !config.d1_databases?.some((db) => db.binding === 'EDITORIAL'),
     'No preview database in production'

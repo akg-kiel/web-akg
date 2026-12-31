@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { getGroups, getHomeContent, getServices, getNews } from '../src/lib/server/churchtools.ts';
-import { getPeopleCheck, getPortraits } from '../src/lib/server/people.ts';
+import {
+  getPeopleCheck,
+  getPreviewPortraits,
+  getPublicPortraits
+} from '../src/lib/server/people.ts';
 import { thumbnail } from '../src/lib/server/portraits.ts';
 
 // Entirely synthetic; never recorded API responses or production identifiers.
@@ -656,11 +660,10 @@ function groupSource(groups = [], alter = (value) => value) {
 }
 
 // Only the three fixed CT group references are real. No member data is recorded.
-function peopleSource({ revoked = false, change = () => {} } = {}) {
+function peopleSource({ revoked = false, staff = [7001, 7002], change = () => {} } = {}) {
   const directory = groupSource([group(901), group(902), group(903, {}, { isHidden: true })]);
   const grants = [
-    { domainType: 'staff', domainId: 7001 },
-    { domainType: 'staff', domainId: 7002 },
+    ...staff.map((domainId) => ({ domainType: 'staff', domainId })),
     ...[23, 115, 901, 903].map((domainId) => ({
       domainType: 'person',
       domainId,
@@ -743,13 +746,70 @@ test('people check returns only aggregate intersections and the roles of visible
 
 const photoUrl = 'https://akg-kiel.church.tools/images/901/' + 'a'.repeat(64);
 
+test('public portraits never read ChurchTools on an unapproved origin, even with preview parameters', async () => {
+  const page = new URL('https://preview.example/gemeinde/menschen?ziel=menschen&preview=true');
+  const source = options({ groupsApproved: true, fetch: () => assert.fail('Unexpected request') });
+  assert.equal(await getPublicPortraits(page, source), null);
+  assert.equal(
+    await getPublicPortraits(page, { ...source, approvedPortraitsOrigin: 'https://other.example' }),
+    null
+  );
+  const insecure = new URL('http://preview.example/gemeinde/menschen');
+  assert.equal(
+    await getPublicPortraits(insecure, { ...source, approvedPortraitsOrigin: insecure.origin }),
+    null
+  );
+});
+
+test('public portraits require current staff, role and consent together, even after a successful read', async () => {
+  const page = new URL('https://preview.example/gemeinde/menschen');
+  const read = (source) =>
+    getPublicPortraits(
+      page,
+      options({
+        ...source,
+        groupsApproved: true,
+        approvedPortraitsOrigin: page.origin
+      })
+    );
+  // 7001 has all grants. Neither 7002 (staff only) nor 7003 (consent only) can appear.
+  let downloads = 0;
+  const source = (staff) => {
+    const data = peopleSource({
+      staff,
+      change: (m) => {
+        m.person.domainAttributes.lastName = 'Granted';
+        m.person.imageUrl = photoUrl;
+      }
+    });
+    return {
+      fetch(input, init) {
+        if (input !== photoUrl) return data.fetch(input, init);
+        downloads++;
+        return new Response(Uint8Array.of(255, 216, 255, 224), {
+          headers: { 'Content-Type': 'image/jpeg' }
+        });
+      }
+    };
+  };
+  assert.deepEqual(await read(source([7001, 7002])), {
+    council: [{ name: 'Synthetic Granted', photo: 'data:image/jpeg;base64,/9j/4A==' }],
+    employees: []
+  });
+  const empty = { council: [], employees: [] };
+  assert.deepEqual(await read(source([7002])), empty);
+  assert.equal(downloads, 1, 'No image request after staff revocation');
+  assert.deepEqual(await read(peopleSource({ revoked: true })), empty);
+  await assert.rejects(read({ fetch: async () => new Response(null, { status: 503 }) }));
+});
+
 test('internal portraits require a fresh allowed role, active marker and matching name, not staff', async () => {
   const selected = { name: 'Synthetic Example', photo: null };
-  const get = (source) => getPortraits(options({ ...source, groupsApproved: true }));
+  const get = (source) => getPreviewPortraits(options({ ...source, groupsApproved: true }));
   // 7001 and 7003 have a marker, but only 7001 also has staff. 7002 has only staff.
   assert.deepEqual(await get(peopleSource()), { council: [selected, selected], employees: [] });
   assert.deepEqual(await get(peopleSource({ revoked: true })), { council: [], employees: [] });
-  await assert.rejects(getPortraits(options(peopleSource())));
+  await assert.rejects(getPreviewPortraits(options(peopleSource())));
   await assert.rejects(
     get(
       peopleSource({

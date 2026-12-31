@@ -69,6 +69,29 @@ Gruppe 564 ist ein technischer Hinweis, keine Bestätigung der Einwilligung
 für diese Website. Keine Veröffentlichung, auch nicht bei vollständigem
 Treffer. AKG-78 und die fachliche Bestätigung bleiben erforderlich.
 
+## Öffentliche Porträts (AKG-140)
+
+`/gemeinde/menschen` kann die Porträts ohne Login und ohne JavaScript
+ausliefern. **Bis zur schriftlichen Freigabe in AKG-78 bleibt
+`APPROVED_PORTRAITS_ORIGIN` ungesetzt.** Das gilt auch für eine frei
+zugängliche Vorschau. Die Freigabe muss Namen, Team- bzw. KGR-Zugehörigkeit
+und Fotos für die konkrete Website abdecken. Die Gruppenleitungen müssen
+die Zuordnung bestätigen. Nachweis und Widerruf sind vorab zu klären.
+
+- Nur für die genau freigegebene HTTPS-Origin (Schema und Host, ohne Pfad)
+  liest der öffentliche Seitenaufruf die Zuordnungen. Der Lesezugang und
+  `GROUPS_APPROVED=true` bleiben erforderlich. Eine andere Deployment-Adresse,
+  eine URL-Option oder `PREVIEW_PORTRAITS` allein genügt nicht.
+- Zur aktiven Mitgliedschaft in einer freigegebenen Rolle von Gruppe 23
+  oder 115 und dem aktiven Marker 564 muss dieselbe Person als `staff`
+  freigegeben sein. Der Filter greift schon vor dem Bildabruf. Er übernimmt
+  keine Kontaktdaten oder Funktionstitel. Eine manuelle Ersatzliste gibt es nicht.
+- Bei Widerruf die jeweilige Freigabe in ChurchTools entfernen. Bei jeder
+  Anfrage wird neu geprüft. Bei Ausfall und fehlender Freigabe bleiben die
+  Texte und Kontaktwege ohne alte Profile sichtbar. Die interne Vorschau
+  ist niemals eine Ersatzquelle. Für einen vollständigen Veröffentlichungsstopp
+  die Origin-Bindung entfernen.
+
 ## Interne Porträtvorschau (AKG-138)
 
 Die gesondert beauftragte Sichtprüfung ist **keine Veröffentlichungsfreigabe**.
@@ -80,10 +103,9 @@ Redaktionssitzung. Der GET für die Statistik enthält weiterhin keine Profile.
 Auf `/gemeinde/menschen` sieht die angemeldete Redaktion dieselben Porträts im
 Seitenlayout (AKG-139). Diese Seite wird immer pro Anfrage gerendert, nie als
 statische Datei oder Cache-Eintrag ausgeliefert (`private, no-store`, `Vary: Cookie`).
-Nur bei aktivem Vorschau-Schalter und gültiger Sitzung wird ChurchTools
-angefragt. Vor der Ausgabe prüft die Seite die Sitzung erneut. Anonym, bei
-Ausfall oder nach Abmeldung bleiben die Beschreibungen und Kontaktwege ohne
-Personendaten verfügbar.
+Nur bei aktivem Vorschau-Schalter und gültiger Sitzung werden interne
+Porträts abgerufen. Vor der Ausgabe prüft die Seite die Sitzung erneut.
+Anonym und nach Abmeldung gelten ausschließlich die öffentlichen Regeln.
 
 - Jede Ansicht prüft die für KGR und Hauptamtliche freigegebenen Rollen, die
   aktiven Mitgliedschaften und den aktiven Marker 564 neu. Keine automatische

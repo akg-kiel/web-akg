@@ -76,7 +76,14 @@ try {
       return { services: await loadServices(), news: await loadNews(), groups: await loadGroups() };
     }
     export async function loadGroups() { return { status: 'ready' as const, items }; }
-    export async function loadPortraits() {
+    export async function loadPublicPortraits() {
+      const photo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQK88BAAGgAPoRQ8HiAAAAAElFTkSuQmCC';
+      return {
+        council: [{name: 'Synthetic Alpha', photo}],
+        employees: [{name: 'Synthetic Gamma', photo}]
+      };
+    }
+    export async function loadPreviewPortraits() {
       const portrait = (name) => ({ name: 'Synthetic ' + name, photo: null });
       return {
         council: [portrait('Alpha'), portrait('Beta')],

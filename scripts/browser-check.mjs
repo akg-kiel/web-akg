@@ -85,7 +85,7 @@ async function readyForInspection(page) {
         image.loading = 'eager';
         return image.decode().catch(() => {
           throw new Error(
-            `Image did not decode on ${location.pathname}: ${image.currentSrc || image.src}`
+            `Image did not decode on ${location.pathname}: ${image.src.startsWith('data:') ? 'inline' : image.currentSrc || image.src}`
           );
         });
       })
@@ -94,6 +94,7 @@ async function readyForInspection(page) {
 }
 
 async function capture(page, name, { fullPage = true } = {}) {
+  if (!fixtures && (await page.locator('.portraits').count())) return;
   // decode() can finish before Chromium paints an async image. Do not archive a
   // flat placeholder as photographic evidence. Ignore deliberate failed-image cases.
   const regions = fullPage
@@ -201,11 +202,11 @@ async function checkImages(page, label) {
             Math.abs(box.width / box.height - ratio) / ratio > 0.05)
         );
       })
-      .map((image) => image.currentSrc)
+      .map((image) => (image.src.startsWith('data:') ? 'inline' : image.currentSrc))
   );
   assert.deepEqual(distorted, [], `${label}: broken or distorted images`);
   assert.equal(
-    await page.locator('main img:not(figure img)').count(),
+    await page.locator('main img:not(figure img, :is(#team, #kgr) .portraits img)').count(),
     0,
     `${label}: photo outside its figure`
   );
@@ -806,6 +807,10 @@ async function checkNoScriptFallback() {
   await goto(page, '/kontakt');
   await page.locator('main a[href="/gemeinde/menschen"]').press('Enter');
   await checkLinks(page.locator('main .in-trail'), ['/gemeinde'], 'Back to the parish');
+  if (fixtures) {
+    await page.locator('#team .portraits').getByText('Synthetic Gamma').waitFor();
+    await page.locator('#kgr .portraits').getByText('Synthetic Alpha').waitFor();
+  }
   await page.locator('#gemeindebuero a').press('Enter');
   assert.ok(await page.locator('#gemeindebuero:target').isVisible());
   await page.locator('main a[href="/kontakt/kirche-im-leben"]').click();
@@ -942,7 +947,21 @@ try {
           await main.locator('a[href^="mailto:"], a[href^="tel:"], a[href^="/admin"]').count(),
           0
         );
-        assert.doesNotMatch(await main.innerText(), /Gruppe 564|Einzelfreigabe|Rollenfreigabe|@/);
+        assert.ok(
+          !/Gruppe 564|Einzelfreigabe|Rollenfreigabe|Interne Vorschau|@/.test(
+            await main.innerText()
+          ),
+          'Internal content on public team page'
+        );
+        assert.equal(await main.locator('[data-private-portraits], .portraits button').count(), 0);
+        const portraits = main.locator('.portraits img');
+        if (fixtures) assert.equal(await portraits.count(), 2);
+        else if (!live) assert.equal(await main.locator('.portraits').count(), 0);
+        assert.ok(
+          await portraits.evaluateAll((images) =>
+            images.every((img) => img.alt === '' && /^data:image\/(png|jpeg);base64,/.test(img.src))
+          )
+        );
       }
       if (route === '/petruskirche')
         await checkLinks(

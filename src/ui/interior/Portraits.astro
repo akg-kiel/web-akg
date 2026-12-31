@@ -4,12 +4,14 @@ import type { Portraits } from '../../lib/server/people';
 interface Props {
   people: Portraits['employees'];
   council?: boolean;
+  preview: boolean;
 }
-const { people, council = false } = Astro.props;
+const { people, council = false, preview } = Astro.props;
 ---
 {people.length > 0 && (
-  <div class="portraits" data-private-portraits>
-    {council ? <p class="note">Nur in der internen Vorschau</p> : <h3>Hauptamtliches Team</h3>}
+  <div class="portraits" data-private-portraits={preview || undefined}>
+    {!council && <h3>Hauptamtliches Team</h3>}
+    {council && preview && <p class="note">Interne Vorschau</p>}
     <ul class:list={{ council }} aria-label={council ? 'Mitglieder des Kirchengemeinderats' : 'Hauptamtliches Team'}>
       {people.map(({ name, photo }) => (
         <li>
@@ -20,7 +22,7 @@ const { people, council = false } = Astro.props;
         </li>
       ))}
     </ul>
-    <button hidden type="button">Porträts erneut laden</button>
+    {preview && <button hidden type="button">Porträts erneut laden</button>}
   </div>
 )}
 

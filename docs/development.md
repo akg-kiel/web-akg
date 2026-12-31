@@ -448,7 +448,9 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   `/gemeinde/menschen` sowie über „Porträts ansehen“. Der geschützte Einstieg
   `/admin?ziel=menschen` führt nach Anmeldung direkt zu „Unser Team“.
   Nicht auf geteilten oder weiteren Vorschauen setzen. Fehlt der Schalter,
-  bleibt nur die Statistik. Bei Widerruf Schalter entfernen und ggf. Zugang
+  bleibt im Dashboard nur die Statistik. Der Schalter gibt keine
+  [öffentlichen Porträts](churchtools.md#öffentliche-porträts-akg-140) frei.
+  Bei Widerruf Schalter entfernen und ggf. Zugang
   wechseln. Mit JavaScript werden die Porträts beim Wechsel des Browsertabs
   oder nach fünf Minuten ausgeblendet. Auf gemeinsam genutzten Geräten
   abmelden und den Tab schließen.

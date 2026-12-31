@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { getPeopleCheck, getPortraits } from './server/people';
+import { getPeopleCheck, getPreviewPortraits, getPublicPortraits } from './server/people';
 import { getGroups, getHomeContent, getNews, getServices } from './server/churchtools';
 
 // Called only from SSR frontmatter; credentials never become component props.
@@ -8,11 +8,13 @@ function options() {
     CHURCHTOOLS_TOKEN?: string;
     SERVICES_APPROVED?: string;
     GROUPS_APPROVED?: string;
+    APPROVED_PORTRAITS_ORIGIN?: string;
   };
   return {
     token: bindings.CHURCHTOOLS_TOKEN,
     servicesApproved: bindings.SERVICES_APPROVED === 'true',
-    groupsApproved: bindings.GROUPS_APPROVED === 'true'
+    groupsApproved: bindings.GROUPS_APPROVED === 'true',
+    approvedPortraitsOrigin: bindings.APPROVED_PORTRAITS_ORIGIN
   };
 }
 
@@ -32,8 +34,12 @@ export function loadPeopleCheck() {
   return getPeopleCheck(options());
 }
 
-export function loadPortraits() {
-  return getPortraits(options());
+export function loadPreviewPortraits() {
+  return getPreviewPortraits(options());
+}
+
+export function loadPublicPortraits(url: URL) {
+  return getPublicPortraits(url, options());
 }
 
 export function loadNews() {

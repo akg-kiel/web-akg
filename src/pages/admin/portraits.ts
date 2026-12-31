@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { loadPortraits } from '../../lib/content';
+import { loadPreviewPortraits } from '../../lib/content';
 import { isEditor, isSameOrigin } from '../../lib/server/admin-auth';
 import { adminConfig } from '../../lib/server/admin-config';
 
@@ -13,7 +13,7 @@ export const POST: APIRoute = async ({ request, url, cookies }) => {
   }
   try {
     if (!(await isEditor(config, cookies))) return new Response(null, { status: 401 });
-    const portraits = await loadPortraits();
+    const portraits = await loadPreviewPortraits();
     // The session could have expired or been revoked during the image requests.
     if (!(await isEditor(config, cookies))) return new Response(null, { status: 401 });
     return Response.json(portraits, { headers: { 'Cache-Control': 'private, no-store' } });
