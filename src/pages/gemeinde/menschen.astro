@@ -3,7 +3,8 @@ import Interior from '../../ui/interior/Interior.astro';
 import Go from '../../ui/interior/Go.astro';
 import Picture from '../../ui/Picture.astro';
 import Portraits from '../../ui/interior/Portraits.astro';
-import { adminConfig } from '../../lib/server/admin-config';
+import { adminConfig, editorialDb } from '../../lib/server/admin-config';
+import { readRoster } from '../../lib/server/roster';
 import { isEditor } from '../../lib/server/admin-auth';
 import { loadPreviewPortraits, loadPublicPortraits } from '../../lib/content';
 
@@ -16,12 +17,19 @@ const config = adminConfig(Astro.url);
 let preview = false;
 let portraits = null;
 try {
-  if (config?.portraitsEnabled && await isEditor(config, Astro.cookies)) {
-    preview = true;
-    const current = await loadPreviewPortraits();
-    if (await isEditor(config, Astro.cookies)) portraits = current;
-  } else {
-    portraits = await loadPublicPortraits(Astro.url);
+  preview = !!config?.portraitsEnabled && await isEditor(config, Astro.cookies);
+  const current = preview ? await loadPreviewPortraits(Astro.url) : await loadPublicPortraits(Astro.url);
+  const db = editorialDb(Astro.url);
+  if (current && db) {
+    const roster = await readRoster(db, current);
+    if (!preview || (config && await isEditor(config, Astro.cookies))) {
+      portraits = {
+        employees: roster.employees.filter(person => !person.hidden),
+        council: roster.council.filter(person => !person.hidden)
+      };
+    }
+  } else if (!Astro.url.hostname.endsWith('.workers.dev')) {
+    portraits = current;
   }
 } catch {
   // Keep the descriptions and contact links usable without stale profiles.

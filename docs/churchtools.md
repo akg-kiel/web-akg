@@ -43,7 +43,7 @@ Eine leere, aber funktionierende Quelle erfüllt diesen Sichttest bewusst nicht.
 - Erfolgreich, aber keine freigegebenen Inhalte: `empty`; sonst `ready`.
 - Jeder Quellenfehler: `unavailable`, ohne Stale-Fallback. Keine Fixture-, WordPress- oder Repository-Ersatzdaten. Der bestehende Modellstatus `stale` bleibt für Aufrufer kompatibel, wird von diesen Ladern aber nicht mehr erzeugt.
 
-**Kalender 2, News und öffentliche Gruppenangebote.** Gruppen benötigen zusätzlich ausdrücklich `groupsApproved: true`; ohne Freigabe gibt es weder Abruf noch Cachezugriff. Die eingecheckten Schalter `SERVICES_APPROVED` und `GROUPS_APPROVED` bleiben `false`. Der Nutzerauftrag ermöglicht eine private lokale Sichtprüfung, ist aber kein Abschluss von AKG-74/75. Kalender 1/3/4, Mitgliedschaften, Personen und Gruppenbilder bleiben für die öffentlichen Seiten ausgeschlossen. Nur `/group/grouptypes` ergänzt die Gruppen um ihre Quellkategorie. Die Website-Freigaben werden bei jedem Quellenrefresh dynamisch geladen; keine zweite Liste von Beitragsgruppen im Code.
+**Kalender 2, News und öffentliche Gruppenangebote.** Gruppen benötigen zusätzlich ausdrücklich `groupsApproved: true`; ohne Freigabe gibt es weder Abruf noch Cachezugriff. Die eingecheckten Schalter `SERVICES_APPROVED` und `GROUPS_APPROVED` bleiben `false`. Der Nutzerauftrag ermöglicht eine private lokale Sichtprüfung, ist aber kein Abschluss von AKG-74/75. Kalender 1/3/4 und Gruppenbilder bleiben ausgeschlossen. Für Personen und Mitgliedschaften gilt ausschließlich die gesondert bestätigte Porträtansicht unten. Nur `/group/grouptypes` ergänzt die Gruppen um ihre Quellkategorie. Die Website-Freigaben werden bei jedem Quellenrefresh dynamisch geladen; keine zweite Liste von Beitragsgruppen im Code.
 
 ## Geschützte Prüfung „Menschen“ (AKG-137)
 
@@ -57,7 +57,9 @@ Gruppenfreigabe. Kein generischer Gruppen- oder Personen-Lookup:
   Für öffentliche Angebote zeigt die Redaktion nur Name und freigegebene
   Rollen an. Sie prüft keine Mitgliedschaften der einzelnen Angebote.
 - Nur für KGR (23) und Hauptamtliche (115) mit passenden Regeln:
-  `/groups/{id}/members` mit aktiver Mitgliedschaft und genau diesen Rollen.
+  `/groups/{id}/members` mit aktiver Mitgliedschaft und diesen Rollen.
+  Für den bestätigten Vorschau-Bestand zählt auch die unten beschriebene
+  KGR-Stellvertretung.
   Der Server prüft Gruppe, Status und Rolle erneut. Er zählt pro Gruppe
   Personen mit `staff`-Eintrag, mit aktiver Mitgliedschaft in Gruppe 564
   und mit beidem. Eine Person kann in beiden Spalten vorkommen.
@@ -70,58 +72,64 @@ Die Statistik selbst veröffentlicht keine Daten.
 
 ## Öffentliche Porträts (AKG-140)
 
-`/gemeinde/menschen` kann die Porträts ohne Login und ohne JavaScript
-ausliefern. Am 31.12.2026 bestätigte der Auftraggeber die öffentliche
-Anzeige der elf geprüften Personen mit Namen, Bild und Team- bzw.
-KGR-Zuordnung auf der Branch-Vorschau. Das ist keine pauschale Freigabe
-künftiger Profile oder der Produktivseite. Für den Regelbetrieb bleiben
-die dokumentierte Freigabe in AKG-78 und die Bestätigung der Gruppenleitungen
-erforderlich.
+`/gemeinde/menschen` liefert die bestätigten Porträts ohne Login und ohne
+JavaScript aus. Auf der freigegebenen Branch-Vorschau wurde die ursprüngliche
+Auswahl von elf Personen (AKG-140) nach ausdrücklicher Bestätigung auf den
+geprüften Bestand von Gruppe 115 und 23 erweitert (AKG-141). Keine
+Pauschalfreigabe zukünftiger Personen, neuer Bilder oder der Produktivseite.
 
-- Nur für die genau freigegebene HTTPS-Origin (Schema und Host, ohne Pfad)
-  liest der öffentliche Seitenaufruf die Zuordnungen. Der Lesezugang und
-  `GROUPS_APPROVED=true` bleiben erforderlich. Eine andere Deployment-Adresse,
-  eine URL-Option oder `PREVIEW_PORTRAITS` allein genügt nicht.
-- Immer erforderlich: aktive Mitgliedschaft in einer freigegebenen Rolle
-  von Gruppe 23 oder 115 und aktiver Marker 564. Keine Kontaktdaten,
-  Funktionstitel oder manuelle Ersatzliste.
-- Auf `workers.dev` gilt zusätzlich **nur der bestätigte Bestand** über
-  [PREVIEW_PORTRAIT_GRANTS](development.md#redaktion-in-einer-branch-vorschau)
-  statt der `staff`-Übermittlung. Neue Personen, geänderte Namen oder andere
-  Zuordnungen erscheinen nicht. Ein neues Bild zeigt bis zur erneuten
-  Freigabe nur die Initiale. Auf der Gemeindedomain gilt weiterhin
-  `staff` als zusätzliche Voraussetzung; die Vorschaufreigabe greift dort nie.
-- Bei Widerruf die jeweilige Freigabe in ChurchTools entfernen. Bei jeder
-  Anfrage wird neu geprüft. Bei Ausfall und fehlender Freigabe bleiben die
-  Texte und Kontaktwege ohne alte Profile sichtbar. Die interne Vorschau
-  ist niemals eine Ersatzquelle. Für einen vollständigen Veröffentlichungsstopp
-  die Origin-Bindung entfernen. Bei dauerhaftem Widerruf auch die betroffenen
-  Prüfsummen aus der Vorschaufreigabe und ihrer geschützten Kopie entfernen.
+- Der Lesezugang, `GROUPS_APPROVED=true`, die exakte HTTPS-Origin und die
+  aktive CT-Zuordnung bleiben erforderlich. Kein Zugriff über eine andere
+  Deployment-Adresse oder URL-Option.
+- Nur auf dem bestätigten Vorschau-Branch ersetzt die
+  [Einzelfreigabe](development.md#redaktion-in-einer-branch-vorschau)
+  die `staff`-Übermittlung. Auch Ausnahmen für bisher fehlende Marker 564
+  und die nicht als Website-Rolle übermittelte KGR-Co-Leitung gelten nur für
+  die ausdrücklich bestätigte Person, ihren Namen und ihre konkrete Rolle.
+  Bei allen übrigen Zuordnungen entzieht der Verlust der bisherigen Rollen-
+  oder Markerfreigabe die Sichtbarkeit. Bei Bildwechsel bleibt nur die Initiale.
+- Im KGR bedeuten die Gruppentyp-Rollen 13 Vorsitz, 17 stellvertretender
+  Vorsitz, 25 Mitglied und 21 („Kontakt im KGR“) ständiger Beisitz.
+  Für Hauptamtliche sind Aufgaben redaktionelle Angaben, keine Ableitungen
+  aus CT-Leitungsrollen. Ohne Eintrag erscheint nur der Name beim Bild.
+- Bei Widerruf in der Redaktion ausblenden und die betroffene Freigabe aus
+  der geschützten Kopie und dem Branch-Secret entfernen, insbesondere bei
+  Einzelbestätigungen ohne Marker. Zum vollständigen Abschalten die
+  Origin-Bindung entfernen. Bei Ausfall von CT oder der Redaktionstabelle
+  bleiben die Texte und Kontaktwege ohne alte Profile sichtbar.
+- Die Gemeindedomain verlangt unverändert freigegebene Rolle, Marker 564,
+  `staff` sowie die fachlichen Freigaben aus AKG-78. Weder Vorschausecret
+  noch D1-Auswahl der Vorschau gelten für die Gemeindedomain.
 
 ## Interne Porträtvorschau (AKG-138)
 
 Die gesondert beauftragte Sichtprüfung ist **keine Veröffentlichungsfreigabe**.
-Nur „Porträts ansehen“ ruft `POST /admin/portraits` auf. Voraussetzung sind
+„Porträts bearbeiten“ lädt mit `POST /admin/portraits` die Liste, einschließlich
+redaktionell ausgeblendeter Einträge. `PUT /admin/portraits` prüft die
+Zuordnungen erneut und speichert nur die Darstellung. Voraussetzungen sind
 der [explizit konfigurierte Vorschau-Branch](development.md#redaktion-in-einer-branch-vorschau),
 `PREVIEW_PORTRAITS=true`, gleicher Origin und eine vor und nach dem Laden gültige
 Redaktionssitzung. Der GET für die Statistik enthält weiterhin keine Profile.
 
-Auf `/gemeinde/menschen` sieht die angemeldete Redaktion dieselben Porträts im
-Seitenlayout (AKG-139). Diese Seite wird immer pro Anfrage gerendert, nie als
+Auf `/gemeinde/menschen` greift die Ausblendung auch für angemeldete
+Personen. Ist eine öffentliche Liste konfiguriert, gelten deren
+Freigaberegeln für beide Ansichten. Ohne öffentliche Liste gilt die
+ursprüngliche interne Prüfung (AKG-139). Diese Seite wird immer pro Anfrage gerendert, nie als
 statische Datei oder Cache-Eintrag ausgeliefert (`private, no-store`, `Vary: Cookie`).
 Nur bei aktivem Vorschau-Schalter und gültiger Sitzung werden interne
 Porträts abgerufen. Vor der Ausgabe prüft die Seite die Sitzung erneut.
 Anonym und nach Abmeldung gelten ausschließlich die öffentlichen Regeln.
 
-- Jede Ansicht prüft die für KGR und Hauptamtliche freigegebenen Rollen, die
+- Die ursprüngliche interne Ansicht prüft die für KGR und Hauptamtliche freigegebenen Rollen, die
   aktiven Mitgliedschaften und den aktiven Marker 564 neu. Keine automatische
   Übernahme aus der bisherigen Website, kein `/persons`-Abruf. Rollen genügen
   für den [CT-Import als Entwurf](https://churchtools.academy/de/help/website-und-finder/oeffentlichkeitsarbeit/wie-verwalte-ich-die-freigaben-fur-die-churchtools-website/).
   Die interne Ansicht verlangt **keine** zusätzliche Einzelübermittlung
   (`staff`). Die strengeren Bedingungen für die öffentliche Nutzung in
   [content-models.md](content-models.md) und AKG-78 bleiben bestehen.
-- Nur vollständiger Name und optionales Vorschaubild; keine IDs, persönlichen
-  Kontaktfelder, Funktionsannahmen oder Bild-URLs aus CT im Browser. Bei
+- Nur vollständiger Name, Vorschaubild und Funktion; keine CT-IDs, persönlichen
+  Kontaktfelder oder Bild-URLs aus CT im Browser. Nur der Editor erhält
+  zusätzlich einen pseudonymen Schlüssel je Zuordnung. Bei
   Doppelzuordnung ein Bildabruf, aber Darstellung in beiden Bereichen.
   Höchstens 30 unterschiedliche Personen pro Abruf. Bei fehlerhafter
   Mitgliedschaftsprüfung keine Daten; bei Bildfehlern nur der Name mit Initiale.

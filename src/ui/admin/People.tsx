@@ -1,11 +1,11 @@
 import { RefreshCw, Search, UsersRound } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { PeopleCheck } from '../../lib/server/people';
 import PortraitPreview from './PortraitPreview';
 import { Button, Input, NativeSelect } from './shadcn/controls';
 
 const counts = [
-  ['total', 'Aktiv mit freigegebener Rolle'],
+  ['total', 'Aktiv in berücksichtigter Rolle'],
   ['individual', 'Einzeln übermittelt (staff)'],
   ['marked', 'In Gruppe 564'],
   ['both', 'Gruppe 564 und staff']
@@ -14,7 +14,7 @@ const counts = [
 function roleSummary(team: PeopleCheck['council']) {
   return (
     team.roles.map(({ name, count }) => `${name} (${count})`).join(', ') ||
-    'Keine Rolle freigegeben'
+    'Keine Rolle berücksichtigt'
   );
 }
 
@@ -27,6 +27,7 @@ export default function People({
 }) {
   const { council, employees, offers } = check;
   const [preview, setPreview] = useState(false);
+  const closePreview = useCallback(() => setPreview(false), []);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const granted = offers.filter((offer) => offer.roles.length > 0).length;
@@ -63,13 +64,13 @@ export default function People({
                 aria-haspopup="dialog"
                 onClick={() => setPreview(true)}
               >
-                <UsersRound aria-hidden="true" /> Porträts ansehen
+                <UsersRound aria-hidden="true" /> Porträts bearbeiten
               </Button>
               <p className="mt-2 text-sm text-[#50616c]">
-                Die interne Ansicht kann weitere Personen zeigen, die auf der Website noch nicht zu
-                sehen sind.
+                Lege Reihenfolge und Sichtbarkeit für jedes Team getrennt fest. Für Hauptamtliche
+                kannst du einen Aufgabenbereich ergänzen.
               </p>
-              {preview && <PortraitPreview onClose={() => setPreview(false)} />}
+              {preview && <PortraitPreview onClose={closePreview} />}
             </div>
           )}
           <table
@@ -105,16 +106,14 @@ export default function People({
           </table>
           <div className="mt-3 rounded-lg bg-[#eaf3f7] p-4 text-sm">
             <h3 className="font-bold">Wer ist auf der Website zu sehen?</h3>
-            {council.individual + employees.individual === 0 &&
-              council.total + employees.total > 0 && (
-                <p className="mt-1">
-                  Für diese Teams gibt es keine Einzelübermittlung (staff). Sie bleibt für den
-                  späteren Betrieb auf akg-kiel.de erforderlich.
-                </p>
-              )}
             <p className="mt-1">
-              Auf der öffentlichen Vorschauseite erscheinen nur die ausdrücklich bestätigten
-              Porträts. Die Rolle und der Eintrag in Gruppe 564 müssen weiterhin aktiv sein.
+              Die öffentliche Vorschau zeigt nur bestätigte Personen mit aktiver Rolle, die nicht
+              ausgeblendet sind. Einzelne Personen sind auch ohne Eintrag in Gruppe 564 ausdrücklich
+              bestätigt.
+            </p>
+            <p className="mt-2">
+              Für akg-kiel.de bleiben der Eintrag in Gruppe 564 und die Einzelübermittlung (staff)
+              erforderlich.
             </p>
           </div>
           <details className="mt-3 text-sm">
@@ -128,8 +127,8 @@ export default function People({
               <strong>Hauptamtliche (115):</strong> {roleSummary(employees)}
             </p>
             <p className="mt-2 text-[#50616c]">
-              Aus diesen Rollen leiten wir keine Aufgaben wie Pastorat, Gemeindebüro oder Vorsitz
-              ab.
+              Im KGR steht „Leitung“ für den Vorsitz, „Co-Leitung“ für die Stellvertretung und
+              „Kontakt im KGR“ für den ständigen Beisitz.
             </p>
           </details>
         </section>

@@ -51,7 +51,11 @@ try {
     PREVIEW_ADMIN_SHA256: createHash('sha256').update(password).digest('hex')
   });
   await writeFile(configPath, JSON.stringify(config));
-  for (const migration of ['0001_editorial.sql', '0002_homepage_news.sql']) {
+  for (const migration of [
+    '0001_editorial.sql',
+    '0002_homepage_news.sql',
+    '0003_portrait_layout.sql'
+  ]) {
     await run([
       'node_modules/wrangler/bin/wrangler.js',
       'd1',
@@ -79,15 +83,15 @@ try {
     export async function loadPublicPortraits() {
       const photo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQK88BAAGgAPoRQ8HiAAAAAElFTkSuQmCC';
       return {
-        council: [{name: 'Synthetic Alpha', photo}],
-        employees: [{name: 'Synthetic Gamma', photo}]
+        council: [{key:'a'.repeat(64), name: 'Synthetic Alpha', photo, task:'Vorsitz'}],
+        employees: [{key:'c'.repeat(64), name: 'Synthetic Gamma', photo, task:''}]
       };
     }
     export async function loadPreviewPortraits() {
-      const portrait = (name) => ({ name: 'Synthetic ' + name, photo: null });
+      const portrait = (key, name, task='') => ({ key:key.repeat(64), name: 'Synthetic ' + name, photo: null, task });
       return {
-        council: [portrait('Alpha'), portrait('Beta')],
-        employees: [portrait('Gamma'), portrait('Verylonghyphenatedname-X')]
+        council: [portrait('a','Alpha','Vorsitz'), portrait('b','Beta','Ständiger Beisitz')],
+        employees: [portrait('c','Gamma'), portrait('d','Verylonghyphenatedname-X')]
       };
     }
     export async function loadPeopleCheck() {

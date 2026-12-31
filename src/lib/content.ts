@@ -36,8 +36,11 @@ export function loadPeopleCheck() {
   return getPeopleCheck(options());
 }
 
-export function loadPreviewPortraits() {
-  return getPreviewPortraits(options());
+export function loadPreviewPortraits(url: URL) {
+  const config = options();
+  // Where a roster has been approved, the editor works on exactly that roster.
+  if (config.approvedPortraitsOrigin) return getPublicPortraits(url, config);
+  return getPreviewPortraits(config);
 }
 
 export function loadPublicPortraits(url: URL) {

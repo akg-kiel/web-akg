@@ -402,8 +402,12 @@ oder eine getrennte geschützte Umgebung einrichten.
 
 `/admin?bereich=menschen` bietet die [geschützte Freigabeprüfung](churchtools.md#geschützte-prüfung-menschen-akg-137).
 Sie läuft erst beim Öffnen des Bereichs oder über „Erneut prüfen“. Änderungen
-der Rollen oder Einzelfreigaben erfolgen in ChurchTools. Der Bereich hat
-keine Schreib- oder Veröffentlichungsfunktion.
+der Mitgliedschaften und Rollen erfolgen in ChurchTools. „Porträts bearbeiten“
+öffnet die bestätigten Einträge. Pro Team lassen sich Reihenfolge und Sichtbarkeit
+ändern, bei den Hauptamtlichen zusätzlich der Aufgabenbereich (Klartext,
+maximal 100 Zeichen, keine Namen oder Kontaktdaten). „Veröffentlichen“ schreibt
+beide Listen gemeinsam. Bei einem Versionskonflikt oder geänderten Zuordnungen
+muss die Redaktion den Dialog neu öffnen. Der Dialog speichert keine Entwürfe.
 
 `/admin` öffnet die Gruppen, `/admin?bereich=beitraege` die Beiträge. Beide
 Bereiche haben eigene Auswahlen und Versionsnummern. Nach der Anmeldung
@@ -432,7 +436,11 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   Gruppen und befristete Sitzungs-Hashes, dann `migrations/0002_homepage_news.sql`
   für Beiträge ausführen. Für bestehende Gruppenredaktionen genügt die zweite
   Migration. Sie ergänzt die Beitragstabelle ohne Änderung der Gruppenauswahl.
-  Pro Bereich werden nur IDs, Anheftungen und Versionsnummer gespeichert.
+  Für die Porträts `migrations/0003_portrait_layout.sql` hinzufügen. Sie speichert
+  nur pseudonyme Zuordnungsschlüssel, Reihenfolge, Sichtbarkeit, Aufgabenbereiche
+  und eine Versionsnummer. Bis zur ersten Bearbeitung gilt die bestätigte Liste,
+  danach sind zusätzliche Einträge zunächst ausgeblendet. Ohne D1 keine
+  Porträts auf der öffentlichen Branch-Vorschau.
 - `PREVIEW_ADMIN_ORIGIN`: exakter HTTPS-Origin der stabilen `workers.dev`-Branch-URL,
   ohne abschließenden Schrägstrich. Andere Hosts, auch die Deployment-URL,
   erhalten keinen Zugang. Nur der lokale Test verwendet `127.0.0.1`.
@@ -445,7 +453,7 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
 - `PREVIEW_PORTRAITS=true`: nur für die ausdrücklich autorisierte interne
   [Porträtvorschau](churchtools.md#interne-porträtvorschau-akg-138). Damit
   sieht die angemeldete Redaktion echte Namen und Fotos direkt auf
-  `/gemeinde/menschen` sowie über „Porträts ansehen“. Der geschützte Einstieg
+  `/gemeinde/menschen` sowie über „Porträts bearbeiten“. Der geschützte Einstieg
   `/admin?ziel=menschen` führt nach Anmeldung direkt zu „Unser Team“.
   Nicht auf geteilten oder weiteren Vorschauen setzen. Fehlt der Schalter,
   bleibt im Dashboard nur die Statistik. Der Schalter gibt keine
@@ -457,9 +465,12 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
 - Für die separat bestätigte öffentliche Anzeige auf dem Vorschau-Branch
   (AKG-140): `APPROVED_PORTRAITS_ORIGIN` ist die exakte stabile HTTPS-Origin,
   `PREVIEW_PORTRAIT_GRANTS` ein Secret mit den bestätigten Prüfsummen.
-  JSON-Objekt: Schlüssel ist `portraitKey` für die CT-Gruppe, Person, Rolle
-  und den angezeigten Namen, Wert der SHA-256-Hexdigest der Bild-Data-URL.
-  Keine Namen, Fotos oder IDs hinterlegen. Die Prüfsummen vertraulich behandeln.
+  JSON-Feld `photos` enthält die ursprüngliche Zuordnung von `portraitKey`
+  (CT-Gruppe, Person, Rolle, angezeigter Name) zum SHA-256-Hexdigest der
+  Bild-Data-URL oder der leeren Zeichenfolge bei fehlendem Foto. Nur für die
+  explizit bestätigten Ausnahmen aus AKG-141 enthält `withoutMarker` die
+  betreffenden Schlüssel und `deputy` den Schlüssel der Stellvertretung.
+  Keine Namen, Fotos oder CT-IDs hinterlegen. Prüfsummen vertraulich behandeln.
   Beim erneuten Binden die bestätigte Fassung aus
   `~/.local/state/web-akg/preview-portrait-grants.json` verwenden,
   **niemals automatisch aus dem aktuellen Datenbestand neu erzeugen**.

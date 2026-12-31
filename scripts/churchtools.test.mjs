@@ -662,11 +662,25 @@ function groupSource(groups = [], alter = (value) => value) {
 }
 
 // Only the three fixed CT group references are real. No member data is recorded.
-function peopleSource({ revoked = false, staff = [7001, 7002], change = () => {} } = {}) {
+function editorKey(id, name) {
+  return createHash('sha256')
+    .update('editor:' + portraitKey('23', id, '991', name))
+    .digest('hex');
+}
+
+function peopleSource({
+  revoked = false,
+  staff = [7001, 7002],
+  change = () => {},
+  councilRoles = [991, 991, 991],
+  marked = [7001, 7003]
+} = {}) {
+  const allowed = [...new Set(councilRoles)].filter((role) => role !== 17);
   const directory = groupSource([group(901), group(902), group(903, {}, { isHidden: true })]);
   const grants = [
     ...staff.map((domainId) => ({ domainType: 'staff', domainId })),
-    ...[23, 115, 901, 903].map((domainId) => ({
+    ...allowed.map((additionalId) => ({ domainId: 23, domainType: 'person', additionalId })),
+    ...[115, 901, 903].map((domainId) => ({
       domainType: 'person',
       domainId,
       additionalId: 991
@@ -684,17 +698,34 @@ function peopleSource({ revoked = false, staff = [7001, 7002], change = () => {}
       assert.equal(search, '');
       return rows(revoked ? [] : grants);
     }
-    if (pathname === '/api/group/roles') return rows([{ id: 991, name: 'Synthetic role' }]);
+    if (pathname === '/api/group/roles')
+      return rows(
+        [...new Set([991, ...councilRoles])].map((id) => ({
+          id,
+          name: id === 17 ? 'Co-Leitungsmitglied' : 'Synthetic role'
+        }))
+      );
     const id = pathname.match(/^\/api\/groups\/(23|115|564)\/members$/)?.[1];
     assert.ok(id);
     membershipCalls.push(id);
     assert.deepEqual(searchParams.getAll('group_member_statuses[]'), ['active']);
-    assert.deepEqual(searchParams.getAll('role_ids[]'), id === '564' ? [] : ['991']);
-    const ids = id === '23' ? [7001, 7002, 7003] : id === '115' ? [7002] : [7001, 7003];
+    const requested = searchParams.getAll('role_ids[]');
+    if (id === '23')
+      assert.deepEqual(
+        requested.filter((role) => role !== '17'),
+        allowed.map(String)
+      );
+    else assert.deepEqual(requested, id === '564' ? [] : ['991']);
+    const ids =
+      id === '23'
+        ? councilRoles.flatMap((role, i) => (requested.includes(String(role)) ? [7001 + i] : []))
+        : id === '115'
+          ? [7002]
+          : marked;
     const data = ids.map((personId) => ({
       personId,
       group: { domainType: 'group', domainIdentifier: id },
-      groupTypeRoleId: 991,
+      groupTypeRoleId: id === '23' ? councilRoles[personId - 7001] : 991,
       groupMemberStatus: 'active',
       person: {
         title: 'NOT_PUBLIC',
@@ -795,7 +826,14 @@ test('public portraits require current staff, role and consent together, even af
     };
   };
   assert.deepEqual(await read(source([7001, 7002])), {
-    council: [{ name: 'Synthetic Granted', photo: 'data:image/jpeg;base64,/9j/4A==' }],
+    council: [
+      {
+        key: editorKey('7001', 'Synthetic Granted'),
+        name: 'Synthetic Granted',
+        task: '',
+        photo: 'data:image/jpeg;base64,/9j/4A=='
+      }
+    ],
     employees: []
   });
   const empty = { council: [], employees: [] };
@@ -842,10 +880,11 @@ test('the public branch shows only the reviewed names, team assignments and imag
     );
   };
   const empty = { council: [], employees: [] };
-  assert.deepEqual(await read(), { council: [{ name, photo }], employees: [] });
-  assert.deepEqual(await read({ staff: [7003] }), { council: [{ name, photo }], employees: [] });
+  const selected = { key: editorKey('7001', name), name, photo, task: '' };
+  assert.deepEqual(await read(), { council: [selected], employees: [] });
+  assert.deepEqual(await read({ staff: [7003] }), { council: [selected], employees: [] });
   assert.deepEqual(await read({ lastByte: 225 }), {
-    council: [{ name, photo: null }],
+    council: [{ ...selected, photo: null }],
     employees: []
   });
   assert.deepEqual(
@@ -879,11 +918,66 @@ test('the public branch shows only the reviewed names, team assignments and imag
   );
 });
 
+test('reviewed preview roster maps KGR responsibilities but grants no access to other assignments', async () => {
+  const page = new URL('https://branch.example.workers.dev/gemeinde/menschen');
+  const roles = [25, 21, 17, 13, 21];
+  const keys = roles.map((role, i) =>
+    portraitKey('23', String(7001 + i), String(role), 'Synthetic Example')
+  );
+  const photos = Object.fromEntries(keys.map((key) => [key, '0'.repeat(64)]));
+  const approval = { photos, withoutMarker: [keys[1], keys[3], keys[4]], deputy: keys[2] };
+  async function duties(grants, marked) {
+    const result = await getPublicPortraits(
+      page,
+      options({
+        approvedPortraitsOrigin: page.origin,
+        previewPortraitGrants: JSON.stringify(grants),
+        groupsApproved: true,
+        ...peopleSource({ councilRoles: roles, marked })
+      })
+    );
+    return result.council.map((person) => person.task);
+  }
+  assert.deepEqual(await duties(approval), [
+    'Vorsitz',
+    'Stellvertretender Vorsitz',
+    'Mitglied',
+    'Ständiger Beisitz',
+    'Ständiger Beisitz'
+  ]);
+  assert.deepEqual(await duties({ ...approval, withoutMarker: [] }), [
+    'Stellvertretender Vorsitz',
+    'Mitglied'
+  ]);
+  assert.deepEqual(await duties({ ...approval, deputy: keys[1] }, []), [
+    'Vorsitz',
+    'Ständiger Beisitz',
+    'Ständiger Beisitz'
+  ]);
+  assert.deepEqual(
+    await duties({ ...approval, photos: { [keys[0]]: photos[keys[0]] } }, [7001, 7003]),
+    ['Mitglied']
+  );
+  assert.deepEqual(await duties(approval, []), [
+    'Vorsitz',
+    'Ständiger Beisitz',
+    'Ständiger Beisitz'
+  ]);
+});
+
 test('internal portraits require a fresh allowed role, active marker and matching name, not staff', async () => {
-  const selected = { name: 'Synthetic Example', photo: null };
+  const selected = (id) => ({
+    key: editorKey(id, 'Synthetic Example'),
+    name: 'Synthetic Example',
+    photo: null,
+    task: ''
+  });
   const get = (source) => getPreviewPortraits(options({ ...source, groupsApproved: true }));
   // 7001 and 7003 have a marker, but only 7001 also has staff. 7002 has only staff.
-  assert.deepEqual(await get(peopleSource()), { council: [selected, selected], employees: [] });
+  assert.deepEqual(await get(peopleSource()), {
+    council: [selected('7001'), selected('7003')],
+    employees: []
+  });
   assert.deepEqual(await get(peopleSource({ revoked: true })), { council: [], employees: [] });
   await assert.rejects(getPreviewPortraits(options(peopleSource())));
   await assert.rejects(
@@ -918,7 +1012,10 @@ test('internal portraits require a fresh allowed role, active marker and matchin
       m.person = null;
     }
   ]) {
-    assert.deepEqual(await get(peopleSource({ change })), { council: [selected], employees: [] });
+    assert.deepEqual(await get(peopleSource({ change })), {
+      council: [selected('7003')],
+      employees: []
+    });
   }
 });
 

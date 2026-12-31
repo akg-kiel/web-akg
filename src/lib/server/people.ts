@@ -15,7 +15,14 @@ const employees = '115';
 const marker = '564';
 type Team = typeof council | typeof employees;
 type Membership = { role: string; person?: unknown };
-type PeopleOptions = Options & { groupsApproved?: boolean };
+type PeopleOptions = Options & { groupsApproved?: boolean; previewPortraitGrants?: string };
+
+const councilRoles = new Map([
+  ['13', 'Vorsitz'],
+  ['17', 'Stellvertretender Vorsitz'],
+  ['25', 'Mitglied'],
+  ['21', 'Ständiger Beisitz']
+]);
 
 function requiredId(value: unknown) {
   const id = numericId(value);
@@ -56,7 +63,7 @@ async function members(
 }
 
 // Always read grants, roles and memberships together. Nothing here is cached or client-facing.
-async function readTeams(options: PeopleOptions, signal: AbortSignal) {
+async function readTeams(options: PeopleOptions, signal: AbortSignal, includeDeputy = false) {
   const [grants, catalog] = await Promise.all([
     fetchRows('/website/data', options, signal),
     fetchRows('/group/roles', options, signal)
@@ -83,6 +90,15 @@ async function readTeams(options: PeopleOptions, signal: AbortSignal) {
     allowed.set(id, roles);
   }
 
+  // Only the specifically reviewed deputy on the preview branch may use role 17
+  // outside CT's website permissions. Never widen the general website grant.
+  const councilPermissions = allowed.get(council);
+  const deputyException =
+    includeDeputy &&
+    !!councilPermissions &&
+    !councilPermissions.has('17') &&
+    names.get('17') === 'Co-Leitungsmitglied';
+  if (deputyException) councilPermissions.add('17');
   const rolesFor = (id: string) => allowed.get(id) ?? new Set<string>();
   const [kgr, team, markers] = await Promise.all([
     members(council, rolesFor(council), options, signal),
@@ -91,7 +107,7 @@ async function readTeams(options: PeopleOptions, signal: AbortSignal) {
       ? members(marker, new Set(), options, signal)
       : new Map<string, Membership>()
   ]);
-  return { kgr, team, markers, staff, rolesFor, names };
+  return { kgr, team, markers, staff, rolesFor, names, deputyException };
 }
 
 function checkAccess(options: PeopleOptions) {
@@ -103,7 +119,7 @@ export async function getPeopleCheck(options: PeopleOptions) {
   checkAccess(options);
   const groupIds = new Map<string, string>();
   const [{ kgr, team, markers, staff, rolesFor, names }, offers] = await Promise.all([
-    readTeams(options, AbortSignal.timeout(10_000)),
+    readTeams(options, AbortSignal.timeout(10_000), !!branchGrants(options)?.deputy),
     getGroups(options, groupIds)
   ]);
   if (offers.status !== 'ready' && offers.status !== 'empty') throw new Error('Groups unavailable');
@@ -145,7 +161,22 @@ function namePart(value: unknown): value is string {
 
 // AKG-140: the public branch was approved for the reviewed portraits, not
 // future members or replacement images. Neither names nor images live in the binding.
-type PortraitGrants = Record<string, string>;
+type PortraitGrants = {
+  photos: Record<string, string>;
+  withoutMarker: Set<string>;
+  deputy?: string;
+};
+
+function branchGrants(options: PeopleOptions): PortraitGrants | null {
+  if (!options.previewPortraitGrants) return null;
+  const data = JSON.parse(options.previewPortraitGrants);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  // The original AKG-140 snapshot was a flat photo map with no exceptions.
+  if (!data.photos) return { photos: data, withoutMarker: new Set() };
+  if (typeof data.photos !== 'object' || !Array.isArray(data.withoutMarker)) return null;
+  return { photos: data.photos, withoutMarker: new Set(data.withoutMarker), deputy: data.deputy };
+}
+
 const fingerprint = (value: string) => createHash('sha256').update(value).digest('hex');
 
 export function portraitKey(group: string, id: string, role: string, name: string) {
@@ -154,14 +185,12 @@ export function portraitKey(group: string, id: string, role: string, name: strin
 
 export function getPublicPortraits(
   url: URL,
-  options: PeopleOptions & { approvedPortraitsOrigin?: string; previewPortraitGrants?: string }
+  options: PeopleOptions & { approvedPortraitsOrigin?: string }
 ) {
   if (url.protocol !== 'https:' || url.origin !== options.approvedPortraitsOrigin) return null;
   if (url.hostname.endsWith('.workers.dev')) {
-    if (!options.previewPortraitGrants) return null;
-    const grants: PortraitGrants = JSON.parse(options.previewPortraitGrants);
-    if (!grants || typeof grants !== 'object' || Array.isArray(grants)) return null;
-    return getPortraits(options, grants);
+    const grants = branchGrants(options);
+    return grants ? getPortraits(options, grants) : null;
   }
   // The separate staff requirement for the parish domain is unchanged.
   return getPortraits(options, 'staff');
@@ -177,13 +206,18 @@ async function getPortraits(
 ) {
   checkAccess(options);
   const signal = AbortSignal.timeout(15_000);
-  const { kgr, team, markers, staff } = await readTeams(options, signal);
+  const grants = typeof audience === 'object' ? audience : null;
+  const { kgr, team, markers, staff, deputyException } = await readTeams(
+    options,
+    signal,
+    !!grants?.deputy
+  );
   const photos = new Map<string, Promise<string | null>>();
 
   async function portraits(group: Team, memberships: Map<string, Membership>) {
     const people = [];
     for (const [id, membership] of memberships) {
-      if (!markers.has(id) || (audience === 'staff' && !staff.has(id))) continue;
+      if (audience === 'staff' && !staff.has(id)) continue;
       const person = object(membership.person);
       const { firstName, lastName, isArchived, dateOfDeath } = object(person.domainAttributes);
       if (
@@ -196,9 +230,18 @@ async function getPortraits(
       )
         continue;
       const name = firstName.trim() + ' ' + lastName.trim();
+      const approval = portraitKey(group, id, membership.role, name);
+      if (!markers.has(id) && !grants?.withoutMarker.has(approval)) continue;
+      if (
+        deputyException &&
+        group === council &&
+        membership.role === '17' &&
+        grants?.deputy !== approval
+      )
+        continue;
       let approvedPhoto: string | undefined;
-      if (typeof audience === 'object') {
-        approvedPhoto = audience[portraitKey(group, id, membership.role, name)];
+      if (grants) {
+        approvedPhoto = grants.photos[approval];
         if (typeof approvedPhoto !== 'string' || !/^[a-f0-9]{64}$/.test(approvedPhoto)) continue;
       }
       let photo = photos.get(id);
@@ -212,10 +255,17 @@ async function getPortraits(
           image && fingerprint(image) === approvedPhoto ? image : null
         );
       }
-      people.push({ name, photo });
+      // The per-assignment editor key is not a grant. Neither it nor a CT ID
+      // belongs in public markup. The same person can be edited in both lists.
+      const key = fingerprint('editor:' + approval);
+      const task = group === council ? (councilRoles.get(membership.role) ?? '') : '';
+      const rank = group === council ? [...councilRoles.keys()].indexOf(membership.role) : 0;
+      people.push({ key, name, photo, task, rank });
     }
-    people.sort((a, b) => a.name.localeCompare(b.name, 'de'));
-    return Promise.all(people.map(async ({ name, photo }) => ({ name, photo: await photo })));
+    people.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'de'));
+    return Promise.all(
+      people.map(async ({ key, name, photo, task }) => ({ key, name, photo: await photo, task }))
+    );
   }
 
   const [councilProfiles, teamProfiles] = await Promise.all([

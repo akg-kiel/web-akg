@@ -57,11 +57,26 @@ export async function checkAdmin(origin, password) {
     const portraits = '/admin/portraits';
     const requestPortraits = (source = origin) =>
       page.request.post(portraits, { headers: { Origin: source } });
+    // Use the browser for the secure loopback session, as with /admin/selection.
+    const savePortraits = (data) =>
+      page.evaluate(
+        async (body) =>
+          (
+            await fetch('/admin/portraits', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            })
+          ).status,
+        data
+      );
+    const readRoster = () =>
+      page.evaluate(async () => (await fetch('/admin/portraits', { method: 'POST' })).json());
     let portraitRequests = 0;
     let checks = 0;
     page.on('request', (request) => {
       if (request.url() === origin + people) checks++;
-      if (request.url() === origin + portraits) portraitRequests++;
+      if (request.url() === origin + portraits && request.method() === 'POST') portraitRequests++;
     });
     const response = await page.goto('/admin?bereich=beitraege');
     assert.match(response.headers()['cache-control'], /no-store/);
@@ -76,6 +91,7 @@ export async function checkAdmin(origin, password) {
     const groupsData = '/admin/selection?section=groups';
     assert.equal((await page.request.get(people)).status(), 401);
     assert.equal((await requestPortraits()).status(), 401);
+    assert.equal(await savePortraits({}), 401);
     const denied = await page.request.get(groupsData);
     assert.equal(denied.status(), 401);
     assert.match(denied.headers()['cache-control'], /no-store/);
@@ -186,14 +202,31 @@ export async function checkAdmin(origin, password) {
     await checkLayout(page, 'people');
     assert.equal(portraitRequests, 0, 'Membership checks must not preload portraits');
     assert.equal((await requestPortraits('https://other.invalid')).status(), 403);
-    const openPortraits = button('Porträts ansehen');
+    assert.equal(
+      (
+        await page.request.put(portraits, {
+          data: {},
+          headers: { Origin: 'https://other.invalid' }
+        })
+      ).status(),
+      403
+    );
+    const openPortraits = button('Porträts bearbeiten');
     const dialog = page.getByRole('dialog', { name: 'Menschen bei Apostel' });
     const portraitResponse = page.waitForResponse(origin + portraits);
     await openPortraits.press('Enter');
     const result = await portraitResponse;
     assert.equal(result.status(), 200);
     assert.match(result.headers()['cache-control'], /private, no-store/);
-    await dialog.getByText('Synthetic Verylonghyphenatedname-X').waitFor();
+    const roster = await result.json();
+    const settings = {
+      version: roster.version,
+      council: roster.council.map(({ key, hidden }) => ({ key, hidden })),
+      employees: roster.employees.map(({ key, hidden, task }) => ({ key, hidden, task }))
+    };
+    assert.equal(await savePortraits({ ...settings, council: [] }), 409);
+    assert.equal(await savePortraits({ ...settings, council: roster.council }), 400);
+    await dialog.getByText('Synthetic Verylonghyphenatedname-X', { exact: true }).waitFor();
     assert.equal(await dialog.getByRole('listitem').count(), 4);
     await checkLayout(page, 'portraits');
     await page.evaluate(() => {
@@ -203,6 +236,44 @@ export async function checkAdmin(origin, password) {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '';
     });
+    const task = dialog.getByLabel('Aufgabenbereich für Synthetic Gamma');
+    const publish = dialog.getByRole('button', { name: 'Veröffentlichen' });
+    await task.fill('private@example.org');
+    assert.ok(await publish.isDisabled());
+    await task.fill('Kinder und Jugend');
+    await button('Synthetic Gamma nach unten').press('Enter');
+    await button('Synthetic Alpha ausblenden').press('Space');
+    await dialog.getByText('Ausgeblendet', { exact: true }).waitFor();
+    await page.route('**/admin/portraits', (route) => route.fulfill({ status: 503 }), { times: 1 });
+    await publish.press('Enter');
+    await dialog.getByRole('alert').waitFor();
+    assert.equal(await task.inputValue(), 'Kinder und Jugend');
+    const submitted = page.waitForRequest(origin + portraits);
+    await publish.press('Enter');
+    assert.doesNotMatch((await submitted).postData(), /Synthetic|photo|Vorsitz/);
+    await dialog.getByText('Änderungen veröffentlicht.').waitFor();
+    assert.equal(await savePortraits(settings), 409);
+    const reloaded = await readRoster();
+    assert.equal(reloaded.employees[1].task, 'Kinder und Jugend');
+    assert.equal(reloaded.council[0].hidden, true);
+    const anonymousPage = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const publicTeam = await anonymousPage.request.get(origin + '/gemeinde/menschen');
+      const html = await publicTeam.text();
+      assert.match(html, /Synthetic Gamma/);
+      assert.match(html, /<small[^>]*>Kinder und Jugend<\/small>/);
+      assert.doesNotMatch(
+        html,
+        /Synthetic Alpha|Synthetic Beta|Verylonghyphenatedname|Interne Vorschau/
+      );
+      assert.ok(!html.includes(settings.employees[0].key));
+    } finally {
+      await anonymousPage.close();
+    }
+    await button('Synthetic Alpha einblenden').press('Enter');
+    await publish.press('Enter');
+    await dialog.getByText('Änderungen veröffentlicht.').waitFor();
+    assert.equal((await readRoster()).council[0].hidden, false);
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
     assert.ok(await openPortraits.evaluate((el) => el === document.activeElement));
@@ -345,6 +416,7 @@ export async function checkAdmin(origin, password) {
     assert.equal((await page.request.get(groupsData)).status(), 401);
     assert.equal((await page.request.get(people)).status(), 401);
     assert.equal((await requestPortraits()).status(), 401, 'Revoked session cannot read portraits');
+    assert.equal(await savePortraits(settings), 401);
     // A deep link into the website must not bypass login, even with a revoked cookie.
     const teamPath = '/gemeinde/menschen';
     const privateLists = page.locator('[data-private-portraits] ul');
@@ -394,7 +466,7 @@ export async function checkAdmin(origin, password) {
     await button('Abmelden').click();
     await field.waitFor();
     console.log(
-      'Preview sign-in, accessibility, independent D1 group/news publication and logout passed.'
+      'Preview sign-in, accessibility, independent D1 group/news/portrait publication and logout passed.'
     );
   } finally {
     await browser.close();
