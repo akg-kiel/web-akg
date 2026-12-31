@@ -4,7 +4,7 @@ import { taskLimit, validTask, type Roster, type RosterEntry } from '../../lib/p
 import PortraitOrder from './PortraitOrder';
 import { Button } from './shadcn/controls';
 
-export const teams = ['employees', 'council'] as const;
+export const teams = ['council', 'employees'] as const;
 export const teamLabels = { employees: 'Hauptamtliche', council: 'Kirchengemeinderat' };
 export type Team = keyof typeof teamLabels;
 
@@ -175,6 +175,52 @@ function LockedPerson({ name, ref }: { name: string; ref?: Ref<HTMLButtonElement
   );
 }
 
+function OfficePicker({
+  people,
+  onSelect
+}: {
+  people: RosterEntry[];
+  onSelect: (index: number, selected: boolean) => void;
+}) {
+  return (
+    <div className="@min-[18rem]:min-h-36 @min-[18rem]:overflow-y-auto">
+      <h3 className="font-bold">Büroteam auf der Kontaktseite</h3>
+      <p className="mt-1 mb-3 text-sm text-[#50616c]">
+        Wähle aus, wer auch unter „Kontakt“ erscheint. Reihenfolge und Aufgaben entsprechen der
+        Teamseite.
+      </p>
+      <ol
+        role="list"
+        aria-label="Büroteam"
+        className="mx-1 divide-y divide-[#deeaef] border-t border-[#deeaef]"
+      >
+        {people.map(({ key, name, photo, task, hidden, office }, index) => (
+          <li key={key}>
+            <label className="flex cursor-pointer items-center gap-3 rounded-md py-3 pr-2 has-checked:bg-[#edf6fa] has-disabled:cursor-default @max-[16rem]:flex-wrap">
+              <Portrait name={name} photo={photo} />
+              <span className="min-w-0 flex-1 basis-24">
+                <span className="block font-semibold leading-snug">{name}</span>
+                {task && <span className="mt-1 block text-sm text-[#50616c]">{task}</span>}
+                {hidden && (
+                  <span className="block text-sm text-[#99410f]">Auf der Website ausgeblendet</span>
+                )}
+              </span>
+              <input
+                type="checkbox"
+                checked={!!office && !hidden}
+                disabled={hidden}
+                aria-label={name + ' im Büroteam'}
+                className="size-5 shrink-0 cursor-pointer accent-[#006c9e] disabled:cursor-default"
+                onChange={(event) => onSelect(index, event.target.checked)}
+              />
+            </label>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function TeamList({
   team,
   people,
@@ -188,12 +234,17 @@ function TeamList({
   incomplete: number;
   onChange: (people: RosterEntry[]) => void;
 }) {
-  const [sorting, setSorting] = useState(false);
+  const [mode, setMode] = useState<'list' | 'sort' | 'office'>('list');
   const firstLocked = useRef<HTMLButtonElement>(null);
   const total = people.length + missingConsent.length + incomplete;
   const employees = team === 'employees';
 
-  function update(index: number, change: { task: string } | { hidden: boolean }) {
+  const officeCount = people.filter((person) => person.office && !person.hidden).length;
+
+  function update(
+    index: number,
+    change: { task: string } | { hidden: boolean } | { office: boolean }
+  ) {
     const next = [...people];
     next[index] = { ...people[index], ...change };
     onChange(next);
@@ -204,11 +255,15 @@ function TeamList({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-        <div className="flex min-w-0 flex-1 basis-32 flex-wrap items-center gap-x-4 text-sm tabular-nums">
+        <div
+          className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-4 text-sm tabular-nums ${mode === 'list' && employees ? 'basis-full @min-[33rem]:basis-32' : 'basis-32'}`}
+        >
           <p className="text-[#50616c]">
-            {people.filter((person) => !person.hidden).length} von {total} sichtbar
+            {mode === 'office'
+              ? `${officeCount} auf der Kontaktseite`
+              : `${people.filter((person) => !person.hidden).length} von ${total} sichtbar`}
           </p>
-          {!sorting && missingConsent.length > 0 && (
+          {mode === 'list' && missingConsent.length > 0 && (
             <button
               type="button"
               className="min-h-11 cursor-pointer rounded-md text-left font-semibold text-[#006c9e] hover:underline"
@@ -219,18 +274,38 @@ function TeamList({
             </button>
           )}
         </div>
-        <Button
-          variant="outline"
-          className="max-w-full"
-          disabled={people.length < 2}
-          onClick={() => setSorting(!sorting)}
-        >
-          {sorting ? <Check aria-hidden="true" /> : <ArrowDownUp aria-hidden="true" />}
-          {sorting ? 'Fertig' : 'Sortieren'}
-        </Button>
+        {mode !== 'sort' && employees && (
+          <Button
+            variant="outline"
+            className="max-w-full"
+            disabled={!people.length}
+            onClick={() => setMode(mode === 'office' ? 'list' : 'office')}
+          >
+            {mode === 'office' ? (
+              <>
+                <Check aria-hidden="true" /> Fertig
+              </>
+            ) : (
+              `Büroteam (${officeCount})`
+            )}
+          </Button>
+        )}
+        {mode !== 'office' && (
+          <Button
+            variant="outline"
+            className="max-w-full"
+            disabled={people.length < 2}
+            onClick={() => setMode(mode === 'list' ? 'sort' : 'list')}
+          >
+            {mode === 'list' ? <ArrowDownUp aria-hidden="true" /> : <Check aria-hidden="true" />}
+            {mode === 'list' ? 'Sortieren' : 'Fertig'}
+          </Button>
+        )}
       </div>
-      {sorting ? (
+      {mode === 'sort' ? (
         <PortraitOrder label={teamLabels[team]} people={people} onChange={onChange} />
+      ) : mode === 'office' ? (
+        <OfficePicker people={people} onSelect={(index, office) => update(index, { office })} />
       ) : (
         <ol
           role="list"
@@ -278,7 +353,12 @@ function TeamList({
 function settings({ version, employees, council }: Roster) {
   return {
     version,
-    employees: employees.map(({ key, hidden, task }) => ({ key, hidden, task })),
+    employees: employees.map(({ key, hidden, task, office }) => ({
+      key,
+      hidden,
+      task,
+      office: !!office
+    })),
     council: council.map(({ key, hidden }) => ({ key, hidden }))
   };
 }

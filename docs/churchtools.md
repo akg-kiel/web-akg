@@ -98,6 +98,10 @@ die betroffenen Personen selbst in ChurchTools zustimmen lassen.
   keine Ableitungen aus CT-Leitungsrollen. Auf ausdrücklichen Wunsch wurden
   einmalig die bisherigen Aufgaben bei eindeutiger Zuordnung übernommen (AKG-141).
   Die weitere Pflege erfolgt nur im Dashboard. Ohne Eintrag steht der Name beim Bild.
+- Unter `/kontakt#gemeindebuero` erscheinen nur ausdrücklich als Büroteam ausgewählte,
+  sichtbare Hauptamtliche in derselben Reihenfolge mit denselben Aufgaben wie auf
+  der Teamseite. Dort gelten auch nach der Anmeldung nur öffentliche Freigaben.
+  Bei leerer Auswahl kein CT-Abruf, sonst kein KGR-Abruf und nur Bilder aus der Auswahl.
 - Ein Austritt aus 564 entfernt das Profil beim nächsten Abruf von der Website.
   Im geschützten Editor bleibt nur der Name mit gesperrtem Schalter.
   Die Einstellungen für eine weiterhin aktive Teamzuordnung bleiben serverseitig erhalten.

@@ -19,6 +19,7 @@ type PeopleOptions = Options & {
   groupsApproved?: boolean;
   previewPortraitGroup?: string;
   approvedPortraitsOrigin?: string;
+  officeKeys?: ReadonlySet<string>;
 };
 
 const councilRoles = new Map([
@@ -97,6 +98,7 @@ async function readTeams(options: PeopleOptions, signal: AbortSignal, includeDep
   // On the consent-enabled branch, the parish also approved the KGR deputy
   // role, which CT omits from website/data. It still requires group 564.
   if (includeDeputy && names.get('17') === 'Co-Leitungsmitglied') allowed.get(council)?.add('17');
+  if (options.officeKeys) allowed.delete(council);
   const rolesFor = (id: string) => allowed.get(id) ?? new Set<string>();
   const [kgr, team, markers] = await Promise.all([
     members(council, rolesFor(council), options, signal),
@@ -205,6 +207,7 @@ async function getPortraits(
     const missingConsent: string[] = [];
     for (const [id, membership] of memberships) {
       const key = portraitKey(group, id);
+      if (options.officeKeys && !options.officeKeys.has(key)) continue;
       const marked = markers.has(id);
       if (!marked && branch) withheld.add(key);
       if (!marked && audience !== 'editor') continue;

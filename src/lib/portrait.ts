@@ -4,7 +4,7 @@ export type Portrait = {
   photo: string | null;
   task: string;
 };
-export type RosterEntry = Portrait & { hidden: boolean };
+export type RosterEntry = Portrait & { hidden: boolean; office?: boolean };
 export type Roster = {
   version: number;
   employees: RosterEntry[];

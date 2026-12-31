@@ -446,9 +446,10 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   für Beiträge ausführen. Für bestehende Gruppenredaktionen genügt die zweite
   Migration. Sie ergänzt die Beitragstabelle ohne Änderung der Gruppenauswahl.
   Für die Porträts `migrations/0003_portrait_layout.sql` hinzufügen. Sie speichert
-  nur pseudonyme Zuordnungsschlüssel, Reihenfolge, Sichtbarkeit, Aufgabenbereiche
-  und eine Versionsnummer. Die Gruppenfreigabe fügt neue berechtigte Personen
-  automatisch hinzu. Ohne D1 keine Porträts auf der öffentlichen Branch-Vorschau.
+  nur pseudonyme Zuordnungsschlüssel, Reihenfolge, Sichtbarkeit, Aufgabenbereiche,
+  die Büroteam-Auswahl und eine Versionsnummer. Ohne `office: true` bleibt ein
+  Eintrag auf das Team beschränkt (auch bei bestehenden Layouts).
+  Die Gruppenfreigabe fügt neue berechtigte Personen automatisch hinzu. Ohne D1 keine Porträts auf der öffentlichen Branch-Vorschau.
 - `PREVIEW_ADMIN_ORIGIN`: exakter HTTPS-Origin der stabilen `workers.dev`-Branch-URL,
   ohne abschließenden Schrägstrich. Andere Hosts, auch die Deployment-URL,
   erhalten keinen Zugang. Nur der lokale Test verwendet `127.0.0.1`.
@@ -462,7 +463,7 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   [Porträtvorschau](churchtools.md#interne-porträtvorschau-akg-138). Damit
   sieht die angemeldete Redaktion echte Namen und Fotos direkt auf
   `/gemeinde/menschen` sowie in beiden Listen der Redaktion. Der geschützte Einstieg
-  `/admin?ziel=menschen` führt nach Anmeldung direkt zu „Unser Team“.
+  `/admin?ziel=menschen` führt nach Anmeldung direkt zum Kirchengemeinderat.
   Nicht auf geteilten oder weiteren Vorschauen setzen. Fehlt der Schalter,
   bleibt im Dashboard nur die Statistik. Der Schalter gibt keine
   [öffentlichen Porträts](churchtools.md#öffentliche-porträts-akg-140) frei.

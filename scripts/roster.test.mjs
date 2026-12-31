@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseLayout, readRoster, saveRoster } from '../src/lib/server/roster.ts';
+import { parseLayout, readOffice, readRoster, saveRoster } from '../src/lib/server/roster.ts';
 
 const person = { key: 'a'.repeat(64), name: 'Synthetic Alpha', photo: 'private', task: '' };
 const other = { ...person, key: 'b'.repeat(64), name: 'Synthetic Beta' };
@@ -76,13 +76,42 @@ test('absent or invalid settings never restore profiles outside the published se
   await assert.rejects(readRoster(database(2, { ...layout, keyVersion: 1 }), current));
 });
 
+test('only visible, selected and currently public employees appear on Contact in roster order', async () => {
+  const withOffice = {
+    ...layout,
+    employees: layout.employees.map((entry) => ({ ...entry, office: true }))
+  };
+  assert.equal(parseLayout({ ...layout, council: [{ ...layout.council[0], office: true }] }), null);
+  assert.equal(
+    parseLayout({ ...layout, employees: [{ ...layout.employees[0], office: 'true' }] }),
+    null
+  );
+  assert.deepEqual(await readOffice(database(1, layout), () => assert.fail('No selection')), []);
+  const db = database(1, withOffice);
+  assert.deepEqual(
+    await readOffice(db, async (keys) => {
+      assert.deepEqual([...keys], [other.key]);
+      return current;
+    }),
+    [{ ...other, task: 'Jugendarbeit' }]
+  );
+  assert.deepEqual(await readOffice(db, async () => ({ ...current, employees: [person] })), []);
+  assert.deepEqual(await readOffice(db, () => null), []);
+  withOffice.employees[1].hidden = false;
+  const office = await readOffice(database(2, withOffice), async () => current);
+  assert.deepEqual(
+    office.map((p) => p.key),
+    [other.key, person.key]
+  );
+});
+
 test('consent adds new people but an unrelated edit preserves hidden settings and duties during withdrawal', async () => {
   const withheld = { employees: new Set([person.key]), council: new Set() };
   const later = { ...person, key: 'd'.repeat(64), name: 'Synthetic Delta' };
   const available = { ...current, employees: [other, later], withheld };
   const original = {
     ...layout,
-    employees: [layout.employees[0], { ...layout.employees[1], task: 'Büro' }]
+    employees: [layout.employees[0], { ...layout.employees[1], task: 'Büro', office: true }]
   };
   const db = database(1, original);
   const roster = await readRoster(db, available);
@@ -118,6 +147,7 @@ test('consent adds new people but an unrelated edit preserves hidden settings an
     ...current,
     employees: [later, person, other]
   });
+  assert.equal(restored.employees[1].office, true);
   assert.deepEqual(
     restored.employees.map((p) => [p.key, p.hidden, p.task]),
     [

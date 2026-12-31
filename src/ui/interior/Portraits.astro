@@ -3,16 +3,21 @@ import type { Portrait } from '../../lib/portrait';
 
 interface Props {
   people: Portrait[];
-  council?: boolean;
-  preview: boolean;
+  section: 'employees' | 'council' | 'office';
+  preview?: boolean;
 }
-const { people, council = false, preview } = Astro.props;
+const { people, section, preview = false } = Astro.props;
+const labels = {
+  employees: 'Hauptamtliches Team',
+  council: 'Mitglieder des Kirchengemeinderats',
+  office: 'Büroteam'
+};
 ---
 {people.length > 0 && (
   <div class="portraits" data-private-portraits={preview || undefined}>
-    {!council && <h3>Hauptamtliches Team</h3>}
-    {council && preview && <p class="note">Interne Vorschau</p>}
-    <ul class:list={{ council }} aria-label={council ? 'Mitglieder des Kirchengemeinderats' : 'Hauptamtliches Team'}>
+    {section === 'employees' && <h3>{labels.employees}</h3>}
+    {section === 'employees' && preview && <p class="note">Interne Vorschau</p>}
+    <ul class={section} aria-label={labels[section]}>
       {people.map(({ name, photo, task }) => (
         <li>
           {photo
@@ -111,6 +116,16 @@ const { people, council = false, preview } = Astro.props;
     line-height: 1.3;
     text-wrap: balance;
   }
+  .portraits:has(.office) {
+    margin-block: 0;
+  }
+  .office span {
+    background: white;
+  }
+  .office {
+    margin-block-start: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
   .council {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: 1.5rem 2rem;
@@ -125,7 +140,8 @@ const { people, council = false, preview } = Astro.props;
 
   /* Never put two side-by-side team portraits and their text in one narrow row. */
   @container (width < 32rem) {
-    ul {
+    ul,
+    .office {
       grid-template-columns: minmax(0, 1fr);
       row-gap: 1.5rem;
     }

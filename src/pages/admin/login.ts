@@ -19,7 +19,7 @@ export const POST: APIRoute = async ({ request, url, cookies, redirect }) => {
   try {
     const password = (await request.formData()).get('password');
     if (typeof password === 'string' && (await login(config, cookies, password)))
-      return redirect(previewPeople ? '/gemeinde/menschen#team' : destination, 303);
+      return redirect(previewPeople ? '/gemeinde/menschen#kgr' : destination, 303);
     return redirect(failure + 'invalid', 303);
   } catch {
     return redirect(failure + 'unavailable', 303);

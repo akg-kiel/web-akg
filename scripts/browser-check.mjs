@@ -206,7 +206,9 @@ async function checkImages(page, label) {
   );
   assert.deepEqual(distorted, [], `${label}: broken or distorted images`);
   assert.equal(
-    await page.locator('main img:not(figure img, :is(#team, #kgr) .portraits img)').count(),
+    await page
+      .locator('main img:not(figure img, :is(#team, #kgr, #gemeindebuero) .portraits img)')
+      .count(),
     0,
     `${label}: photo outside its figure`
   );
@@ -805,6 +807,21 @@ async function checkNoScriptFallback() {
   assert.equal(new URL(page.url()).pathname, '/angebote/kinder-jugend');
   await checkLinks(page.locator('main .in-trail'), ['/angebote'], 'Back to all offers');
   await goto(page, '/kontakt');
+  const office = page.locator('#gemeindebuero');
+  await checkLinks(
+    office,
+    ['tel:+4943116456', 'mailto:kontakt@akg-kiel.de'],
+    'Direct office contacts'
+  );
+  assert.deepEqual(await office.locator('dt').allTextContents(), [
+    'Montag bis Donnerstag',
+    'Freitag'
+  ]);
+  assert.deepEqual(await office.locator('dd').allTextContents(), [
+    '8:30–17:00\u00a0Uhr',
+    '8:30–16:00\u00a0Uhr'
+  ]);
+  assert.match(await office.locator('address').innerText(), /Adalbertstr\. 10, 24106 Kiel/);
   await page.locator('main a[href="/gemeinde/menschen"]').press('Enter');
   await checkLinks(page.locator('main .in-trail'), ['/gemeinde'], 'Back to the parish');
   if (fixtures) {
@@ -954,6 +971,7 @@ try {
           'Internal content on public team page'
         );
         assert.equal(await main.locator('[data-private-portraits], .portraits button').count(), 0);
+        assert.equal(await main.locator('#kgr + #team').count(), 1, 'KGR before the team');
         const portraits = main.locator('.portraits img');
         if (fixtures) assert.equal(await portraits.count(), 2);
         else if (!live) assert.equal(await main.locator('.portraits').count(), 0);

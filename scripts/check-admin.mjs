@@ -202,6 +202,7 @@ export async function checkAdmin(origin, password) {
     const shortcuts = page.getByRole('region', { name: 'Personen bearbeiten' });
     const openPortraits = shortcuts.getByRole('button', { name: /^Hauptamtliche/ });
     await openPortraits.waitFor();
+    assert.match(await shortcuts.getByRole('button').first().innerText(), /^Kirchengemeinderat/);
     assert.equal(new URL(page.url()).search, '?bereich=menschen');
     assert.equal(checks, 0, 'Portrait editing should not depend on diagnostics');
     assert.ok(!(await offerSearch.isVisible()));
@@ -310,6 +311,16 @@ export async function checkAdmin(origin, password) {
     await task.press('Enter');
     // The editor restores focus on the next animation frame.
     await editTask.and(page.locator(':focus')).waitFor();
+    const officeEntry = dialog.getByRole('checkbox', { name: 'Synthetic Gamma im Büroteam' });
+    await button('Büroteam (0)').press('Enter');
+    assert.equal(await dialog.getByRole('checkbox').count(), 2);
+    await page.keyboard.press('Tab');
+    assert.ok(await officeEntry.evaluate((el) => el === document.activeElement));
+    await officeEntry.press('Space');
+    assert.ok(await officeEntry.isChecked());
+    await checkLayout(page, 'office-picker');
+    await button('Fertig').press('Enter');
+    await button('Büroteam (1)').waitFor();
     await button('Sortieren').press('Enter');
     const rows = dialog.getByRole('listitem');
     assert.equal(await rows.count(), 2);
@@ -354,6 +365,7 @@ export async function checkAdmin(origin, password) {
     await dialog.getByText(/1 Profil ist unvollständig/).waitFor();
     assert.equal(await dialog.getByRole('listitem').count(), 2);
     assert.ok(!(await editTask.isVisible()));
+    assert.equal(await dialog.getByRole('button', { name: /^Büroteam/ }).count(), 0);
     assert.equal(portraitRequests, 1);
     assert.equal(await dialog.getByText('Mitglied', { exact: true }).count(), 0);
     assert.equal(await dialog.getByText('Keine Aufgabe hinterlegt').count(), 0);
@@ -377,6 +389,7 @@ export async function checkAdmin(origin, password) {
     assert.equal(await savePortraits(settings), 409);
     const reloaded = await readRoster();
     assert.equal(reloaded.employees[1].task, 'Kinder und Jugend');
+    assert.equal(reloaded.employees[1].office, true);
     assert.equal(reloaded.council[0].hidden, true);
     const anonymousPage = await browser.newContext({ javaScriptEnabled: false });
     try {
@@ -389,6 +402,18 @@ export async function checkAdmin(origin, password) {
         /Synthetic Alpha|Synthetic Beta|Verylonghyphenatedname|Synthetic Pending|Interne Vorschau/
       );
       assert.ok(!html.includes(settings.employees[0].key));
+      const officePage = await anonymousPage.newPage();
+      const contact = await officePage.goto(origin + '/kontakt#gemeindebuero');
+      assert.match(contact.headers()['cache-control'], /no-store/);
+      const office = officePage.getByRole('list', { name: 'Büroteam' });
+      assert.equal(await office.locator('li').count(), 1);
+      assert.equal(await office.locator('strong').innerText(), 'Synthetic Gamma');
+      assert.equal(await office.locator('small').innerText(), 'Kinder und Jugend');
+      assert.equal(await office.locator('img').count(), 1);
+      assert.doesNotMatch(
+        await officePage.content(),
+        /Verylonghyphenatedname|Synthetic Pending|Interne Vorschau/
+      );
     } finally {
       await anonymousPage.close();
     }
@@ -397,6 +422,15 @@ export async function checkAdmin(origin, password) {
     await publish.press('Enter');
     await dialog.getByText('Änderungen veröffentlicht.').waitFor();
     assert.equal((await readRoster()).council[0].hidden, false);
+    await button('Hauptamtliche').click();
+    await button('Büroteam (1)').click();
+    await officeEntry.uncheck();
+    await publish.press('Enter');
+    await dialog.getByText('Änderungen veröffentlicht.').waitFor();
+    assert.doesNotMatch(
+      await (await page.request.get('/kontakt')).text(),
+      /Synthetic Gamma|class="portraits"/
+    );
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
     assert.ok(await openPortraits.evaluate((el) => el === document.activeElement));
@@ -584,7 +618,7 @@ export async function checkAdmin(origin, password) {
     const teamResponse = page.waitForResponse(origin + teamPath);
     await button('Anmelden').click();
     await privateLists.first().waitFor();
-    assert.equal(page.url(), origin + teamPath + '#team');
+    assert.equal(page.url(), origin + teamPath + '#kgr');
     assert.equal(await privateLists.count(), 2);
     await page.locator('#team').getByText('Synthetic Verylonghyphenatedname-X').waitFor();
     assert.doesNotMatch(await page.content(), /Synthetic Pending/);

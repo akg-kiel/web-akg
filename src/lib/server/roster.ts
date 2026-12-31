@@ -1,7 +1,7 @@
-import { validTask, type Roster, type RosterEntry } from '../portrait.ts';
+import { validTask, type Portrait, type Roster, type RosterEntry } from '../portrait.ts';
 import type { Portraits } from './people.ts';
 
-type Setting = { key: string; hidden: boolean; task?: string };
+type Setting = { key: string; hidden: boolean; task?: string; office?: boolean };
 type Layout = { employees: Setting[]; council: Setting[] };
 
 function settings(rows: unknown, employees: boolean) {
@@ -10,7 +10,7 @@ function settings(rows: unknown, employees: boolean) {
   const entries: Setting[] = [];
   for (const row of rows) {
     if (!row || typeof row !== 'object') return null;
-    const { key, hidden, task } = row;
+    const { key, hidden, task, office } = row;
     if (
       typeof key !== 'string' ||
       !/^[a-f0-9]{64}$/.test(key) ||
@@ -20,10 +20,10 @@ function settings(rows: unknown, employees: boolean) {
       return null;
     keys.add(key);
     if (employees) {
-      if (!validTask(task)) return null;
-      entries.push({ key, hidden, task: task.trim() });
+      if (!validTask(task) || (office !== undefined && typeof office !== 'boolean')) return null;
+      entries.push({ key, hidden, task: task.trim(), ...(office && { office: true }) });
     } else {
-      if (task !== undefined) return null;
+      if (task !== undefined || office !== undefined) return null;
       entries.push({ key, hidden });
     }
   }
@@ -52,17 +52,33 @@ async function storedLayout(db: D1Database) {
   return { version, layout };
 }
 
+// Use one layout snapshot and fetch only the public photos needed on Contact.
+export async function readOffice(
+  db: D1Database,
+  loadPublic: (keys: ReadonlySet<string>) => Promise<Portraits> | null
+): Promise<Portrait[]> {
+  const { layout } = await storedLayout(db);
+  const selected = layout.employees.filter((entry) => entry.office && !entry.hidden);
+  if (!selected.length) return [];
+  const current = await loadPublic(new Set(selected.map((entry) => entry.key)));
+  if (!current) return [];
+  return selected.flatMap(({ key, task }) => {
+    const person = current.employees.find((entry) => entry.key === key);
+    return person ? [{ ...person, task: task ?? person.task }] : [];
+  });
+}
+
 export async function readRoster(db: D1Database, current: Portraits): Promise<Roster> {
   const { version, layout } = await storedLayout(db);
 
   function arrange(people: Portraits['employees'], saved: Setting[]) {
     const remaining = new Map(people.map((person) => [person.key, person]));
     const entries: RosterEntry[] = [];
-    for (const { key, task, hidden } of saved) {
-      const person = remaining.get(key);
+    for (const entry of saved) {
+      const person = remaining.get(entry.key);
       if (!person) continue;
-      entries.push({ ...person, task: task ?? person.task, hidden });
-      remaining.delete(key);
+      entries.push({ ...person, ...entry });
+      remaining.delete(entry.key);
     }
     // Only the consent-based branch automatically adds newly eligible people.
     for (const person of remaining.values())

@@ -788,6 +788,30 @@ test('public portraits never read ChurchTools on an unapproved origin, even with
   );
 });
 
+test('contact checks office membership and consent without loading the council or unrelated pictures', async () => {
+  const page = new URL('https://approved.workers.dev/kontakt');
+  const key = portraitKey('115', '7002');
+  const read = async (marked, selected) => {
+    const source = peopleSource({ marked });
+    const data = await getPublicPortraits(
+      page,
+      options({
+        ...source,
+        approvedPortraitsOrigin: page.origin,
+        groupsApproved: true,
+        previewPortraitGroup: '564',
+        officeKeys: new Set(selected)
+      })
+    );
+    assert.deepEqual(source.membershipCalls.sort(), ['115', '564']);
+    assert.deepEqual(data.council, []);
+    return data.employees.map((person) => person.key);
+  };
+  assert.deepEqual(await read([7002], [key]), [key]);
+  assert.deepEqual(await read([7002], [portraitKey('23', '7002')]), []);
+  assert.deepEqual(await read([7003], [key]), []);
+});
+
 test('public portraits require current staff, role and consent together, even after a successful read', async () => {
   const page = new URL('https://preview.example/gemeinde/menschen');
   const read = (source) =>

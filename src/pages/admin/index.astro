@@ -21,7 +21,7 @@ let unavailable = false;
 let editor = null;
 try {
   if (config && await isEditor(config, Astro.cookies)) {
-    if (previewPeople) return Astro.redirect('/gemeinde/menschen#team', 303);
+    if (previewPeople) return Astro.redirect('/gemeinde/menschen#kgr', 303);
     signedIn = true;
     if (section !== 'people') editor = await loadEditorData(config.db, section);
   }

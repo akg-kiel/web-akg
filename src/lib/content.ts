@@ -52,8 +52,8 @@ export function loadPreviewPortraits(url: URL) {
   return getPreviewPortraits(config);
 }
 
-export function loadPublicPortraits(url: URL) {
-  return getPublicPortraits(url, options());
+export function loadPublicPortraits(url: URL, officeKeys?: ReadonlySet<string>) {
+  return getPublicPortraits(url, { ...options(), officeKeys });
 }
 
 export function loadNews() {
