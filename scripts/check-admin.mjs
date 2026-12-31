@@ -240,6 +240,15 @@ export async function checkAdmin(origin, password) {
       document.documentElement.style.fontSize = '200%';
     });
     assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    // With large text even the two fixture rows need more height than the dialog.
+    assert.ok(
+      await dialog.evaluate(
+        (el) =>
+          el.querySelector('ol').getBoundingClientRect().bottom <=
+          el.lastElementChild.getBoundingClientRect().top + 1
+      ),
+      'The publish bar must not cover the roster'
+    );
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '';
     });

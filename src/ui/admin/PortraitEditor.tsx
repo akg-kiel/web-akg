@@ -154,7 +154,7 @@ function TeamList({
       <ol
         role="list"
         aria-label={teamLabels[team]}
-        className="divide-y divide-[#deeaef] border-t border-[#deeaef] @min-[18rem]:overflow-y-auto @min-[18rem]:min-h-36 px-2 -mx-2"
+        className="relative -mx-2 divide-y divide-[#deeaef] border-t border-[#deeaef] px-2 @min-[18rem]:min-h-36 @min-[18rem]:overflow-y-auto"
       >
         {people.map((person, index) => {
           const { name, key, task, hidden } = person;
@@ -312,11 +312,13 @@ export default function PortraitEditor({
 
   return (
     <>
-      <fieldset
-        disabled={busy}
-        className="flex min-h-0 min-w-0 flex-col px-4 sm:px-6 @max-[16rem]:px-2"
+      {/* A fieldset's anonymous inner box lets long lists overflow into the save bar. */}
+      <div
+        role="group"
+        aria-label="Porträts bearbeiten"
+        inert={busy}
+        className="flex min-w-0 flex-col px-4 sm:px-6 @min-[18rem]:overflow-y-auto @max-[18rem]:shrink-0 @max-[16rem]:px-2"
       >
-        <legend className="sr-only">Porträts bearbeiten</legend>
         <div
           className="mt-2 flex flex-wrap gap-1 rounded-lg bg-[#edf3f6] p-1"
           role="group"
@@ -357,7 +359,7 @@ export default function PortraitEditor({
           people={draft[team]}
           onChange={(people) => edit({ ...draft, [team]: people })}
         />
-      </fieldset>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#cedde4] bg-[#f4f7f8] px-4 py-3 sm:px-6 @max-[16rem]:px-2">
         <div className="min-w-0 flex-1 basis-52 text-sm font-medium">
           <p role="status">{busy ? 'Wird veröffentlicht …' : status}</p>
