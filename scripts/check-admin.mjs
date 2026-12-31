@@ -34,7 +34,11 @@ async function checkLayout(page, section) {
 export async function checkAdmin(origin, password) {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ baseURL: origin, reducedMotion: 'reduce' });
+    const page = await browser.newPage({
+      baseURL: origin,
+      reducedMotion: 'reduce',
+      hasTouch: true
+    });
     page.setDefaultTimeout(7500);
     const button = (name) => page.getByRole('button', { name, exact: true });
     const post = (data) =>
@@ -229,14 +233,42 @@ export async function checkAdmin(origin, password) {
     assert.equal(await savePortraits({ ...settings, council: [] }), 409);
     assert.equal(await savePortraits({ ...settings, council: roster.council }), 400);
     await dialog.getByText('Synthetic Verylonghyphenatedname-X', { exact: true }).waitFor();
-    await dialog.getByText(/Ein weiterer Eintrag aus ChurchTools/).waitFor();
-    await dialog.getByText(/Mitgliedschaft in Gruppe 564/).waitFor();
-    assert.ok(!JSON.stringify(roster).includes('e'.repeat(64)), 'No withheld keys in the editor');
+    assert.deepEqual(roster.unlisted, {
+      employees: { missingConsent: 1, incomplete: 0 },
+      council: { missingConsent: 0, incomplete: 1 }
+    });
+    assert.doesNotMatch(JSON.stringify(roster), /e{64}|f{64}/, 'No withheld keys in the editor');
+    const locked = dialog.getByRole('switch', { name: '1 Person ohne Freigabe' });
+    const hint = dialog.getByRole('tooltip');
+    assert.ok(await locked.isDisabled());
+    assert.equal(await locked.getAttribute('aria-checked'), 'false');
+    await locked.hover({ position: { x: 16, y: 22 } });
+    await hint.waitFor();
+    assert.match(await hint.innerText(), /Freigabe fehlt.*Gruppe 564/);
+    assert.equal(await locked.getAttribute('aria-describedby'), await hint.getAttribute('id'));
+    await page.keyboard.press('Escape');
+    await hint.waitFor({ state: 'hidden' });
+    assert.ok(await dialog.isVisible());
+    await page.mouse.move(0, 0);
+    await locked.focus();
+    await hint.waitFor();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Tab');
+    await hint.waitFor({ state: 'hidden' });
+    assert.ok(await dialog.getByRole('button', { name: 'Veröffentlichen' }).isDisabled());
     assert.equal(await dialog.getByRole('listitem').count(), 2);
     assert.equal(await dialog.getByRole('textbox').count(), 0);
-    assert.equal(await dialog.getByRole('switch').count(), 2);
+    assert.equal(await dialog.getByRole('switch').count(), 3);
     assert.equal(await dialog.getByRole('combobox').count(), 0);
     await checkLayout(page, 'portraits');
+    // Tap the actual disabled control at phone width, not an enabled test proxy.
+    const box = await locked.boundingBox();
+    await page.touchscreen.tap(box.x + box.width - 22, box.y + box.height / 2);
+    await hint.waitFor();
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    assert.equal(await locked.getAttribute('aria-checked'), 'false');
+    await page.keyboard.press('Escape');
+    await hint.waitFor({ state: 'hidden' });
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
     });
@@ -272,6 +304,8 @@ export async function checkAdmin(origin, password) {
     await button('Fertig').press('Enter');
     const councilTab = dialog.getByRole('button', { name: /^(KGR|Kirchengemeinderat)$/ });
     await councilTab.press('Enter');
+    assert.equal(await locked.count(), 0);
+    await dialog.getByText(/1 Profil fehlt trotz Freigabe/).waitFor();
     assert.equal(await dialog.getByRole('listitem').count(), 2);
     assert.ok(!(await editTask.isVisible()));
     assert.equal(portraitRequests, 1);
@@ -312,6 +346,7 @@ export async function checkAdmin(origin, password) {
     } finally {
       await anonymousPage.close();
     }
+    assert.ok(await visible.isEnabled(), 'Editors can still undo a manual hide');
     await visible.press('Enter');
     await publish.press('Enter');
     await dialog.getByText('Änderungen veröffentlicht.').waitFor();

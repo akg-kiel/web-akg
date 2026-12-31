@@ -880,6 +880,13 @@ test('the public branch uses current membership in 564, never a frozen name, ima
   assert.equal(first.employees.length, 0);
   assert.equal(first.withheld.council.size, 2);
   assert.equal(first.withheld.employees.size, 1);
+  assert.deepEqual(first.unlisted, {
+    employees: { missingConsent: 1, incomplete: 0 },
+    council: { missingConsent: 2, incomplete: 0 }
+  });
+  const incomplete = await read({ lastName: ' ' });
+  assert.deepEqual(incomplete.unlisted.council, { missingConsent: 2, incomplete: 1 });
+  assert.equal(incomplete.council.length, 0);
   const updated = await read({ lastByte: 219, lastName: 'Changed' });
   assert.equal(updated.council[0].name, 'Synthetic Changed');
   assert.equal(updated.council[0].key, first.council[0].key);

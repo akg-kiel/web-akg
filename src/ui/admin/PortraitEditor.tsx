@@ -1,5 +1,5 @@
-import { ArrowDownUp, Check, Pencil } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDownUp, Check, LockKeyhole, Pencil } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { taskLimit, validTask, type Roster, type RosterEntry } from '../../lib/portrait';
 import { Button, NativeSelect } from './shadcn/controls';
 
@@ -92,13 +92,90 @@ function Task({ person, onChange }: { person: RosterEntry; onChange: (value: str
   );
 }
 
+function SwitchTrack({ checked }: { checked: boolean }) {
+  return (
+    <span
+      className={`flex h-6 w-10 items-center rounded-full border p-0.5 ${checked ? 'justify-end border-[#006c9e] bg-[#006c9e]' : 'border-[#788e9a] bg-white'}`}
+    >
+      <span
+        className={`size-4 rounded-full border ${checked ? 'border-white bg-white' : 'border-[#50616c] bg-[#50616c]'}`}
+      />
+    </span>
+  );
+}
+
+function ConsentNotice({ count }: { count: number }) {
+  const hint = useId();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    // Escape dismisses even a hover-only tooltip before it reaches the dialog.
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    }
+    document.addEventListener('keydown', dismiss, true);
+    return () => document.removeEventListener('keydown', dismiss, true);
+  }, [open]);
+
+  return (
+    <div
+      className="relative mt-2"
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') setOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse' && !event.currentTarget.matches(':focus-within'))
+          setOpen(false);
+      }}
+    >
+      {/* Keep the disabled switch focusable so touch and keyboard users get the same reason. */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={false}
+        aria-disabled="true"
+        aria-describedby={hint}
+        className="flex min-h-11 w-full cursor-help items-center gap-3 rounded-md text-left text-sm font-medium text-[#50616c]"
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setOpen(true);
+        }}
+      >
+        <LockKeyhole aria-hidden="true" className="mx-3 size-5 shrink-0 @max-[16rem]:hidden" />
+        <span className="min-w-0 flex-1">
+          {count === 1 ? '1 Person' : `${count} Personen`} ohne Freigabe
+        </span>
+        <span className="grid size-11 shrink-0 place-items-center opacity-60">
+          <SwitchTrack checked={false} />
+        </span>
+      </button>
+      <p
+        id={hint}
+        role="tooltip"
+        hidden={!open}
+        className="rounded-md bg-[#173b50] px-3 py-2 text-sm text-white @min-[40rem]:absolute @min-[40rem]:top-1/2 @min-[40rem]:right-14 @min-[40rem]:max-w-80 @min-[40rem]:-translate-y-1/2"
+      >
+        Die Freigabe fehlt: keine aktive Mitgliedschaft in der ChurchTools-Gruppe 564.
+      </p>
+    </div>
+  );
+}
+
 function TeamList({
   team,
   people,
+  omitted,
   onChange
 }: {
   team: Team;
   people: RosterEntry[];
+  omitted: number;
   onChange: (people: RosterEntry[]) => void;
 }) {
   const [sorting, setSorting] = useState(false);
@@ -131,7 +208,7 @@ function TeamList({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 py-3">
         <p className="text-sm text-[#50616c] tabular-nums">
-          {people.filter((person) => !person.hidden).length} von {people.length} sichtbar
+          {people.filter((person) => !person.hidden).length} von {people.length + omitted} sichtbar
         </p>
         <Button
           variant="outline"
@@ -194,13 +271,7 @@ function TeamList({
                   className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md"
                   onClick={() => update(index, { hidden: !hidden })}
                 >
-                  <span
-                    className={`flex h-6 w-10 items-center rounded-full border p-0.5 ${hidden ? 'border-[#788e9a] bg-white' : 'justify-end border-[#006c9e] bg-[#006c9e]'}`}
-                  >
-                    <span
-                      className={`size-4 rounded-full border ${hidden ? 'border-[#50616c] bg-[#50616c]' : 'border-white bg-white'}`}
-                    />
-                  </span>
+                  <SwitchTrack checked={!hidden} />
                 </button>
               )}
             </li>
@@ -242,7 +313,7 @@ export default function PortraitEditor({
   const changed = teams.filter(
     (key) => JSON.stringify(next[key]) !== JSON.stringify(previous[key])
   );
-  const unlisted = roster.unlisted?.[team] ?? 0;
+  const { missingConsent = 0, incomplete = 0 } = roster.unlisted?.[team] ?? {};
   const dirty = changed.length > 0;
   const invalid = draft.employees.some(({ task }) => !validTask(task));
 
@@ -343,19 +414,18 @@ export default function PortraitEditor({
             </Button>
           ))}
         </div>
-        {unlisted > 0 && (
-          <p className="mt-3 text-sm text-[#99410f]">
-            {unlisted === 1
-              ? 'Ein weiterer Eintrag aus ChurchTools fehlt'
-              : `${unlisted} weitere Einträge aus ChurchTools fehlen`}{' '}
-            in dieser Liste. Prüfe in ChurchTools die Mitgliedschaft in Gruppe 564 und den
-            vollständigen Namen.
+        {missingConsent > 0 && <ConsentNotice key={`consent-${team}`} count={missingConsent} />}
+        {incomplete > 0 && (
+          <p className="mt-2 text-sm text-[#99410f]">
+            {incomplete === 1 ? '1 Profil fehlt' : `${incomplete} Profile fehlen`} trotz Freigabe.
+            Prüfe die Profildaten in ChurchTools, insbesondere Vor- und Nachnamen.
           </p>
         )}
         <TeamList
           key={team}
           team={team}
           people={draft[team]}
+          omitted={missingConsent + incomplete}
           onChange={(people) => edit({ ...draft, [team]: people })}
         />
       </div>

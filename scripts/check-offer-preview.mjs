@@ -92,7 +92,8 @@ try {
       return {
         council: [portrait('a','Alpha','Vorsitz'), portrait('b','Beta')],
         employees: [portrait('c','Gamma'), portrait('d','Verylonghyphenatedname-X')],
-        withheld: {employees:new Set(['e'.repeat(64)]), council:new Set<string>()}
+        withheld: {employees:new Set(['e'.repeat(64)]), council:new Set(['f'.repeat(64)])},
+        unlisted: {employees:{missingConsent:1, incomplete:0}, council:{missingConsent:0, incomplete:1}}
       };
     }
     export async function loadPeopleCheck() {

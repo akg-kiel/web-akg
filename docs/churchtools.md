@@ -118,8 +118,11 @@ der [explizit konfigurierte Vorschau-Branch](development.md#redaktion-in-einer-b
 Redaktionssitzung. Der GET für die Statistik enthält weiterhin keine Profile.
 Bei jedem Öffnen und bei jedem Seitenabruf werden die Mitgliedschaften neu
 geprüft. Der Editor meldet auf dem freigegebenen Branch die Anzahl aktiver
-Zuordnungen in den geprüften Rollen, die nicht alle Bedingungen erfüllen.
-Namen oder Kennungen der fehlenden Personen gehen nicht an den Browser.
+Zuordnungen in den geprüften Rollen getrennt nach fehlender Freigabe und
+unvollständigen oder nicht nutzbaren Profilen. Für Personen ohne Gruppe 564
+zeigt er je Bereich einen gemeinsamen, ausgeschalteten und gesperrten
+Schalter mit Erklärung. Namen oder Kennungen der fehlenden Personen gehen
+nicht an den Browser.
 Redaktionelle Ausblendungen innerhalb der freigegebenen Liste sind davon unabhängig.
 
 Auf `/gemeinde/menschen` greift die Ausblendung auch für angemeldete

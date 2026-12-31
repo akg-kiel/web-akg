@@ -36,12 +36,7 @@ const handle: APIRoute = async ({ request, url, cookies }) => {
     if (!current) return fail(503);
     const roster = await readRoster(config.db, current);
     if (!(await isEditor(config, cookies))) return fail(401);
-    const { withheld } = current;
-    const unlisted = withheld && {
-      employees: withheld.employees.size,
-      council: withheld.council.size
-    };
-    return Response.json({ ...roster, unlisted });
+    return Response.json({ ...roster, unlisted: current.unlisted });
   } catch {
     return fail(503);
   }

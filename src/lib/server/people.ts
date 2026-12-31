@@ -220,26 +220,31 @@ async function getPortraits(options: PeopleOptions, audience: 'staff' | 'preview
     portraits(council, kgr),
     portraits(employees, team)
   ]);
-  // Keep the slots of temporarily ineligible team members when another
-  // person is edited. These sets stay server-side; the editor gets counts only.
-  function withheld(
+  if (audience !== 'branch') return { council: councilProfiles, employees: teamProfiles };
+
+  // Keep the slots of temporarily ineligible members server-side. The editor
+  // only needs counts, and a bad profile must not be reported as missing consent.
+  function excluded(
     group: Team,
     memberships: Map<string, Membership>,
-    profiles: typeof teamProfiles
+    listed: typeof teamProfiles
   ) {
-    const keys = new Set([...memberships.keys()].map((id) => portraitKey(group, id)));
-    for (const profile of profiles) keys.delete(profile.key);
-    return keys;
+    const keys = new Set<string>();
+    let missingConsent = 0;
+    for (const id of memberships.keys()) {
+      keys.add(portraitKey(group, id));
+      if (!markers.has(id)) missingConsent++;
+    }
+    for (const profile of listed) keys.delete(profile.key);
+    return { keys, counts: { missingConsent, incomplete: keys.size - missingConsent } };
   }
+  const omittedCouncil = excluded(council, kgr, councilProfiles);
+  const omittedTeam = excluded(employees, team, teamProfiles);
   return {
     council: councilProfiles,
     employees: teamProfiles,
-    ...(audience === 'branch' && {
-      withheld: {
-        council: withheld(council, kgr, councilProfiles),
-        employees: withheld(employees, team, teamProfiles)
-      }
-    })
+    withheld: { council: omittedCouncil.keys, employees: omittedTeam.keys },
+    unlisted: { council: omittedCouncil.counts, employees: omittedTeam.counts }
   };
 }
 
