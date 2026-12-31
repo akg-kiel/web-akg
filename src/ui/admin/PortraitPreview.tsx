@@ -71,7 +71,8 @@ export default function PortraitPreview({
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault();
-          requestClose();
+          // Escape belongs to the active drag before it belongs to the dialog.
+          if (!event.currentTarget.querySelector('[data-dragging]')) requestClose();
         }
       }}
       onCancel={(event) => {

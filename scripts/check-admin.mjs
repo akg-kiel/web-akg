@@ -234,11 +234,23 @@ export async function checkAdmin(origin, password) {
     assert.equal(await savePortraits({ ...settings, council: roster.council }), 400);
     await dialog.getByText('Synthetic Verylonghyphenatedname-X', { exact: true }).waitFor();
     assert.deepEqual(roster.unlisted, {
-      employees: { missingConsent: 1, incomplete: 0 },
-      council: { missingConsent: 0, incomplete: 1 }
+      employees: { missingConsent: ['Synthetic Pending'], incomplete: 0 },
+      council: { missingConsent: [], incomplete: 1 }
     });
     assert.doesNotMatch(JSON.stringify(roster), /e{64}|f{64}/, 'No withheld keys in the editor');
-    const locked = dialog.getByRole('switch', { name: '1 Person ohne Freigabe' });
+    const locked = dialog.getByRole('switch', { name: 'Synthetic Pending Ohne Freigabe' });
+    assert.equal(await locked.locator('img').count(), 0);
+    assert.equal(
+      await dialog.getByRole('button', { name: /Aufgabe für Synthetic Pending/ }).count(),
+      0
+    );
+    assert.equal(
+      await savePortraits({
+        ...settings,
+        employees: [...settings.employees, { key: 'e'.repeat(64), task: '', hidden: false }]
+      }),
+      409
+    );
     const hint = dialog.getByRole('tooltip');
     assert.ok(await locked.isDisabled());
     assert.equal(await locked.getAttribute('aria-checked'), 'false');
@@ -250,13 +262,14 @@ export async function checkAdmin(origin, password) {
     await hint.waitFor({ state: 'hidden' });
     assert.ok(await dialog.isVisible());
     await page.mouse.move(0, 0);
-    await locked.focus();
+    await dialog.getByRole('button', { name: /^1 ohne Freigabe/ }).press('Enter');
+    assert.ok(await locked.evaluate((el) => el === document.activeElement));
     await hint.waitFor();
     await page.keyboard.press('Space');
     await page.keyboard.press('Tab');
     await hint.waitFor({ state: 'hidden' });
     assert.ok(await dialog.getByRole('button', { name: 'Veröffentlichen' }).isDisabled());
-    assert.equal(await dialog.getByRole('listitem').count(), 2);
+    assert.equal(await dialog.getByRole('listitem').count(), 3);
     assert.equal(await dialog.getByRole('textbox').count(), 0);
     assert.equal(await dialog.getByRole('switch').count(), 3);
     assert.equal(await dialog.getByRole('combobox').count(), 0);
@@ -298,14 +311,47 @@ export async function checkAdmin(origin, password) {
     // The editor restores focus on the next animation frame.
     await editTask.and(page.locator(':focus')).waitFor();
     await button('Sortieren').press('Enter');
-    const position = dialog.getByLabel('Position von Synthetic Gamma');
-    await position.selectOption({ label: '2' });
-    assert.equal(await dialog.getByRole('listitem').last().getByRole('combobox').inputValue(), '1');
-    await button('Fertig').press('Enter');
+    const rows = dialog.getByRole('listitem');
+    assert.equal(await rows.count(), 2);
+    assert.equal(await dialog.getByRole('combobox').count(), 0);
+    const up = button('Synthetic Gamma nach oben');
+    const down = button('Synthetic Gamma nach unten');
+    assert.ok(await up.isDisabled());
+    await down.press('Enter');
+    await down.and(page.locator(':focus')).waitFor();
+    assert.ok(await down.isDisabled());
+    assert.match(await rows.last().innerText(), /Synthetic Gamma/);
+    await up.press('Space');
+    assert.match(await rows.first().innerText(), /Synthetic Gamma/);
+    const handle = rows.first().locator('[data-drag-handle]');
+    // Cross the grip's movement threshold before dropping on the next row.
+    await handle.dragTo(rows.last(), { steps: 12 });
+    await dialog.getByText('Synthetic Gamma auf Platz 2 von 2.').waitFor();
+    assert.match(await rows.last().innerText(), /Synthetic Gamma/);
+    // Escape only cancels the drag; keep the reordered draft and the dialog open.
+    const grip = await handle.boundingBox();
+    await page.mouse.move(grip.x + 20, grip.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + 20, grip.y + 96, { steps: 8 });
+    await rows.first().and(dialog.locator('[data-dragging]')).waitFor();
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    assert.ok(await dialog.isVisible());
+    assert.match(await rows.last().innerText(), /Synthetic Gamma/);
+    await checkLayout(page, 'portrait-order');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    await button('Fertig').click();
+    await locked.waitFor();
     const councilTab = dialog.getByRole('button', { name: /^(KGR|Kirchengemeinderat)$/ });
     await councilTab.press('Enter');
     assert.equal(await locked.count(), 0);
-    await dialog.getByText(/1 Profil fehlt trotz Freigabe/).waitFor();
+    await dialog.getByText(/1 Profil ist unvollständig/).waitFor();
     assert.equal(await dialog.getByRole('listitem').count(), 2);
     assert.ok(!(await editTask.isVisible()));
     assert.equal(portraitRequests, 1);
@@ -340,7 +386,7 @@ export async function checkAdmin(origin, password) {
       assert.match(html, /<small[^>]*>Kinder und Jugend<\/small>/);
       assert.doesNotMatch(
         html,
-        /Synthetic Alpha|Synthetic Beta|Verylonghyphenatedname|Interne Vorschau/
+        /Synthetic Alpha|Synthetic Beta|Verylonghyphenatedname|Synthetic Pending|Interne Vorschau/
       );
       assert.ok(!html.includes(settings.employees[0].key));
     } finally {
@@ -354,7 +400,7 @@ export async function checkAdmin(origin, password) {
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
     assert.ok(await openPortraits.evaluate((el) => el === document.activeElement));
-    assert.doesNotMatch(await page.content(), /Verylonghyphenatedname/);
+    assert.doesNotMatch(await page.content(), /Verylonghyphenatedname|Synthetic Pending/);
     const openCouncil = shortcuts.getByRole('button', { name: /^Kirchengemeinderat/ });
     await openCouncil.press('Enter');
     await visible.waitFor();
@@ -541,6 +587,7 @@ export async function checkAdmin(origin, password) {
     assert.equal(page.url(), origin + teamPath + '#team');
     assert.equal(await privateLists.count(), 2);
     await page.locator('#team').getByText('Synthetic Verylonghyphenatedname-X').waitFor();
+    assert.doesNotMatch(await page.content(), /Synthetic Pending/);
     await page.locator('#kgr').getByText('Synthetic Beta').waitFor();
     assert.equal(await page.getByRole('dialog').count(), 0);
     const signedIn = await teamResponse;

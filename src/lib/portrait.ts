@@ -9,7 +9,7 @@ export type Roster = {
   version: number;
   employees: RosterEntry[];
   council: RosterEntry[];
-  unlisted?: Record<'employees' | 'council', { missingConsent: number; incomplete: number }>;
+  unlisted?: Record<'employees' | 'council', { missingConsent: string[]; incomplete: number }>;
 };
 
 // The task line is for duties, not contact details, links or markup.

@@ -15,7 +15,11 @@ const employees = '115';
 const marker = '564';
 type Team = typeof council | typeof employees;
 type Membership = { role: string; person?: unknown };
-type PeopleOptions = Options & { groupsApproved?: boolean; previewPortraitGroup?: string };
+type PeopleOptions = Options & {
+  groupsApproved?: boolean;
+  previewPortraitGroup?: string;
+  approvedPortraitsOrigin?: string;
+};
 
 const councilRoles = new Map([
   ['13', 'Vorsitz'],
@@ -161,32 +165,50 @@ export function portraitKey(group: Team, person: string) {
     .digest('hex');
 }
 
-export function getPublicPortraits(
-  url: URL,
-  options: PeopleOptions & { approvedPortraitsOrigin?: string }
-) {
+function configuredPortraits(url: URL, options: PeopleOptions, branchView: 'branch' | 'editor') {
   if (url.protocol !== 'https:' || url.origin !== options.approvedPortraitsOrigin) return null;
   if (url.hostname.endsWith('.workers.dev')) {
-    return options.previewPortraitGroup === marker ? getPortraits(options, 'branch') : null;
+    return options.previewPortraitGroup === marker ? getPortraits(options, branchView) : null;
   }
   // The separate staff requirement for the parish domain is unchanged.
   return getPortraits(options, 'staff');
+}
+
+export function getPublicPortraits(url: URL, options: PeopleOptions) {
+  return configuredPortraits(url, options, 'branch');
 }
 
 export function getPreviewPortraits(options: PeopleOptions) {
   return getPortraits(options, 'preview');
 }
 
-async function getPortraits(options: PeopleOptions, audience: 'staff' | 'preview' | 'branch') {
+// Only the authenticated POST may ask for names outside the public selection.
+// A preview session on the website itself must never widen its response.
+export function getEditorPortraits(url: URL, options: PeopleOptions) {
+  if (!options.approvedPortraitsOrigin) return getPreviewPortraits(options);
+  return configuredPortraits(url, options, 'editor');
+}
+
+async function getPortraits(
+  options: PeopleOptions,
+  audience: 'staff' | 'preview' | 'branch' | 'editor'
+) {
   checkAccess(options);
   const signal = AbortSignal.timeout(15_000);
-  const { kgr, team, markers, staff } = await readTeams(options, signal, audience === 'branch');
+  const branch = audience === 'branch' || audience === 'editor';
+  const { kgr, team, markers, staff } = await readTeams(options, signal, branch);
   const photos = new Map<string, Promise<string | null>>();
 
   async function portraits(group: Team, memberships: Map<string, Membership>) {
     const people = [];
+    const withheld = new Set<string>();
+    const missingConsent: string[] = [];
     for (const [id, membership] of memberships) {
-      if (!markers.has(id) || (audience === 'staff' && !staff.has(id))) continue;
+      const key = portraitKey(group, id);
+      const marked = markers.has(id);
+      if (!marked && branch) withheld.add(key);
+      if (!marked && audience !== 'editor') continue;
+      if (audience === 'staff' && !staff.has(id)) continue;
       const person = object(membership.person);
       const { firstName, lastName, isArchived, dateOfDeath } = object(person.domainAttributes);
       if (
@@ -196,55 +218,50 @@ async function getPortraits(options: PeopleOptions, audience: 'staff' | 'preview
         dateOfDeath !== null ||
         !namePart(firstName) ||
         !namePart(lastName)
-      )
+      ) {
+        if (branch) withheld.add(key);
         continue;
+      }
       const name = firstName.trim() + ' ' + lastName.trim();
+      if (!marked) {
+        missingConsent.push(name);
+        continue;
+      }
       let photo = photos.get(id);
       if (!photo) {
         if (photos.size >= 30) throw new Error('Portrait limit exceeded');
         photo = thumbnail(person.imageUrl, options, signal);
         photos.set(id, photo);
       }
-      const key = portraitKey(group, id);
       const task = group === council ? (councilRoles.get(membership.role) ?? '') : '';
       const rank = group === council ? [...councilRoles.keys()].indexOf(membership.role) : 0;
       people.push({ key, name, photo, task, rank });
     }
     people.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'de'));
-    return Promise.all(
+    const entries = await Promise.all(
       people.map(async ({ key, name, photo, task }) => ({ key, name, photo: await photo, task }))
     );
+    return {
+      entries,
+      withheld,
+      unlisted: {
+        missingConsent: missingConsent.sort((a, b) => a.localeCompare(b, 'de')),
+        incomplete: withheld.size - missingConsent.length
+      }
+    };
   }
 
-  const [councilProfiles, teamProfiles] = await Promise.all([
+  const [board, employeesList] = await Promise.all([
     portraits(council, kgr),
     portraits(employees, team)
   ]);
-  if (audience !== 'branch') return { council: councilProfiles, employees: teamProfiles };
-
-  // Keep the slots of temporarily ineligible members server-side. The editor
-  // only needs counts, and a bad profile must not be reported as missing consent.
-  function excluded(
-    group: Team,
-    memberships: Map<string, Membership>,
-    listed: typeof teamProfiles
-  ) {
-    const keys = new Set<string>();
-    let missingConsent = 0;
-    for (const id of memberships.keys()) {
-      keys.add(portraitKey(group, id));
-      if (!markers.has(id)) missingConsent++;
-    }
-    for (const profile of listed) keys.delete(profile.key);
-    return { keys, counts: { missingConsent, incomplete: keys.size - missingConsent } };
-  }
-  const omittedCouncil = excluded(council, kgr, councilProfiles);
-  const omittedTeam = excluded(employees, team, teamProfiles);
   return {
-    council: councilProfiles,
-    employees: teamProfiles,
-    withheld: { council: omittedCouncil.keys, employees: omittedTeam.keys },
-    unlisted: { council: omittedCouncil.counts, employees: omittedTeam.counts }
+    council: board.entries,
+    employees: employeesList.entries,
+    ...(branch && { withheld: { council: board.withheld, employees: employeesList.withheld } }),
+    ...(audience === 'editor' && {
+      unlisted: { council: board.unlisted, employees: employeesList.unlisted }
+    })
   };
 }
 

@@ -92,8 +92,13 @@ try {
       return {
         council: [portrait('a','Alpha','Vorsitz'), portrait('b','Beta')],
         employees: [portrait('c','Gamma'), portrait('d','Verylonghyphenatedname-X')],
-        withheld: {employees:new Set(['e'.repeat(64)]), council:new Set(['f'.repeat(64)])},
-        unlisted: {employees:{missingConsent:1, incomplete:0}, council:{missingConsent:0, incomplete:1}}
+        withheld: {employees:new Set(['e'.repeat(64)]), council:new Set(['f'.repeat(64)])}
+      };
+    }
+    export async function loadEditorPortraits() {
+      return {
+        ...await loadPreviewPortraits(),
+        unlisted: {employees:{missingConsent:['Synthetic Pending'], incomplete:0}, council:{missingConsent:[], incomplete:1}}
       };
     }
     export async function loadPeopleCheck() {

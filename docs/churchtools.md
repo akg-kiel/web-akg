@@ -98,9 +98,9 @@ die betroffenen Personen selbst in ChurchTools zustimmen lassen.
   keine Ableitungen aus CT-Leitungsrollen. Auf ausdrücklichen Wunsch wurden
   einmalig die bisherigen Aufgaben bei eindeutiger Zuordnung übernommen (AKG-141).
   Die weitere Pflege erfolgt nur im Dashboard. Ohne Eintrag steht der Name beim Bild.
-- Ein Austritt aus 564 entfernt das Profil beim nächsten Abruf aus beiden
-  Listen, auch im Editor. Bei vorübergehend fehlender Freigabe bleiben die
-  Einstellungen für eine weiterhin aktive Teamzuordnung serverseitig erhalten.
+- Ein Austritt aus 564 entfernt das Profil beim nächsten Abruf von der Website.
+  Im geschützten Editor bleibt nur der Name mit gesperrtem Schalter.
+  Die Einstellungen für eine weiterhin aktive Teamzuordnung bleiben serverseitig erhalten.
   Bei Ausfall von CT oder der Redaktionstabelle erscheinen keine alten Profile.
   Zum vollständigen Abschalten die Origin-Bindung und den internen Schalter entfernen.
 - Die Gemeindedomain verlangt unverändert freigegebene Rolle, Marker 564,
@@ -117,12 +117,12 @@ der [explizit konfigurierte Vorschau-Branch](development.md#redaktion-in-einer-b
 `PREVIEW_PORTRAITS=true`, gleicher Origin und eine vor und nach dem Laden gültige
 Redaktionssitzung. Der GET für die Statistik enthält weiterhin keine Profile.
 Bei jedem Öffnen und bei jedem Seitenabruf werden die Mitgliedschaften neu
-geprüft. Der Editor meldet auf dem freigegebenen Branch die Anzahl aktiver
-Zuordnungen in den geprüften Rollen getrennt nach fehlender Freigabe und
-unvollständigen oder nicht nutzbaren Profilen. Für Personen ohne Gruppe 564
-zeigt er je Bereich einen gemeinsamen, ausgeschalteten und gesperrten
-Schalter mit Erklärung. Namen oder Kennungen der fehlenden Personen gehen
-nicht an den Browser.
+geprüft. Nur im geschützten POST auf dem freigegebenen Branch erscheinen
+aktive Personen in den vorgesehenen Rollen ohne Gruppe 564 namentlich
+mit gesperrtem Schalter und Erklärung. Für diese Zeilen werden keine Fotos
+abgerufen, keine Schlüssel, Aufgaben oder Kontaktdaten ausgeliefert und keine
+Änderungen angenommen. Nicht nutzbare Profile (etwa ohne vollständigen
+Namen) werden nur gezählt.
 Redaktionelle Ausblendungen innerhalb der freigegebenen Liste sind davon unabhängig.
 
 Auf `/gemeinde/menschen` greift die Ausblendung auch für angemeldete

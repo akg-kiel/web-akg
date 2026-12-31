@@ -4,6 +4,7 @@ import test from 'node:test';
 import { getGroups, getHomeContent, getServices, getNews } from '../src/lib/server/churchtools.ts';
 import {
   getPeopleCheck,
+  getEditorPortraits,
   getPreviewPortraits,
   getPublicPortraits,
   portraitKey
@@ -880,12 +881,9 @@ test('the public branch uses current membership in 564, never a frozen name, ima
   assert.equal(first.employees.length, 0);
   assert.equal(first.withheld.council.size, 2);
   assert.equal(first.withheld.employees.size, 1);
-  assert.deepEqual(first.unlisted, {
-    employees: { missingConsent: 1, incomplete: 0 },
-    council: { missingConsent: 2, incomplete: 0 }
-  });
+  assert.equal(first.unlisted, undefined);
   const incomplete = await read({ lastName: ' ' });
-  assert.deepEqual(incomplete.unlisted.council, { missingConsent: 2, incomplete: 1 });
+  assert.equal(incomplete.withheld.council.size, 3);
   assert.equal(incomplete.council.length, 0);
   const updated = await read({ lastByte: 219, lastName: 'Changed' });
   assert.equal(updated.council[0].name, 'Synthetic Changed');
@@ -903,6 +901,53 @@ test('the public branch uses current membership in 564, never a frozen name, ima
   assert.notEqual(joined.council[0].key, joined.employees[0].key);
   assert.equal((await read({ revoked: true })).council.length, 0);
   assert.equal(downloads, 3);
+});
+
+test('only the configured editor can identify unmarked assignments, without photos or identifiers', async () => {
+  const editor = new URL('/admin/portraits', branch);
+  const source = peopleSource({
+    marked: [7002, 7003],
+    change: (m) => {
+      m.person.domainAttributes.lastName = 'Pending';
+      m.person.imageUrl = 'https://akg-kiel.church.tools/private.jpg';
+    }
+  });
+  const config = options({ ...source, ...branchOptions });
+  assert.equal(await getEditorPortraits(editor, { ...config, previewPortraitGroup: '344' }), null);
+  assert.equal(await getEditorPortraits(new URL('https://other.workers.dev'), config), null);
+  assert.equal(source.membershipCalls.length, 0);
+  const current = await getEditorPortraits(editor, config);
+  assert.deepEqual(current.unlisted, {
+    employees: { missingConsent: [], incomplete: 0 },
+    council: { missingConsent: ['Synthetic Pending'], incomplete: 0 }
+  });
+  const published = await getPublicPortraits(branch, config);
+  assert.doesNotMatch(JSON.stringify(published), /Pending/);
+  assert.deepEqual(current.council, published.council);
+  assert.ok(current.withheld.council.has(portraitKey('23', '7001')));
+  for (const change of [
+    (m) => {
+      m.person.domainAttributes.lastName = ' ';
+    },
+    (m) => {
+      m.person.domainAttributes.isArchived = true;
+    },
+    (m) => {
+      m.person.domainAttributes.dateOfDeath = '2020-03-01';
+    },
+    (m) => {
+      m.person.domainIdentifier = '999';
+    }
+  ]) {
+    const invalid = await getEditorPortraits(
+      editor,
+      options({
+        ...peopleSource({ marked: [7002, 7003], change }),
+        ...branchOptions
+      })
+    );
+    assert.deepEqual(invalid.unlisted.council, { missingConsent: [], incomplete: 1 });
+  }
 });
 
 test('preview group approval is explicit and cannot remove the parish staff requirement', async () => {

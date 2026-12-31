@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { loadPreviewPortraits } from '../../lib/content';
+import { loadEditorPortraits, loadPreviewPortraits } from '../../lib/content';
 import { isEditor, isSameOrigin } from '../../lib/server/admin-auth';
 import { adminConfig } from '../../lib/server/admin-config';
 import { parseLayout, readRoster, saveRoster } from '../../lib/server/roster';
@@ -32,7 +32,7 @@ const handle: APIRoute = async ({ request, url, cookies }) => {
       return Response.json({ version: version + 1 });
     }
 
-    const current = await loadPreviewPortraits(url);
+    const current = await loadEditorPortraits(url);
     if (!current) return fail(503);
     const roster = await readRoster(config.db, current);
     if (!(await isEditor(config, cookies))) return fail(401);

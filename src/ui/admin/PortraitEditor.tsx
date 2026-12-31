@@ -1,7 +1,8 @@
 import { ArrowDownUp, Check, LockKeyhole, Pencil } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type Ref, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { taskLimit, validTask, type Roster, type RosterEntry } from '../../lib/portrait';
-import { Button, NativeSelect } from './shadcn/controls';
+import PortraitOrder from './PortraitOrder';
+import { Button } from './shadcn/controls';
 
 export const teams = ['employees', 'council'] as const;
 export const teamLabels = { employees: 'Hauptamtliche', council: 'Kirchengemeinderat' };
@@ -104,12 +105,14 @@ function SwitchTrack({ checked }: { checked: boolean }) {
   );
 }
 
-function ConsentNotice({ count }: { count: number }) {
+function LockedPerson({ name, ref }: { name: string; ref?: Ref<HTMLButtonElement> }) {
   const hint = useId();
+  const reason = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    reason.current?.scrollIntoView({ block: 'nearest' });
     // Escape dismisses even a hover-only tooltip before it reaches the dialog.
     function dismiss(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
@@ -122,8 +125,8 @@ function ConsentNotice({ count }: { count: number }) {
   }, [open]);
 
   return (
-    <div
-      className="relative mt-2"
+    <li
+      className="relative py-3"
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') setOpen(true);
       }}
@@ -134,12 +137,13 @@ function ConsentNotice({ count }: { count: number }) {
     >
       {/* Keep the disabled switch focusable so touch and keyboard users get the same reason. */}
       <button
+        ref={ref}
         type="button"
         role="switch"
         aria-checked={false}
         aria-disabled="true"
         aria-describedby={hint}
-        className="flex min-h-11 w-full cursor-help items-center gap-3 rounded-md text-left text-sm font-medium text-[#50616c]"
+        className="flex min-h-11 w-full cursor-help items-center gap-3 rounded-md text-left @max-[16rem]:flex-wrap"
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onClick={(event) => {
@@ -147,9 +151,12 @@ function ConsentNotice({ count }: { count: number }) {
           setOpen(true);
         }}
       >
-        <LockKeyhole aria-hidden="true" className="mx-3 size-5 shrink-0 @max-[16rem]:hidden" />
-        <span className="min-w-0 flex-1">
-          {count === 1 ? '1 Person' : `${count} Personen`} ohne Freigabe
+        <span className="grid size-11 shrink-0 place-items-center rounded-tr-[35%] bg-[#edf3f6] text-[#50616c] @max-[16rem]:size-7">
+          <LockKeyhole aria-hidden="true" className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1 basis-24">
+          <span className="block font-semibold leading-snug">{name}</span>
+          <span className="block text-sm text-[#50616c]">Ohne Freigabe</span>
         </span>
         <span className="grid size-11 shrink-0 place-items-center opacity-60">
           <SwitchTrack checked={false} />
@@ -157,29 +164,33 @@ function ConsentNotice({ count }: { count: number }) {
       </button>
       <p
         id={hint}
+        ref={reason}
         role="tooltip"
         hidden={!open}
         className="rounded-md bg-[#173b50] px-3 py-2 text-sm text-white @min-[40rem]:absolute @min-[40rem]:top-1/2 @min-[40rem]:right-14 @min-[40rem]:max-w-80 @min-[40rem]:-translate-y-1/2"
       >
         Die Freigabe fehlt: keine aktive Mitgliedschaft in der ChurchTools-Gruppe 564.
       </p>
-    </div>
+    </li>
   );
 }
 
 function TeamList({
   team,
   people,
-  omitted,
+  missingConsent,
+  incomplete,
   onChange
 }: {
   team: Team;
   people: RosterEntry[];
-  omitted: number;
+  missingConsent: string[];
+  incomplete: number;
   onChange: (people: RosterEntry[]) => void;
 }) {
   const [sorting, setSorting] = useState(false);
-  const [announcement, setAnnouncement] = useState('');
+  const firstLocked = useRef<HTMLButtonElement>(null);
+  const total = people.length + missingConsent.length + incomplete;
   const employees = team === 'employees';
 
   function update(index: number, change: { task: string } | { hidden: boolean }) {
@@ -188,28 +199,26 @@ function TeamList({
     onChange(next);
   }
 
-  function move(index: number, select: HTMLSelectElement) {
-    const target = Number(select.value);
-    const next = [...people];
-    next.splice(index, 1);
-    next.splice(target, 0, people[index]);
-    onChange(next);
-    setAnnouncement(`${people[index].name} auf Platz ${target + 1} von ${people.length}.`);
-    requestAnimationFrame(() => {
-      select.focus();
-      select.scrollIntoView({ block: 'nearest' });
-    });
-  }
-
-  if (!people.length)
-    return <p className="py-6">Für diesen Bereich liegen keine bestätigten Porträts vor.</p>;
+  if (!total) return <p className="py-6">In diesem Bereich gibt es noch keine Einträge.</p>;
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-        <p className="text-sm text-[#50616c] tabular-nums">
-          {people.filter((person) => !person.hidden).length} von {people.length + omitted} sichtbar
-        </p>
+        <div className="flex min-w-0 flex-1 basis-32 flex-wrap items-center gap-x-4 text-sm tabular-nums">
+          <p className="text-[#50616c]">
+            {people.filter((person) => !person.hidden).length} von {total} sichtbar
+          </p>
+          {!sorting && missingConsent.length > 0 && (
+            <button
+              type="button"
+              className="min-h-11 cursor-pointer rounded-md text-left font-semibold text-[#006c9e] hover:underline"
+              onClick={() => firstLocked.current?.focus()}
+            >
+              {missingConsent.length} ohne Freigabe
+              <span className="sr-only"> – zur ersten Person springen</span>
+            </button>
+          )}
+        </div>
         <Button
           variant="outline"
           className="max-w-full"
@@ -220,48 +229,28 @@ function TeamList({
           {sorting ? 'Fertig' : 'Sortieren'}
         </Button>
       </div>
-      {sorting && (
-        <p className="pb-3 text-sm text-[#50616c]">
-          Wähle die neue Position. Die anderen rücken automatisch nach.
-        </p>
-      )}
-      <p role="status" className="sr-only">
-        {announcement}
-      </p>
-      <ol
-        role="list"
-        aria-label={teamLabels[team]}
-        className="relative -mx-2 divide-y divide-[#deeaef] border-t border-[#deeaef] px-2 @min-[18rem]:min-h-36 @min-[18rem]:overflow-y-auto"
-      >
-        {people.map((person, index) => {
-          const { name, key, task, hidden } = person;
-          return (
-            <li key={key} className="flex items-center gap-3 py-3 @max-[16rem]:flex-wrap">
-              <Portrait name={name} photo={person.photo} />
-              <div className="min-w-0 flex-1 basis-24">
-                <p className="font-semibold leading-snug">{name}</p>
-                {hidden && <p className="text-sm font-medium text-[#99410f]">Ausgeblendet</p>}
-                {employees && !sorting ? (
-                  <Task person={person} onChange={(value) => update(index, { task: value })} />
-                ) : (
-                  task && <p className="mt-1 text-sm text-[#50616c]">{task}</p>
-                )}
-              </div>
-              {sorting ? (
-                <div className="w-20 max-w-full">
-                  <NativeSelect
-                    aria-label={`Position von ${name}`}
-                    value={index}
-                    onChange={(event) => move(index, event.currentTarget)}
-                  >
-                    {people.map((_, i) => (
-                      <option key={i} value={i}>
-                        {i + 1}
-                      </option>
-                    ))}
-                  </NativeSelect>
+      {sorting ? (
+        <PortraitOrder label={teamLabels[team]} people={people} onChange={onChange} />
+      ) : (
+        <ol
+          role="list"
+          aria-label={teamLabels[team]}
+          className="relative -mx-2 divide-y divide-[#deeaef] border-t border-[#deeaef] px-2 @min-[18rem]:min-h-36 @min-[18rem]:overflow-y-auto"
+        >
+          {people.map((person, index) => {
+            const { name, key, task, hidden } = person;
+            return (
+              <li key={key} className="flex items-center gap-3 py-3 @max-[16rem]:flex-wrap">
+                <Portrait name={name} photo={person.photo} />
+                <div className="min-w-0 flex-1 basis-24">
+                  <p className="font-semibold leading-snug">{name}</p>
+                  {hidden && <p className="text-sm font-medium text-[#99410f]">Ausgeblendet</p>}
+                  {employees ? (
+                    <Task person={person} onChange={(value) => update(index, { task: value })} />
+                  ) : (
+                    task && <p className="mt-1 text-sm text-[#50616c]">{task}</p>
+                  )}
                 </div>
-              ) : (
                 <button
                   type="button"
                   role="switch"
@@ -273,11 +262,14 @@ function TeamList({
                 >
                   <SwitchTrack checked={!hidden} />
                 </button>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+              </li>
+            );
+          })}
+          {missingConsent.map((name, index) => (
+            <LockedPerson key={index} name={name} ref={index === 0 ? firstLocked : undefined} />
+          ))}
+        </ol>
+      )}
     </>
   );
 }
@@ -313,7 +305,7 @@ export default function PortraitEditor({
   const changed = teams.filter(
     (key) => JSON.stringify(next[key]) !== JSON.stringify(previous[key])
   );
-  const { missingConsent = 0, incomplete = 0 } = roster.unlisted?.[team] ?? {};
+  const { missingConsent = [], incomplete = 0 } = roster.unlisted?.[team] ?? {};
   const dirty = changed.length > 0;
   const invalid = draft.employees.some(({ task }) => !validTask(task));
 
@@ -414,18 +406,20 @@ export default function PortraitEditor({
             </Button>
           ))}
         </div>
-        {missingConsent > 0 && <ConsentNotice key={`consent-${team}`} count={missingConsent} />}
         {incomplete > 0 && (
           <p className="mt-2 text-sm text-[#99410f]">
-            {incomplete === 1 ? '1 Profil fehlt' : `${incomplete} Profile fehlen`} trotz Freigabe.
-            Prüfe die Profildaten in ChurchTools, insbesondere Vor- und Nachnamen.
+            {incomplete === 1
+              ? '1 Profil ist unvollständig'
+              : `${incomplete} Profile sind unvollständig`}
+            . Prüfe die Profildaten in ChurchTools, insbesondere Vor- und Nachnamen.
           </p>
         )}
         <TeamList
           key={team}
           team={team}
           people={draft[team]}
-          omitted={missingConsent + incomplete}
+          missingConsent={missingConsent}
+          incomplete={incomplete}
           onChange={(people) => edit({ ...draft, [team]: people })}
         />
       </div>

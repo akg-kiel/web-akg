@@ -401,8 +401,12 @@ oder eine getrennte geschützte Umgebung einrichten.
 ### Redaktion in einer Branch-Vorschau
 
 Unter `/admin?bereich=menschen` öffnet „Hauptamtliche“ oder „Kirchengemeinderat“
-die jeweilige Liste. „Sortieren“ erlaubt die direkte Wahl der Position, der
-Schalter neben dem Namen steuert die Sichtbarkeit. Bei den Hauptamtlichen
+die jeweilige Liste. Unter „Sortieren“ verschiebst du Personen am Griff per
+Maus oder Finger oder mit den Pfeiltasten in der Zeile. „Fertig“ beendet
+den Sortiermodus, ohne zu veröffentlichen. Der Schalter neben dem Namen
+steuert die Sichtbarkeit. Ohne Freigabe in Gruppe 564 steht der Name am
+Listenende mit gesperrtem Schalter, nicht in der Sortierung. Über die Anzahl
+„ohne Freigabe“ springst du dorthin. Bei den Hauptamtlichen
 lässt sich die Aufgabe direkt unter dem Namen bearbeiten (Klartext, maximal
 100 Zeichen, keine Namen oder Kontaktdaten). „Veröffentlichen“ schreibt beide
 Listen gemeinsam. Entwürfe bleiben beim Wechsel **zwischen den Listen** erhalten,

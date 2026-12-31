@@ -1,5 +1,10 @@
 import { env } from 'cloudflare:workers';
-import { getPeopleCheck, getPreviewPortraits, getPublicPortraits } from './server/people';
+import {
+  getEditorPortraits,
+  getPeopleCheck,
+  getPreviewPortraits,
+  getPublicPortraits
+} from './server/people';
 import { getGroups, getHomeContent, getNews, getServices } from './server/churchtools';
 
 // Called only from SSR frontmatter; credentials never become component props.
@@ -36,9 +41,13 @@ export function loadPeopleCheck() {
   return getPeopleCheck(options());
 }
 
+export function loadEditorPortraits(url: URL) {
+  return getEditorPortraits(url, options());
+}
+
 export function loadPreviewPortraits(url: URL) {
   const config = options();
-  // Where a roster has been approved, the editor works on exactly that roster.
+  // Even with a valid session, the website only shows eligible portraits.
   if (config.approvedPortraitsOrigin) return getPublicPortraits(url, config);
   return getPreviewPortraits(config);
 }
