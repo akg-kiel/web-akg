@@ -547,6 +547,16 @@ export async function checkAdmin(origin, password) {
     assert.match(signedIn.headers()['cache-control'], /private, no-store/);
     assert.match(signedIn.headers().vary, /cookie/i);
     assert.equal(signedIn.status(), 200);
+    // At 450px the old grid squeezed two horizontal photo/text pairs into one row.
+    await page.setViewportSize({ width: 450, height: 900 });
+    for (const list of await privateLists.all()) {
+      assert.ok(
+        await list.evaluate((ul) =>
+          [...ul.children].every((row) => row.clientWidth === ul.clientWidth)
+        ),
+        'Each mobile portrait needs its own row'
+      );
+    }
     await checkLayout(page, 'website-people');
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';

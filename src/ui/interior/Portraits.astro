@@ -53,6 +53,7 @@ const { people, council = false, preview } = Astro.props;
 
 <style>
   .portraits {
+    container-type: inline-size;
     margin-block: var(--chapter-space);
   }
   button {
@@ -110,15 +111,6 @@ const { people, council = false, preview } = Astro.props;
     line-height: 1.3;
     text-wrap: balance;
   }
-  @media (max-width: 33rem) {
-    li {
-      flex-direction: row;
-      text-align: start;
-    }
-    li :is(img, span) {
-      width: min(32%, 6rem);
-    }
-  }
   .council {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: 1.5rem 2rem;
@@ -129,5 +121,46 @@ const { people, council = false, preview } = Astro.props;
   }
   .council :is(img, span) {
     width: min(30%, 4.75rem);
+  }
+
+  /* Never put two side-by-side team portraits and their text in one narrow row. */
+  @container (width < 32rem) {
+    ul {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.5rem;
+    }
+    li {
+      flex-direction: row;
+      gap: 1rem;
+      text-align: start;
+    }
+    li :is(img, span) {
+      width: min(24%, 5rem);
+    }
+    strong {
+      font-size: 1.0625rem;
+    }
+    small {
+      font-size: 0.9375rem;
+    }
+    .council {
+      row-gap: 1.25rem;
+    }
+    .council :is(img, span) {
+      width: min(22%, 4rem);
+    }
+  }
+
+  /* At high text zoom, give the name and role the entire line. */
+  @container (width < 16rem) {
+    li,
+    .council li {
+      flex-direction: column;
+      align-items: start;
+      gap: 0.5rem;
+    }
+    small {
+      hyphens: auto;
+    }
   }
 </style>
