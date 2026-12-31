@@ -15,7 +15,9 @@ const layout = {
   council: [{ key: member.key, hidden: false }]
 };
 const database = (version, value) => ({
-  prepare: () => ({ first: async () => ({ version, layout: JSON.stringify(value) }) })
+  prepare: () => ({
+    first: async () => ({ version, layout: JSON.stringify(value && { keyVersion: 2, ...value }) })
+  })
 });
 
 test('roster settings are separate per assignment and never supply a name, image or KGR duty', async () => {
@@ -71,4 +73,57 @@ test('absent or invalid settings never restore profiles outside the published se
   const later = await readRoster(database(2, { ...layout, employees: [] }), current);
   assert.ok(later.employees.every((entry) => entry.hidden));
   await assert.rejects(readRoster(database(2, null), current));
+  await assert.rejects(readRoster(database(2, { ...layout, keyVersion: 1 }), current));
+});
+
+test('consent adds new people but an unrelated edit preserves hidden settings and duties during withdrawal', async () => {
+  const withheld = { employees: new Set([person.key]), council: new Set() };
+  const later = { ...person, key: 'd'.repeat(64), name: 'Synthetic Delta' };
+  const available = { ...current, employees: [other, later], withheld };
+  const original = {
+    ...layout,
+    employees: [layout.employees[0], { ...layout.employees[1], task: 'Büro' }]
+  };
+  const db = database(1, original);
+  const roster = await readRoster(db, available);
+  assert.deepEqual(
+    roster.employees.map((p) => [p.key, p.hidden]),
+    [
+      [other.key, false],
+      [later.key, false]
+    ]
+  );
+  assert.ok(!JSON.stringify(roster).includes(person.key));
+  assert.equal(await saveRoster(db, 1, original, available), false);
+  let stored;
+  const target = {
+    prepare: (sql) =>
+      sql.startsWith('SELECT')
+        ? db.prepare()
+        : {
+            bind: (json, version) => ({
+              run: async () => {
+                assert.equal(version, 1);
+                stored = JSON.parse(json);
+                return { meta: { changes: 1 } };
+              }
+            })
+          }
+  };
+  const moved = parseLayout({ council: layout.council, employees: roster.employees.toReversed() });
+  assert.equal(await saveRoster(target, 1, moved, available), true);
+  assert.equal(stored.keyVersion, 2);
+  assert.equal(JSON.stringify(stored).includes('Synthetic'), false);
+  const restored = await readRoster(database(2, stored), {
+    ...current,
+    employees: [later, person, other]
+  });
+  assert.deepEqual(
+    restored.employees.map((p) => [p.key, p.hidden, p.task]),
+    [
+      [later.key, false, ''],
+      [person.key, true, 'Büro'],
+      [other.key, false, 'Jugendarbeit']
+    ]
+  );
 });

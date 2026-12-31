@@ -38,15 +38,22 @@ export function parseLayout(input: unknown): Layout | null {
   return employees && council ? { employees, council } : null;
 }
 
-export async function readRoster(db: D1Database, current: Portraits): Promise<Roster> {
+async function storedLayout(db: D1Database) {
   const row = await db
     .prepare('SELECT version, layout FROM portrait_layout WHERE id = 1')
     .first<{ version: number; layout: string | null }>();
   if (!row) throw new Error('Missing portrait configuration');
   const { version } = row;
-  const layout =
-    version === 0 ? { employees: [], council: [] } : parseLayout(JSON.parse(row.layout ?? 'null'));
+  if (version === 0) return { version, layout: { employees: [], council: [] } };
+  const saved = JSON.parse(row.layout ?? 'null');
+  // Never treat a legacy name/role key as a new, visible assignment.
+  const layout = saved?.keyVersion === 2 && parseLayout(saved);
   if (!layout) throw new Error('Invalid portrait configuration');
+  return { version, layout };
+}
+
+export async function readRoster(db: D1Database, current: Portraits): Promise<Roster> {
+  const { version, layout } = await storedLayout(db);
 
   function arrange(people: Portraits['employees'], saved: Setting[]) {
     const remaining = new Map(people.map((person) => [person.key, person]));
@@ -57,9 +64,9 @@ export async function readRoster(db: D1Database, current: Portraits): Promise<Ro
       entries.push({ ...person, task: task ?? person.task, hidden });
       remaining.delete(key);
     }
-    // Before the first edit use the confirmed roster. Never silently re-publish
-    // someone absent from a later editorial selection.
-    for (const person of remaining.values()) entries.push({ ...person, hidden: version !== 0 });
+    // Only the consent-based branch automatically adds newly eligible people.
+    for (const person of remaining.values())
+      entries.push({ ...person, hidden: !current.withheld && version !== 0 });
     return entries;
   }
   return {
@@ -83,11 +90,25 @@ export async function saveRoster(
     )
       return false;
   }
+  const next = { keyVersion: 2, employees: [...layout.employees], council: [...layout.council] };
+  const { withheld } = current;
+  if (withheld) {
+    const saved = await storedLayout(db);
+    if (saved.version !== version) return false;
+    for (const section of ['employees', 'council'] as const) {
+      // Only carry forward existing settings for still-active assignments.
+      // The client cannot change these or bring back a withdrawn portrait.
+      saved.layout[section].forEach((entry, index) => {
+        if (withheld[section].has(entry.key)) next[section].splice(index, 0, entry);
+      });
+      if (next[section].length > 30) return false;
+    }
+  }
   const result = await db
     .prepare(
       'UPDATE portrait_layout SET layout = ?, version = version + 1 WHERE id = 1 AND version = ?'
     )
-    .bind(JSON.stringify(layout), version)
+    .bind(JSON.stringify(next), version)
     .run();
   return result.meta.changes === 1;
 }

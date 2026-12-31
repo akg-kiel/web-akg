@@ -230,7 +230,8 @@ export async function checkAdmin(origin, password) {
     assert.equal(await savePortraits({ ...settings, council: roster.council }), 400);
     await dialog.getByText('Synthetic Verylonghyphenatedname-X', { exact: true }).waitFor();
     await dialog.getByText(/Ein weiterer Eintrag aus ChurchTools/).waitFor();
-    await dialog.getByText('Neues Foto noch nicht freigegeben').waitFor();
+    await dialog.getByText(/Mitgliedschaft in Gruppe 564/).waitFor();
+    assert.ok(!JSON.stringify(roster).includes('e'.repeat(64)), 'No withheld keys in the editor');
     assert.equal(await dialog.getByRole('listitem').count(), 2);
     assert.equal(await dialog.getByRole('textbox').count(), 0);
     assert.equal(await dialog.getByRole('switch').count(), 2);
@@ -262,7 +263,8 @@ export async function checkAdmin(origin, password) {
     assert.ok(await publish.isDisabled());
     await task.fill('Kinder und Jugend');
     await task.press('Enter');
-    assert.ok(await editTask.evaluate((el) => el === document.activeElement));
+    // The editor restores focus on the next animation frame.
+    await editTask.and(page.locator(':focus')).waitFor();
     await button('Sortieren').press('Enter');
     const position = dialog.getByLabel('Position von Synthetic Gamma');
     await position.selectOption({ label: '2' });
@@ -345,6 +347,11 @@ export async function checkAdmin(origin, password) {
     await page.getByText('Rollen und Freigaben in ChurchTools prüfen').press('Enter');
     await offerSearch.waitFor();
     assert.equal(checks, 1);
+    const signup = page.getByRole('link', { name: 'Selbstanmeldung für Gruppe 564' });
+    assert.equal(
+      await signup.getAttribute('href'),
+      'https://akg-kiel.church.tools/publicgroup/564'
+    );
     await page.getByText('Welche Rollen zählen?').press('Enter');
     await page.getByText('KGR (23):').waitFor();
     await page.getByText('Teammitglied (3)').waitFor();

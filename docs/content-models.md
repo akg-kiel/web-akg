@@ -137,7 +137,7 @@ Die vorhandenen Felder sind lückenhaft: 81/88 Gruppen haben eine Beschreibung, 
 | `role` | ja | Name der freigegebenen Gruppenrolle |
 | `imageUrl` | nein | freigegebenes `imageUrl` |
 
-Die [bestandsgebundene Porträtfreigabe für die Cloudflare-Vorschau](churchtools.md#öffentliche-porträts-akg-140) umfasst nur die für AKG-140/141 bestätigten Namen, Bilder und Teamzuordnungen. KGR-Funktionen kommen aus den Gruppentyp-Rollen; Aufgabenbereiche der Hauptamtlichen, Sichtbarkeit und Reihenfolge ergänzt die Redaktion. Die Freigabe schließt keine persönlichen Kontaktdaten ein und gilt nicht für die Gemeindedomain.
+Die [Porträtfreigabe für die Cloudflare-Vorschau](churchtools.md#öffentliche-porträts-akg-140) setzt für die vereinbarten aktiven Team- und KGR-Rollen eine aktive Mitgliedschaft in Gruppe 564 voraus. Sie gilt für den aktuellen Namen und das aktuelle Profilbild statt für einen festen Datenstand. KGR-Funktionen kommen aus den Gruppentyp-Rollen; Aufgabenbereiche der Hauptamtlichen, Sichtbarkeit und Reihenfolge ergänzt die Redaktion. Die Freigabe schließt keine persönlichen Kontaktdaten ein und gilt nicht für die Gemeindedomain.
 
 Im Regelbetrieb wird eine Zuordnung nur veröffentlicht, wenn **alle** Bedingungen erfüllt sind:
 

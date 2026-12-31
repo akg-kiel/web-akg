@@ -48,8 +48,8 @@ Eine leere, aber funktionierende Quelle erfüllt diesen Sichttest bewusst nicht.
 ## Geschützte Prüfung „Menschen“ (AKG-137)
 
 Nur der angemeldete Vorschau-Admin kann über `GET /admin/people` eine Prüfung
-auslösen. Die öffentliche Website und die Startseiteneditoren rufen keine
-Mitgliedschaften ab. Voraussetzung sind der bestehende Lesezugang und die
+auslösen. Die Startseiteneditoren rufen keine Mitgliedschaften ab.
+Die Porträtseite hat eine separate Prüfung (siehe unten). Voraussetzung sind der bestehende Lesezugang und die
 Gruppenfreigabe. Kein generischer Gruppen- oder Personen-Lookup:
 
 - Rollen aus `/group/roles` und `person`-Regeln aus `/website/data` (ohne
@@ -58,7 +58,7 @@ Gruppenfreigabe. Kein generischer Gruppen- oder Personen-Lookup:
   Rollen an. Sie prüft keine Mitgliedschaften der einzelnen Angebote.
 - Nur für KGR (23) und Hauptamtliche (115) mit passenden Regeln:
   `/groups/{id}/members` mit aktiver Mitgliedschaft und diesen Rollen.
-  Für den bestätigten Vorschau-Bestand zählt auch die unten beschriebene
+  Für die auf Gruppe 564 umgestellte Vorschau zählt auch die unten beschriebene
   KGR-Stellvertretung.
   Der Server prüft Gruppe, Status und Rolle erneut. Er zählt pro Gruppe
   Personen mit `staff`-Eintrag, mit aktiver Mitgliedschaft in Gruppe 564
@@ -67,38 +67,42 @@ Gruppenfreigabe. Kein generischer Gruppen- oder Personen-Lookup:
   an den Client, in Logs, in D1 oder in einen Cache. Bei fehlerhafter oder
   unvollständiger Antwort: 503 statt alter oder vermeintlich leerer Zahlen.
 
-Gruppe 564 ist ein technischer Hinweis, keine eigenständige Freigabe.
-Die Statistik selbst veröffentlicht keine Daten.
+Die Statistik selbst veröffentlicht keine Daten. Die Spalten zählen
+Zuordnungen vor der Prüfung von Namen und redaktionellen Ausblendungen.
 
 ## Öffentliche Porträts (AKG-140)
 
-`/gemeinde/menschen` liefert die bestätigten Porträts ohne Login und ohne
-JavaScript aus. Auf der freigegebenen Branch-Vorschau wurde die ursprüngliche
-Auswahl von elf Personen (AKG-140) nach ausdrücklicher Bestätigung auf den
-geprüften Bestand von Gruppe 115 und 23 erweitert (AKG-141). Keine
-Pauschalfreigabe zukünftiger Personen, neuer Bilder oder der Produktivseite.
+Die öffentliche Branch-Vorschau zeigt auf `/gemeinde/menschen` Namen, Funktionen
+und aktuelle Vorschaubilder ohne Anmeldung. Für diese Vorschau ersetzt die aktive
+Mitgliedschaft in **564 „Einverständnis Kontaktdatenveröffentlichung auf Homepage“**
+die bisherigen Einzelbestätigungen, Foto-Prüfsummen und Ausnahmen (AKG-141).
+Gruppe 344 betrifft Online-Veranstaltungen und ist dafür nicht maßgeblich.
+Alte Website-Einträge sind kein Beitritt: vorhandene Nachweise prüfen oder
+die betroffenen Personen selbst in ChurchTools zustimmen lassen.
 
-- Der Lesezugang, `GROUPS_APPROVED=true`, die exakte HTTPS-Origin und die
-  aktive CT-Zuordnung bleiben erforderlich. Kein Zugriff über eine andere
-  Deployment-Adresse oder URL-Option.
-- Nur auf dem bestätigten Vorschau-Branch ersetzt die
-  [Einzelfreigabe](development.md#redaktion-in-einer-branch-vorschau)
-  die `staff`-Übermittlung. Auch Ausnahmen für bisher fehlende Marker 564
-  und die nicht als Website-Rolle übermittelte KGR-Co-Leitung gelten nur für
-  die ausdrücklich bestätigte Person, ihren Namen und ihre konkrete Rolle.
-  Bei allen übrigen Zuordnungen entzieht der Verlust der bisherigen Rollen-
-  oder Markerfreigabe die Sichtbarkeit. Bei Bildwechsel bleibt nur die Initiale.
+- Erforderlich sind der Lesezugang, `GROUPS_APPROVED=true`, die exakte
+  [HTTPS-Origin und die ausdrückliche Aktivierung von Gruppe 564](development.md#redaktion-in-einer-branch-vorschau)
+  sowie die Redaktionsdatenbank. Keine Freigabe über URL-Parameter.
+- Nur aktive Personen in berücksichtigter Rolle im KGR (23) oder bei den
+  Hauptamtlichen (115) mit aktiver Mitgliedschaft in 564 und vollständigem Namen.
+  Die Rollen stammen aus `/website/data`. Zusätzlich ist in der Vorschau bei
+  vorhandener KGR-Rollenfreigabe die vereinbarte KGR-Co-Leitung (17,
+  `Co-Leitungsmitglied`) berücksichtigt. Auch sie benötigt Gruppe 564.
+- Bei jedem Aufruf neu prüfen, vor dem Bildabruf filtern. Eine neue berechtigte
+  Person erscheint automatisch, sofern nicht ausgeblendet. Namens-, Rollen- und
+  Bildänderungen erfordern keine neue redaktionelle Freigabe. Keine persönlichen
+  Kontaktfelder. Die Redaktion kann die Einwilligung niemals ersetzen.
 - Im KGR bedeuten die Gruppentyp-Rollen 13 Vorsitz, 17 stellvertretender
   Vorsitz, 25 reguläres Mitglied (ohne Funktionstext) und 21 („Kontakt im
   KGR“) ständiger Beisitz. Für Hauptamtliche sind Aufgaben redaktionelle Angaben,
   keine Ableitungen aus CT-Leitungsrollen. Auf ausdrücklichen Wunsch wurden
   einmalig die bisherigen Aufgaben bei eindeutiger Zuordnung übernommen (AKG-141).
   Die weitere Pflege erfolgt nur im Dashboard. Ohne Eintrag steht der Name beim Bild.
-- Bei Widerruf in der Redaktion ausblenden und die betroffene Freigabe aus
-  der geschützten Kopie und dem Branch-Secret entfernen, insbesondere bei
-  Einzelbestätigungen ohne Marker. Zum vollständigen Abschalten die
-  Origin-Bindung entfernen. Bei Ausfall von CT oder der Redaktionstabelle
-  bleiben die Texte und Kontaktwege ohne alte Profile sichtbar.
+- Ein Austritt aus 564 entfernt das Profil beim nächsten Abruf aus beiden
+  Listen, auch im Editor. Bei vorübergehend fehlender Freigabe bleiben die
+  Einstellungen für eine weiterhin aktive Teamzuordnung serverseitig erhalten.
+  Bei Ausfall von CT oder der Redaktionstabelle erscheinen keine alten Profile.
+  Zum vollständigen Abschalten die Origin-Bindung und den internen Schalter entfernen.
 - Die Gemeindedomain verlangt unverändert freigegebene Rolle, Marker 564,
   `staff` sowie die fachlichen Freigaben aus AKG-78. Weder Vorschausecret
   noch D1-Auswahl der Vorschau gelten für die Gemeindedomain.
@@ -115,8 +119,8 @@ Redaktionssitzung. Der GET für die Statistik enthält weiterhin keine Profile.
 Bei jedem Öffnen und bei jedem Seitenabruf werden die Mitgliedschaften neu
 geprüft. Der Editor meldet auf dem freigegebenen Branch die Anzahl aktiver
 Zuordnungen in den geprüften Rollen, die nicht alle Bedingungen erfüllen.
-Ein abweichendes Foto wird markiert, aber nicht übertragen. Beide Hinweise
-sind unabhängig von der redaktionellen Ausblendung und werden nicht gespeichert.
+Namen oder Kennungen der fehlenden Personen gehen nicht an den Browser.
+Redaktionelle Ausblendungen innerhalb der freigegebenen Liste sind davon unabhängig.
 
 Auf `/gemeinde/menschen` greift die Ausblendung auch für angemeldete
 Personen. Ist eine öffentliche Liste konfiguriert, gelten deren

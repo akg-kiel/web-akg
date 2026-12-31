@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { getGroups, getHomeContent, getServices, getNews } from '../src/lib/server/churchtools.ts';
 import {
@@ -662,12 +661,6 @@ function groupSource(groups = [], alter = (value) => value) {
 }
 
 // Only the three fixed CT group references are real. No member data is recorded.
-function editorKey(id, name) {
-  return createHash('sha256')
-    .update('editor:' + portraitKey('23', id, '991', name))
-    .digest('hex');
-}
-
 function peopleSource({
   revoked = false,
   staff = [7001, 7002],
@@ -828,7 +821,7 @@ test('public portraits require current staff, role and consent together, even af
   assert.deepEqual(await read(source([7001, 7002])), {
     council: [
       {
-        key: editorKey('7001', 'Synthetic Granted'),
+        key: portraitKey('23', '7001'),
         name: 'Synthetic Granted',
         task: '',
         photo: 'data:image/jpeg;base64,/9j/4A=='
@@ -843,140 +836,138 @@ test('public portraits require current staff, role and consent together, even af
   await assert.rejects(read({ fetch: async () => new Response(null, { status: 503 }) }));
 });
 
-test('the public branch shows only the reviewed names, team assignments and image bytes', async () => {
-  const page = new URL('https://review.example.workers.dev/gemeinde/menschen');
-  const name = 'Synthetic Example';
-  const photo = 'data:image/jpeg;base64,/9j/4A==';
-  const key = portraitKey('23', '7001', '991', name);
-  const grants = JSON.stringify({ [key]: createHash('sha256').update(photo).digest('hex') });
-  const read = ({
-    url = page,
-    change = () => {},
+const branch = new URL('https://review.example.workers.dev/gemeinde/menschen');
+const branchOptions = {
+  groupsApproved: true,
+  approvedPortraitsOrigin: branch.origin,
+  previewPortraitGroup: '564'
+};
+
+test('the public branch uses current membership in 564, never a frozen name, image or exception', async () => {
+  let downloads = 0;
+  async function read({
     lastByte = 224,
-    revoked = false,
-    staff = []
-  } = {}) => {
+    lastName = 'Example',
+    marked = [7001],
+    revoked = false
+  } = {}) {
     const source = peopleSource({
-      staff,
+      staff: [7002],
+      marked,
       revoked,
       change: (m) => {
         m.person.imageUrl = photoUrl;
-        change(m);
+        m.person.domainAttributes.lastName = lastName;
       }
     });
     return getPublicPortraits(
-      url,
+      branch,
       options({
-        approvedPortraitsOrigin: page.origin,
-        previewPortraitGrants: grants,
-        groupsApproved: true,
-        fetch: (input, init) =>
-          input === photoUrl
-            ? new Response(Uint8Array.of(255, 216, 255, lastByte), {
-                headers: { 'Content-Type': 'image/jpeg' }
-              })
-            : source.fetch(input, init)
+        ...branchOptions,
+        fetch: (input, init) => {
+          if (input !== photoUrl) return source.fetch(input, init);
+          downloads++;
+          return new Response(Uint8Array.of(255, 216, 255, lastByte), {
+            headers: { 'Content-Type': 'image/jpeg' }
+          });
+        }
       })
     );
-  };
-  const empty = { council: [], employees: [] };
-  const selected = { key: editorKey('7001', name), name, photo, task: '' };
-  const approved = { council: [selected], employees: [], unlisted: { council: 2, employees: 1 } };
-  assert.deepEqual(await read(), approved);
-  assert.deepEqual(await read({ staff: [7003] }), approved);
-  assert.deepEqual(await read({ lastByte: 219 }), {
-    ...approved,
-    council: [{ ...selected, photo: null, photoChanged: true }]
-  });
-  // An unsafe image (JPEG APP1) is rejected before the comparison, not a pending photo.
-  assert.deepEqual(await read({ lastByte: 225 }), {
-    ...approved,
-    council: [{ ...selected, photo: null }]
-  });
-  assert.deepEqual(
-    await read({
-      change: (m) => {
-        m.person.domainAttributes.lastName = 'Other';
-      }
-    }),
-    { ...empty, unlisted: { council: 3, employees: 1 } }
-  );
-  assert.deepEqual(await read({ revoked: true }), {
-    ...empty,
-    unlisted: { council: 0, employees: 0 }
-  });
-  assert.equal(await read({ url: new URL('https://other.example.workers.dev') }), null);
-  const noApproval = options({
-    ...peopleSource(),
-    groupsApproved: true,
-    approvedPortraitsOrigin: page.origin
-  });
-  assert.equal(await getPublicPortraits(page, noApproval), null);
+  }
+  const first = await read();
+  assert.equal(first.council.length, 1);
+  assert.equal(first.council[0].photo, 'data:image/jpeg;base64,/9j/4A==');
+  assert.equal(first.employees.length, 0);
+  assert.equal(first.withheld.council.size, 2);
+  assert.equal(first.withheld.employees.size, 1);
+  const updated = await read({ lastByte: 219, lastName: 'Changed' });
+  assert.equal(updated.council[0].name, 'Synthetic Changed');
+  assert.equal(updated.council[0].key, first.council[0].key);
+  assert.notEqual(updated.council[0].photo, first.council[0].photo);
+  assert.ok(updated.council[0].photo);
+  assert.equal((await read({ lastByte: 225 })).council[0].photo, null, 'Reject unsafe JPEG APP1');
+  const removed = await read({ marked: [] });
+  assert.equal(removed.council.length, 0);
+  assert.equal(removed.employees.length, 0);
+  assert.equal(downloads, 3, 'No image request after withdrawal');
+  const joined = await read({ marked: [7002] });
+  assert.equal(joined.council.length, 1);
+  assert.equal(joined.employees.length, 1);
+  assert.notEqual(joined.council[0].key, joined.employees[0].key);
+  assert.equal((await read({ revoked: true })).council.length, 0);
+  assert.equal(downloads, 3);
+});
+
+test('preview group approval is explicit and cannot remove the parish staff requirement', async () => {
+  for (const previewPortraitGroup of [undefined, '344', 'true']) {
+    assert.equal(
+      await getPublicPortraits(
+        branch,
+        options({
+          ...branchOptions,
+          previewPortraitGroup,
+          previewPortraitGrants: '{"withoutMarker":[]}',
+          fetch: () => assert.fail('Unexpected request')
+        })
+      ),
+      null
+    );
+  }
   const parish = new URL('https://parish.example/gemeinde/menschen');
   assert.deepEqual(
     await getPublicPortraits(
       parish,
       options({
-        ...peopleSource({ staff: [] }),
-        groupsApproved: true,
+        ...branchOptions,
         approvedPortraitsOrigin: parish.origin,
-        previewPortraitGrants: grants
+        ...peopleSource({ staff: [] })
       })
     ),
-    empty
+    { council: [], employees: [] }
   );
 });
 
-test('reviewed preview roster maps KGR responsibilities but grants no access to other assignments', async () => {
-  const page = new URL('https://branch.example.workers.dev/gemeinde/menschen');
-  const roles = [25, 21, 17, 13, 21];
-  const keys = roles.map((role, i) =>
-    portraitKey('23', String(7001 + i), String(role), 'Synthetic Example')
-  );
-  const photos = Object.fromEntries(keys.map((key) => [key, '0'.repeat(64)]));
-  const approval = { photos, withoutMarker: [keys[1], keys[3], keys[4]], deputy: keys[2] };
-  async function duties(grants, marked) {
-    const result = await getPublicPortraits(
-      page,
-      options({
-        approvedPortraitsOrigin: page.origin,
-        previewPortraitGrants: JSON.stringify(grants),
-        groupsApproved: true,
-        ...peopleSource({ councilRoles: roles, marked })
-      })
-    );
-    return result.council.map((person) => person.task);
-  }
-  assert.deepEqual(await duties(approval), [
-    'Vorsitz',
-    'Stellvertretender Vorsitz',
-    '',
-    'Ständiger Beisitz',
-    'Ständiger Beisitz'
-  ]);
-  assert.deepEqual(await duties({ ...approval, withoutMarker: [] }), [
-    'Stellvertretender Vorsitz',
-    ''
-  ]);
-  assert.deepEqual(await duties({ ...approval, deputy: keys[1] }, []), [
-    'Vorsitz',
-    'Ständiger Beisitz',
-    'Ständiger Beisitz'
-  ]);
+test('the preview deputy role is specific to the KGR and never bypasses group 564', async () => {
+  const councilRoles = [25, 21, 17, 13, 21];
+  const marked = [7001, 7002, 7003, 7004, 7005];
+  const source = options({
+    ...branchOptions,
+    ...peopleSource({ councilRoles, marked, staff: [] })
+  });
+  const all = await getPublicPortraits(branch, source);
   assert.deepEqual(
-    await duties({ ...approval, photos: { [keys[0]]: photos[keys[0]] } }, [7001, 7003]),
-    ['']
+    all.council.map((p) => p.task),
+    ['Vorsitz', 'Stellvertretender Vorsitz', '', 'Ständiger Beisitz', 'Ständiger Beisitz']
   );
-  assert.deepEqual(await duties(approval, []), [
-    'Vorsitz',
-    'Ständiger Beisitz',
-    'Ständiger Beisitz'
-  ]);
+  assert.equal((await getPeopleCheck(source)).council.marked, 5);
+  const removed = await getPublicPortraits(
+    branch,
+    options({
+      ...branchOptions,
+      ...peopleSource({ councilRoles, marked: [7001, 7004] })
+    })
+  );
+  assert.deepEqual(
+    removed.council.map((p) => p.task),
+    ['Vorsitz', '']
+  );
+  assert.equal(
+    (
+      await getPublicPortraits(
+        branch,
+        options({
+          ...branchOptions,
+          ...peopleSource({ councilRoles, marked, revoked: true })
+        })
+      )
+    ).council.length,
+    0
+  );
 });
 
 test('internal portraits require a fresh allowed role, active marker and matching name, not staff', async () => {
   const selected = (id) => ({
-    key: editorKey(id, 'Synthetic Example'),
+    key: portraitKey('23', id),
     name: 'Synthetic Example',
     photo: null,
     task: ''

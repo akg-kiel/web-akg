@@ -1,5 +1,5 @@
 import { ArrowDownUp, Check, Pencil } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { taskLimit, validTask, type Roster, type RosterEntry } from '../../lib/portrait';
 import { Button, NativeSelect } from './shadcn/controls';
 
@@ -164,9 +164,6 @@ function TeamList({
               <div className="min-w-0 flex-1 basis-24">
                 <p className="font-semibold leading-snug">{name}</p>
                 {hidden && <p className="text-sm font-medium text-[#99410f]">Ausgeblendet</p>}
-                {person.photoChanged && (
-                  <p className="text-sm text-[#99410f]">Neues Foto noch nicht freigegeben</p>
-                )}
                 {employees && !sorting ? (
                   <Task person={person} onChange={(value) => update(index, { task: value })} />
                 ) : (
@@ -249,7 +246,8 @@ export default function PortraitEditor({
   const dirty = changed.length > 0;
   const invalid = draft.employees.some(({ task }) => !validTask(task));
 
-  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  // Escape must see unsaved changes as soon as the switch shows its new state.
+  useLayoutEffect(() => onDirty(dirty), [dirty, onDirty]);
 
   const status = invalid
     ? 'Bitte prüfe die Aufgaben unter „Hauptamtliche“.'
@@ -350,7 +348,8 @@ export default function PortraitEditor({
             {unlisted === 1
               ? 'Ein weiterer Eintrag aus ChurchTools fehlt'
               : `${unlisted} weitere Einträge aus ChurchTools fehlen`}{' '}
-            in dieser Liste. Freigabe oder Profildaten sind unvollständig.
+            in dieser Liste. Prüfe in ChurchTools die Mitgliedschaft in Gruppe 564 und den
+            vollständigen Namen.
           </p>
         )}
         <TeamList

@@ -18,7 +18,7 @@ for (const config of [source, built]) {
   assert.equal(config.vars.PREVIEW_ADMIN_SHA256, undefined);
   assert.equal(config.vars.PREVIEW_ADMIN_ORIGIN, undefined);
   assert.equal(config.vars.APPROVED_PORTRAITS_ORIGIN, undefined);
-  assert.equal(config.vars.PREVIEW_PORTRAIT_GRANTS, undefined);
+  assert.equal(config.vars.PREVIEW_PORTRAIT_GROUP, undefined);
   assert.ok(
     !config.d1_databases?.some((db) => db.binding === 'EDITORIAL'),
     'No preview database in production'
@@ -55,7 +55,7 @@ for (const path of publicFiles) {
     const content = await readFile(join('dist', path), 'utf8');
     assert.doesNotMatch(
       content,
-      /CHURCHTOOLS_TOKEN|PREVIEW_ADMIN_SHA256|PREVIEW_PORTRAIT_GRANTS/,
+      /CHURCHTOOLS_TOKEN|PREVIEW_ADMIN_SHA256|PREVIEW_PORTRAIT_GROUP/,
       path
     );
     assert.doesNotMatch(content, /\/entwuerfe\//, `${path}: reference to retired prototypes`);

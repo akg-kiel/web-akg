@@ -443,9 +443,8 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   Migration. Sie ergänzt die Beitragstabelle ohne Änderung der Gruppenauswahl.
   Für die Porträts `migrations/0003_portrait_layout.sql` hinzufügen. Sie speichert
   nur pseudonyme Zuordnungsschlüssel, Reihenfolge, Sichtbarkeit, Aufgabenbereiche
-  und eine Versionsnummer. Bis zur ersten Bearbeitung gilt die bestätigte Liste,
-  danach sind zusätzliche Einträge zunächst ausgeblendet. Ohne D1 keine
-  Porträts auf der öffentlichen Branch-Vorschau.
+  und eine Versionsnummer. Die Gruppenfreigabe fügt neue berechtigte Personen
+  automatisch hinzu. Ohne D1 keine Porträts auf der öffentlichen Branch-Vorschau.
 - `PREVIEW_ADMIN_ORIGIN`: exakter HTTPS-Origin der stabilen `workers.dev`-Branch-URL,
   ohne abschließenden Schrägstrich. Andere Hosts, auch die Deployment-URL,
   erhalten keinen Zugang. Nur der lokale Test verwendet `127.0.0.1`.
@@ -467,20 +466,18 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
   wechseln. Mit JavaScript werden die Porträts beim Wechsel des Browsertabs
   oder nach fünf Minuten ausgeblendet. Auf gemeinsam genutzten Geräten
   abmelden und den Tab schließen.
-- Für die separat bestätigte öffentliche Anzeige auf dem Vorschau-Branch
-  (AKG-140): `APPROVED_PORTRAITS_ORIGIN` ist die exakte stabile HTTPS-Origin,
-  `PREVIEW_PORTRAIT_GRANTS` ein Secret mit den bestätigten Prüfsummen.
-  JSON-Feld `photos` enthält die ursprüngliche Zuordnung von `portraitKey`
-  (CT-Gruppe, Person, Rolle, angezeigter Name) zum SHA-256-Hexdigest der
-  Bild-Data-URL oder der leeren Zeichenfolge bei fehlendem Foto. Nur für die
-  explizit bestätigten Ausnahmen aus AKG-141 enthält `withoutMarker` die
-  betreffenden Schlüssel und `deputy` den Schlüssel der Stellvertretung.
-  Keine Namen, Fotos oder CT-IDs hinterlegen. Prüfsummen vertraulich behandeln.
-  Beim erneuten Binden die bestätigte Fassung aus
-  `~/.local/state/web-akg/preview-portrait-grants.json` verwenden,
-  **niemals automatisch aus dem aktuellen Datenbestand neu erzeugen**.
-  Änderungen erfordern eine neue Freigabe. Fehlt eines der beiden Bindings,
-  zeigt der Branch ohne Sitzung keine Porträts.
+- Für die öffentliche Anzeige auf dem freigegebenen Branch:
+  `APPROVED_PORTRAITS_ORIGIN` muss exakt der stabilen HTTPS-Origin entsprechen.
+  Nur `PREVIEW_PORTRAIT_GROUP=564` aktiviert die dynamische Freigabe. Das ist
+  kein konfigurierbarer Gruppenabruf. Alte Prüfsummen-Secrets nicht übernehmen.
+- Bestehende, bereits bearbeitete Vorschau-Layouts vor Aktivierung einmalig auf
+  `keyVersion: 2` umstellen. Den bisherigen Schlüssel (Gruppe, Person, Rolle,
+  Name) je aktiver Zuordnung eindeutig abgleichen und durch `portraitKey`
+  (Gruppe, Person) ersetzen. Dabei auch ausgeblendete und aktuell nicht
+  freigegebene Zuordnungen berücksichtigen. Keine Namen oder CT-IDs speichern.
+  Nur bei unveränderter Version schreiben, Version erhöhen und Reihenfolge,
+  Ausblendungen und Aufgaben prüfen. Unbekannte Formate sperren die Anzeige,
+  damit kein zuvor ausgeblendetes Profil versehentlich sichtbar wird.
 
 Nach automatischen Builds die Bindings des neuen Deployments prüfen und ggf.
 nur dort erneut setzen, einschließlich der separat freigegebenen Datenquellen.

@@ -91,8 +91,8 @@ try {
       const portrait = (key, name, task='') => ({ key:key.repeat(64), name: 'Synthetic ' + name, photo: null, task });
       return {
         council: [portrait('a','Alpha','Vorsitz'), portrait('b','Beta')],
-        employees: [portrait('c','Gamma'), {...portrait('d','Verylonghyphenatedname-X'),photoChanged:true}],
-        unlisted: {employees:1, council:0}
+        employees: [portrait('c','Gamma'), portrait('d','Verylonghyphenatedname-X')],
+        withheld: {employees:new Set(['e'.repeat(64)]), council:new Set<string>()}
       };
     }
     export async function loadPeopleCheck() {

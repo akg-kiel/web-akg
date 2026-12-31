@@ -2,7 +2,6 @@ export type Portrait = {
   key: string;
   name: string;
   photo: string | null;
-  photoChanged?: boolean;
   task: string;
 };
 export type RosterEntry = Portrait & { hidden: boolean };

@@ -8,8 +8,8 @@ import { Button, Input, NativeSelect } from './shadcn/controls';
 const counts = [
   ['total', 'Aktiv in berücksichtigter Rolle'],
   ['individual', 'Einzeln übermittelt (staff)'],
-  ['marked', 'In Gruppe 564'],
-  ['both', 'Gruppe 564 und staff']
+  ['both', 'Gruppe 564 und staff'],
+  ['marked', 'Freigabe für die Vorschau (Gruppe 564)']
 ] as const;
 
 function roleSummary(team: PeopleCheck['council']) {
@@ -138,13 +138,24 @@ export function RoleCheck({ check, refresh }: { check: PeopleCheck; refresh: () 
           <div className="mt-3 rounded-lg bg-[#eaf3f7] p-4 text-sm">
             <h3 className="font-bold">Wer ist auf der Website zu sehen?</h3>
             <p className="mt-1">
-              Die öffentliche Vorschau zeigt nur bestätigte Personen mit aktiver Rolle, die nicht
-              ausgeblendet sind. Einzelne Personen sind auch ohne Eintrag in Gruppe 564 ausdrücklich
-              bestätigt.
+              Wer eine der berücksichtigten Rollen hat und in Gruppe 564 aktiv ist, erscheint mit
+              vollständigem Namen und aktuellem Foto in der Vorschau. Ausgeblendete Personen bleiben
+              verborgen. Änderungen in ChurchTools gelten ab dem nächsten Seitenaufruf.
             </p>
             <p className="mt-2">
-              Für akg-kiel.de bleiben der Eintrag in Gruppe 564 und die Einzelübermittlung (staff)
-              erforderlich.
+              Fehlt die Freigabe? Schick der Person den Link zur{' '}
+              <a
+                href="https://akg-kiel.church.tools/publicgroup/564"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-[#00648e] underline underline-offset-2"
+              >
+                Selbstanmeldung für Gruppe 564
+              </a>
+              .
+            </p>
+            <p className="mt-2">
+              Für akg-kiel.de bleibt die zusätzliche Einzelübermittlung (staff) erforderlich.
             </p>
           </div>
           <details className="mt-3 text-sm">
