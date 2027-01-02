@@ -498,10 +498,10 @@ details[open] > summary > .in-plus::after {
     flex-basis: 100%;
   }
 }
-.agenda:has(.month-picker:not([hidden])) .month summary {
+.agenda:has(.month-picker:not([hidden])) .month > summary {
   display: none;
 }
-.month summary,
+.month > summary,
 .archive summary {
   color: var(--blue);
   font-size: var(--lead);
@@ -514,7 +514,7 @@ details[open] > summary > .in-plus::after {
 .bulletin-board .in-directory > li + li {
   margin-top: 0;
 }
-.month .in-entry-link > div {
+.month .in-entry-link > h3 {
   flex: 1;
 }
 
@@ -581,7 +581,7 @@ details[open] > summary > .in-plus::after {
   .bulletin-board .in-directory {
     grid-template-columns: var(--spread);
   }
-  .month .in-entry-link > div {
+  .month .in-entry-link > h3 {
     display: grid;
     align-items: baseline;
     gap: var(--space);

@@ -15,7 +15,7 @@ Prozessumgebung gesetzt sein. Das Skript übernimmt aus der Datei ausschließlic
 diesen Schlüssel, nie `CT_API_TOKEN`. Die Datei nicht per `source` laden.
 
 Astro startet mit automatischem Neuladen auf `127.0.0.1` (Port siehe Log).
-Startseite, `/gottesdienste`, `/aktuelles`, die jeweiligen Detailseiten und
+Startseite, `/gottesdienste` mit aufklappbaren Terminen, `/aktuelles` mit Beitragsseiten und
 `/angebote` verwenden dieselben serverseitigen Filter wie der reguläre Worker.
 Nur diese lokale Instanz öffnet beide Freigabeschalter für die Sichtprüfung.
 Für Skripte und Styles greift in dieser Vorschau der Vite-Devserver; der Worker
@@ -72,7 +72,7 @@ Zuordnungen vor der Prüfung von Namen und redaktionellen Ausblendungen.
 
 ## Öffentliche Porträts (AKG-140)
 
-Die öffentliche Branch-Vorschau zeigt auf `/gemeinde/menschen` Namen, Funktionen
+Die öffentliche Branch-Vorschau zeigt auf `/gemeinde` unter `#kgr` und `#team` Namen, Funktionen
 und aktuelle Vorschaubilder ohne Anmeldung. Für diese Vorschau ersetzt die aktive
 Mitgliedschaft in **564 „Einverständnis Kontaktdatenveröffentlichung auf Homepage“**
 die bisherigen Einzelbestätigungen, Foto-Prüfsummen und Ausnahmen (AKG-141).
@@ -129,7 +129,7 @@ abgerufen, keine Schlüssel, Aufgaben oder Kontaktdaten ausgeliefert und keine
 Namen) werden nur gezählt.
 Redaktionelle Ausblendungen innerhalb der freigegebenen Liste sind davon unabhängig.
 
-Auf `/gemeinde/menschen` greift die Ausblendung auch für angemeldete
+Auf `/gemeinde` greift die Ausblendung auch für angemeldete
 Personen. Ist eine öffentliche Liste konfiguriert, gelten deren
 Freigaberegeln für beide Ansichten. Ohne öffentliche Liste gilt die
 ursprüngliche interne Prüfung (AKG-139). Diese Seite wird immer pro Anfrage gerendert, nie als

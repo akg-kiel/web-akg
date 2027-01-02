@@ -18,20 +18,17 @@ const live = process.env.EXPECT_LIVE_CHURCHTOOLS === '1';
 const evidence = fixtures ? '/tmp/akg-130-fixture-qa' : '/tmp/akg-130-qa';
 if (!live) await mkdir(evidence, { recursive: true });
 const primaryPaths = ['/gottesdienste', '/aktuelles', '/angebote', '/gemeinde', '/kontakt'];
-const topicPaths = ['/angebote/kinder-jugend', '/kontakt/kirche-im-leben'];
-const placePaths = ['/petruskirche', '/gemeindehaus-mitte', '/gemeindehaus-wik'];
+const topicPaths = ['/angebote/kinder-jugend', '/kontakt#faqs'];
+const placePaths = ['/kontakt#gemeindebuero', '/kontakt#petruskirche', '/kontakt#gemeindehaeuser'];
 const routes = [
   '/',
   '/besuch',
   ...primaryPaths,
-  ...topicPaths,
-  '/gemeinde/menschen',
-  '/spenden',
+  '/angebote/kinder-jugend',
   '/impressum',
   '/datenschutz',
   '/bildnachweise',
-  ...placePaths,
-  ...(fixtures ? ['/gottesdienste/synthetic-service', '/aktuelles/synthetic-news-b'] : [])
+  ...(fixtures ? ['/aktuelles/synthetic-news-b'] : [])
 ];
 const cafe = 'https://cafe-dreimaster.de/';
 const concerts = 'https://petruskirche.events/';
@@ -332,7 +329,7 @@ async function checkHome(page) {
       '/aktuelles',
       '/kontakt',
       '/gemeinde#leitbild',
-      '/petruskirche'
+      '/kontakt#petruskirche'
     ],
     'Full listings, contact and the main church'
   );
@@ -344,7 +341,7 @@ async function checkHome(page) {
     'First-visit links grouped together'
   );
   await checkLinks(footer, [...primaryPaths, ...placePaths], 'Footer destinations');
-  assert.equal(await main.locator('a[href^="/gemeindehaus-"]').count(), 0);
+  assert.equal(await main.locator('a[href="/kontakt#gemeindehaeuser"]').count(), 0);
   assert.ok(await main.getByRole('link', { name: 'Alle Beiträge' }).isVisible());
   const figure = hero(page).locator('figure:has(img)');
   assert.equal(
@@ -372,7 +369,7 @@ async function checkHome(page) {
     [
       '/besuch',
       ...primaryPaths,
-      '/spenden',
+      '/kontakt#spenden',
       '/impressum',
       '/datenschutz',
       cafe,
@@ -436,7 +433,7 @@ async function checkVisit(page) {
 
 async function checkHomePreviews(page, populated) {
   for (const [prefix, fixtureIds] of [
-    ['/gottesdienste/', ['synthetic-service']],
+    ['/gottesdienste?termin=', ['synthetic-service']],
     ['/angebote?angebot=', ['synthetic-alpha', 'synthetic-beta', 'synthetic-gamma']],
     ['/aktuelles/', ['synthetic-news-a', 'synthetic-news-b', 'synthetic-news-c']]
   ]) {
@@ -465,7 +462,11 @@ async function checkHomePreviews(page, populated) {
     const destinations = await named.evaluateAll((nodes) =>
       nodes.map((link) => {
         const url = new URL(link.href);
-        return url.searchParams.get('angebot') ?? url.pathname.split('/').at(-1);
+        return (
+          url.searchParams.get('angebot') ??
+          url.searchParams.get('termin') ??
+          url.pathname.split('/').at(-1)
+        );
       })
     );
     assert.deepEqual(destinations, populated ? fixtureIds : [], `${prefix}: homepage destinations`);
@@ -591,7 +592,7 @@ async function checkKeyboard(page) {
   const contact = wide.locator('summary[aria-label="Unterseiten: Kontakt"]');
   await tabTo(page, contact);
   await page.keyboard.press('Space');
-  await tabTo(page, wide.locator('a[href="/kontakt/kirche-im-leben"]'), 1);
+  await tabTo(page, wide.locator('a[href="/kontakt#faqs"]'), 1);
   await page.keyboard.press('Escape');
   assert.ok(await contact.evaluate((el) => el === document.activeElement));
 }
@@ -700,7 +701,15 @@ async function checkNoScriptOffers(offerCount) {
     assert.ok(await page.locator('#angebot-synthetic-gamma').isVisible());
     await goto(page, '/gottesdienste');
     await page.locator('.month > summary').filter({ hasText: 'März 2099' }).press('Enter');
-    await checkLinks(page, ['/gottesdienste/synthetic-third-service'], 'Later months without JS');
+    const service = page.locator('#termin-synthetic-third-service');
+    await service.locator('summary').press('Enter');
+    await checkLinks(service, ['/kontakt#gemeindebuero'], 'Inline details without JS');
+    assert.equal(new URL(page.url()).pathname, '/gottesdienste');
+    await goto(page, '/gottesdienste/synthetic-third-service');
+    assert.ok(
+      await service.locator('a').isVisible(),
+      'Legacy service link opens the correct month without JS'
+    );
     await goto(page, '/aktuelles');
     await page.locator('.archive > summary').press('Enter');
     await checkLinks(page, ['/aktuelles/synthetic-news-f'], 'Archive without JS');
@@ -749,12 +758,12 @@ async function checkNoScriptFallback() {
   await menu.locator('summary[aria-label="Unterseiten: Angebote"]').click();
   await checkLinks(menu, ['/angebote/kinder-jugend'], 'No-JS youth link');
   await menu.locator('summary[aria-label="Unterseiten: Gemeinde"]').press('Enter');
-  await checkLinks(menu, ['/gemeinde/menschen'], 'No-JS people link');
+  await checkLinks(menu, ['/gemeinde#kgr', '/gemeinde#team'], 'No-JS people links');
   await menu.locator('summary[aria-label="Unterseiten: Kontakt"]').click();
   assert.equal(await menu.locator('.flydown[open]').count(), 1);
   await checkLinks(
     menu,
-    [cafe, concerts, youtube, churchTools, '/spenden', '/kontakt/kirche-im-leben'],
+    [cafe, concerts, youtube, churchTools, '/kontakt#spenden', '/kontakt#faqs'],
     'No-JS mobile utilities'
   );
   await menu
@@ -822,17 +831,19 @@ async function checkNoScriptFallback() {
     '8:30–16:00\u00a0Uhr'
   ]);
   assert.match(await office.locator('address').innerText(), /Adalbertstr\. 10, 24106 Kiel/);
-  await page.locator('main a[href="/gemeinde/menschen"]').press('Enter');
-  await checkLinks(page.locator('main .in-trail'), ['/gemeinde'], 'Back to the parish');
+  await page.locator('main a[href="/gemeinde#menschen"]').press('Enter');
+  assert.ok(await page.locator('#menschen:target').isVisible());
+  await page.locator('main a[href="#kgr"]').press('Enter');
+  assert.ok(await page.locator('#kgr:target').isVisible());
   if (fixtures) {
     await page.locator('#team .portraits').getByText('Synthetic Gamma').waitFor();
     await page.locator('#kgr .portraits').getByText('Synthetic Alpha').waitFor();
   }
   await page.locator('#gemeindebuero a').press('Enter');
   assert.ok(await page.locator('#gemeindebuero:target').isVisible());
-  await page.locator('main a[href="/kontakt/kirche-im-leben"]').click();
-  await checkLinks(page.locator('main .in-trail'), ['/kontakt'], 'Back to contact');
-  const topics = page.locator('main details');
+  await page.locator('main a[href="#faqs"]').click();
+  assert.ok(await page.locator('#faqs:target').isVisible());
+  const topics = page.locator('#faqs details');
   assert.equal(await topics.count(), 5);
   assert.equal(await page.locator('main details[open]').count(), 0);
   for (const summary of await topics.locator('summary').all()) {
@@ -896,12 +907,10 @@ try {
       }
       if (route === '/besuch') await checkVisit(page);
       if (route === '/bildnachweise') await checkCredits(page);
-      if (fixtures && route === '/gottesdienste')
-        await checkLinks(
-          page.getByRole('main'),
-          ['/gottesdienste/synthetic-second-service'],
-          'Full service listing'
-        );
+      if (fixtures && route === '/gottesdienste') {
+        assert.equal(await page.locator('.in-service').count(), 3);
+        assert.ok(await page.locator('#termin-synthetic-second-service > summary').isVisible());
+      }
       if (fixtures && route === '/aktuelles')
         await checkLinks(
           page.getByRole('main'),
@@ -922,13 +931,7 @@ try {
       if (route === '/gemeinde') {
         await checkLinks(
           page.getByRole('main'),
-          [
-            ...placePaths,
-            '/kontakt#gemeindebuero',
-            '/angebote',
-            '/angebote?q=Kimosonu',
-            '/gemeinde/menschen'
-          ],
+          ['/kontakt#orte', '/angebote?q=Kimosonu', '#kgr', '#team'],
           'Community destinations'
         );
         const vision = await page.locator('#vision').innerText();
@@ -946,17 +949,15 @@ try {
           const fragment = await link.getAttribute('href');
           assert.ok(await page.locator(fragment + ' h2').isVisible(), fragment);
         }
-      }
-      if (route === '/gemeinde/menschen') {
         const main = page.getByRole('main');
         await checkLinks(
           main,
           [
             '/kontakt#gemeindebuero',
-            '/kontakt/kirche-im-leben',
+            '/kontakt#faqs',
             '/angebote',
             '/angebote/kinder-jugend#konfi',
-            '/gemeinde#leitbild'
+            '#leitbild'
           ],
           'People destinations'
         );
@@ -973,20 +974,36 @@ try {
         assert.equal(await main.locator('[data-private-portraits], .portraits button').count(), 0);
         assert.equal(await main.locator('#kgr + #team').count(), 1, 'KGR before the team');
         const portraits = main.locator('.portraits img');
-        if (fixtures) assert.equal(await portraits.count(), 2);
-        else if (!live) assert.equal(await main.locator('.portraits').count(), 0);
+        if (fixtures) {
+          assert.equal(await portraits.count(), 2);
+          const layouts = await portraits.evaluateAll((images) =>
+            images.map((img) => {
+              const row = getComputedStyle(img.closest('li'));
+              return [img.clientWidth, row.flexDirection, row.textAlign];
+            })
+          );
+          assert.deepEqual(
+            layouts[0],
+            layouts[1],
+            'KGR uses the same photo size and alignment as the team'
+          );
+          assert.equal(layouts[0][1], width <= 390 ? 'row' : 'column');
+        } else if (!live) assert.equal(await main.locator('.portraits').count(), 0);
         assert.ok(
           await portraits.evaluateAll((images) =>
             images.every((img) => img.alt === '' && /^data:image\/(png|jpeg);base64,/.test(img.src))
           )
         );
       }
-      if (route === '/petruskirche')
+      if (route === '/kontakt') {
         await checkLinks(
           page.getByRole('main'),
-          ['/gottesdienste', concerts],
-          'Separate worship and concert listings'
+          ['/gottesdienste', concerts, '#faqs', '#spenden', '#orte'],
+          'Contact chapters and destinations'
         );
+        for (const target of placePaths)
+          assert.ok(await page.locator(target.slice('/kontakt'.length)).isVisible());
+      }
       if (route === '/' || width === 390 || width === 1440)
         await capture(page, `${route.slice(1).replaceAll('/', '-') || 'home'}-${width}`);
       if (width === 390 || width === 1440) await checkAxe(page, route, width);
@@ -999,10 +1016,19 @@ try {
     assert.equal(await months.inputValue(), 'Februar 2099');
     await page.getByRole('button', { name: 'Nächster Monat mit Terminen' }).press('Enter');
     assert.equal(await months.inputValue(), 'März 2099');
-    await checkLinks(page, ['/gottesdienste/synthetic-third-service'], 'Later month in Kiel');
-    assert.ok(!(await page.locator('a[href$="synthetic-second-service"]').isVisible()));
+    const march = page.locator('#termin-synthetic-third-service');
+    const february = page.locator('#termin-synthetic-second-service');
+    await march.locator('summary').press('Space');
+    assert.ok(await march.locator('a').isVisible());
+    assert.ok(!(await february.isVisible()));
     await months.selectOption('Februar 2099');
-    await checkLinks(page, ['/gottesdienste/synthetic-second-service'], 'Month selection');
+    assert.ok(await february.isVisible());
+    await goto(page, '/gottesdienste/synthetic-third-service');
+    assert.equal(await months.inputValue(), 'März 2099');
+    assert.ok(await march.locator('a').isVisible());
+    await goto(page, '/');
+    await page.locator('.next-service .in-entry-link').press('Enter');
+    assert.ok(await page.locator('#termin-synthetic-service[open]:target').isVisible());
     await goto(page, '/aktuelles');
     assert.equal(await page.getByRole('article').count(), 5);
     await page.locator('.archive > summary').press('Space');
@@ -1060,16 +1086,13 @@ try {
   if (fixtures) assert.ok(offerCount > 3, 'Exercise the three-offer homepage cap');
   if (live) {
     assert.ok(offerCount > 0, 'Live offers must reach SSR');
-    for (const section of ['gottesdienste', 'aktuelles']) {
-      await goto(page, `/${section}`);
-      const links = page.locator(`main a[href^="/${section}/"]`);
-      assert.ok(await links.count(), `${section}: expected live entries`);
-      const response = await page.goto(
-        new URL(await links.first().getAttribute('href'), origin).href
-      );
-      assert.equal(response?.status(), 200, `${section}: live detail`);
-      assert.ok(await page.locator('main article time[datetime]').first().isVisible());
-    }
+    await goto(page, '/gottesdienste');
+    const service = page.locator('.nearest-service .in-service');
+    await service.locator('summary').press('Enter');
+    await checkLinks(service, ['/kontakt#gemeindebuero'], 'Live service details');
+    await goto(page, '/aktuelles');
+    await page.locator('main a[href^="/aktuelles/"]').first().click();
+    assert.ok(await page.locator('main article time[datetime]').first().isVisible());
   }
   if (offerCount) await checkNoScriptOffers(offerCount);
   report.offerInteractions = offerCount ? 'passed' : 'no published offers';

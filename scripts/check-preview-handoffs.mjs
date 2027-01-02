@@ -5,8 +5,7 @@ import { createTestHarness } from 'wrangler';
 const server = createTestHarness({ workers: [{ configPath: './dist/server/wrangler.json' }] });
 const routes = [
   ['/besuch', ['/gottesdienste', '/angebote-und-gruppen/neu-hier']],
-  ['/kontakt', []],
-  ['/spenden', ['/spenden']]
+  ['/kontakt', ['/spenden']]
 ];
 try {
   await server.listen();
@@ -17,11 +16,7 @@ try {
       assert.equal(response.status, 200, `${host}${page}: render the visitor page`);
       const html = await response.text();
       assert.match(html, /<h1\b/, page);
-      assert.equal(
-        html.includes(' auf akg-kiel.de'),
-        preview && targets.length > 0,
-        `${host}${page}: handoff label`
-      );
+      assert.equal(html.includes(' auf akg-kiel.de'), preview, `${host}${page}: handoff label`);
       const anchors = [...html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)].map(([, href]) => href);
       if (page === '/kontakt') {
         assert.ok(!anchors.includes('https://akg-kiel.de/kontakt#gemeindebuero'));

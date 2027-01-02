@@ -1,19 +1,4 @@
 ---
-import Interior from '../ui/interior/Interior.astro';
-import CurrentSiteLink from '../ui/interior/CurrentSiteLink.astro';
-import Go from '../ui/interior/Go.astro';
 export const prerender = false;
-Astro.response.headers.set('Cache-Control', 'no-store');
+return Astro.redirect('/kontakt#spenden', 302);
 ---
-<Interior title="Spenden" description="So kannst du dich über Spenden an die Apostel-Kirchengemeinde Kiel informieren.">
-  <div class="wrap in-detail">
-    <h1>Spenden</h1>
-    <div class="in-prose">
-      <p class="in-lead">Danke, dass du unsere Gemeinde unterstützen möchtest.</p>
-      <p>Viele Menschen schenken unserer Gemeinde ihre Zeit. Für manches brauchen wir auch Geld. Dazu gehört die Arbeit mit Kindern und Jugendlichen, vom Kindergottesdienst bis zur Sommerfreizeit.</p>
-      <p>Wenn du gezielt einen Bereich unterstützen möchtest oder eine Spendenbescheinigung brauchst, melde dich gern im Gemeindebüro.</p>
-      <p class="in-meta">Über diese Vorschau kannst du nicht direkt spenden.</p>
-      <div class="actions"><CurrentSiteLink to="donations">Spendeninformationen</CurrentSiteLink><Go href="/kontakt">Zum Gemeindebüro</Go></div>
-    </div>
-  </div>
-</Interior>

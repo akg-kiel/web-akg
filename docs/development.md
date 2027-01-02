@@ -295,7 +295,7 @@ Entwicklungsabhängigkeiten; weder Browser noch Auditbibliothek gelangen in die 
 Für echte Daten die [private Live-Vorschau](churchtools.md#private-live-vorschau)
 und dort den separaten Browsercheck mit `EXPECT_LIVE_CHURCHTOOLS=1` verwenden.
 Er verlangt tatsächlich gerenderte Angebote, Gottesdienste und Meldungen und prüft
-Detailseiten, Teaser-Ziele, aufgeklappte Angebote, Suche/Nulltreffer und Zurücksetzen ohne JS.
+Beitragsseiten, Termin-Einträge, Teaser-Ziele, aufgeklappte Angebote, Suche/Nulltreffer und Zurücksetzen ohne JS.
 Ohne Token bleiben die Standardtests reproduzierbar mit geschlossenen Gates.
 Das ersetzt keine echte Screenreader- oder Geräteprüfung.
 
@@ -462,7 +462,7 @@ an die gemeinsame Preview-Basiskonfiguration, den Produktions-Worker oder Git:
 - `PREVIEW_PORTRAITS=true`: nur für die ausdrücklich autorisierte interne
   [Porträtvorschau](churchtools.md#interne-porträtvorschau-akg-138). Damit
   sieht die angemeldete Redaktion echte Namen und Fotos direkt auf
-  `/gemeinde/menschen` sowie in beiden Listen der Redaktion. Der geschützte Einstieg
+  `/gemeinde#kgr` und `/gemeinde#team` sowie in beiden Listen der Redaktion. Der geschützte Einstieg
   `/admin?ziel=menschen` führt nach Anmeldung direkt zum Kirchengemeinderat.
   Nicht auf geteilten oder weiteren Vorschauen setzen. Fehlt der Schalter,
   bleibt im Dashboard nur die Statistik. Der Schalter gibt keine

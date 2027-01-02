@@ -393,7 +393,7 @@ export async function checkAdmin(origin, password) {
     assert.equal(reloaded.council[0].hidden, true);
     const anonymousPage = await browser.newContext({ javaScriptEnabled: false });
     try {
-      const publicTeam = await anonymousPage.request.get(origin + '/gemeinde/menschen');
+      const publicTeam = await anonymousPage.request.get(origin + '/gemeinde');
       const html = await publicTeam.text();
       assert.match(html, /Synthetic Gamma/);
       assert.match(html, /<small[^>]*>Kinder und Jugend<\/small>/);
@@ -602,7 +602,7 @@ export async function checkAdmin(origin, password) {
     assert.equal((await requestPortraits()).status(), 401, 'Revoked session cannot read portraits');
     assert.equal(await savePortraits(settings), 401);
     // A deep link into the website must not bypass login, even with a revoked cookie.
-    const teamPath = '/gemeinde/menschen';
+    const teamPath = '/gemeinde';
     const privateLists = page.locator('[data-private-portraits] ul');
     const anonymous = await page.goto(teamPath + '?ziel=menschen');
     assert.match(anonymous.headers()['cache-control'], /private, no-store/);

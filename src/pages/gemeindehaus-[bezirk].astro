@@ -1,25 +1,11 @@
 ---
-import Interior from '../ui/interior/Interior.astro';
-import Go from '../ui/interior/Go.astro';
-import { places } from '../lib/site';
+import NotFound from './404.astro';
 
-export const prerender = true;
-export function getStaticPaths() {
-  const prefix = '/gemeindehaus-';
-  return places.filter(place => place.href.startsWith(prefix)).map(place => ({
-    params: { bezirk: place.href.slice(prefix.length) }, props: { name: place.label }
-  }));
+export const prerender = false;
+const { bezirk } = Astro.params;
+if (bezirk === 'mitte' || bezirk === 'wik') {
+  return Astro.redirect('/kontakt#gemeindehaeuser', 302);
 }
-interface Props { name: string }
-const { name } = Astro.props;
+Astro.response.status = 404;
 ---
-<Interior title={name} description={`Du möchtest ins ${name} in Kiel? Bei Fragen zur Anfahrt oder zum Zugang hilft dir das Gemeindebüro.`} parent={{ href: '/gemeinde#orte', label: 'Unsere Orte' }}>
-  <div class="wrap in-detail">
-    <h1>{name}</h1>
-    <div class="in-prose">
-      <p class="in-lead">Du bist ins {name} eingeladen? Schau in deiner Einladung nach, wo genau ihr euch trefft.</p>
-      <p>Fehlt dir die Adresse oder hast du Fragen zum Zugang? Melde dich gern im Gemeindebüro.</p>
-      <div class="actions"><Go href="/kontakt" primary>Zum Gemeindebüro</Go><Go href="/gemeinde#orte">Alle Orte der Gemeinde</Go></div>
-    </div>
-  </div>
-</Interior>
+<NotFound />

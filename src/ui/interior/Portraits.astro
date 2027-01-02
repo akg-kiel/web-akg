@@ -15,7 +15,6 @@ const labels = {
 ---
 {people.length > 0 && (
   <div class="portraits" data-private-portraits={preview || undefined}>
-    {section === 'employees' && <h3>{labels.employees}</h3>}
     {section === 'employees' && preview && <p class="note">Interne Vorschau</p>}
     <ul class={section} aria-label={labels[section]}>
       {people.map(({ name, photo, task }) => (
@@ -126,18 +125,6 @@ const labels = {
     margin-block-start: 0;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   }
-  .council {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-    gap: 1.5rem 2rem;
-  }
-  .council li {
-    flex-direction: row;
-    text-align: start;
-  }
-  .council :is(img, span) {
-    width: min(30%, 4.75rem);
-  }
-
   /* Never put two side-by-side team portraits and their text in one narrow row. */
   @container (width < 32rem) {
     ul,
@@ -159,18 +146,11 @@ const labels = {
     small {
       font-size: 0.9375rem;
     }
-    .council {
-      row-gap: 1.25rem;
-    }
-    .council :is(img, span) {
-      width: min(22%, 4rem);
-    }
   }
 
   /* At high text zoom, give the name and role the entire line. */
   @container (width < 16rem) {
-    li,
-    .council li {
+    li {
       flex-direction: column;
       align-items: start;
       gap: 0.5rem;

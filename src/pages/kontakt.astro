@@ -2,7 +2,8 @@
 import Interior from '../ui/interior/Interior.astro';
 import Go from '../ui/interior/Go.astro';
 import Portraits from '../ui/interior/Portraits.astro';
-import { places } from '../lib/site';
+import CurrentSiteLink from '../ui/interior/CurrentSiteLink.astro';
+import { concertSite } from '../lib/site';
 import { loadPublicPortraits } from '../lib/content';
 import { editorialDb } from '../lib/server/admin-config';
 import { readOffice } from '../lib/server/roster';
@@ -16,12 +17,23 @@ const office = db
   ? await readOffice(db, keys => loadPublicPortraits(Astro.url, keys)).catch(() => [])
   : [];
 ---
-<Interior title="Kontakt" description="So erreichst du das Gemeindebüro der Apostel-Kirchengemeinde Kiel.">
-  <header id="gemeindebuero" class:list={['wrap in-head', { 'with-office': office.length > 0 }]}>
+<Interior title="Kontakt" description="So erreichst du das Gemeindebüro in Kiel. Hier findest du auch Antworten zu Taufe, Trauung und Abschied, unseren Orten und Spenden.">
+  <header class="wrap in-head">
     <h1>Kontakt</h1>
+    <nav class="topic-links" aria-label="Auf dieser Seite">
+      <a href="#gemeindebuero">Gemeindebüro</a>
+      <a href="#faqs">Kirche im Leben</a>
+      <a href="#orte">Unsere Orte</a>
+      <a href="#spenden">Spenden</a>
+    </nav>
+  </header>
+  <section id="gemeindebuero" class:list={['wrap in-head', { 'office-only': !office.length }]}>
     <div class="in-copy">
       <h2>Gemeindebüro</h2>
       <p class="in-lead">Du hast eine Frage oder weißt nicht, wen du ansprechen kannst? Melde dich gern bei uns.</p>
+      {office.length === 0 && <Go href="/gemeinde#menschen">Menschen bei Apostel</Go>}
+    </div>
+    <div class="in-copy office-details">
       <div class="channels">
         <a href="tel:+4943116456">0431 16 456</a>
         <a href="mailto:kontakt@akg-kiel.de">kontakt@akg-kiel.de</a>
@@ -39,32 +51,109 @@ const office = db
         Fax: 0431 1 39 04
       </address>
     </div>
-    <div class="office-team">
-      {office.length > 0 && (
-        <>
-          <h2>Das Büroteam</h2>
-          <Portraits people={office} section="office" />
-        </>
-      )}
-      <Go href="/gemeinde/menschen">Menschen bei Apostel</Go>
-    </div>
-  </header>
-  <div class="in-columns">
-    <section class="in-prose" id="faqs">
-      <h2>Kirche im Leben</h2>
-      <p>Hier findest du erste Antworten zu Taufe, Konfirmation, Hochzeit, Trauer und Mitgliedschaft.</p>
-      <Go href="/kontakt/kirche-im-leben">Häufige Fragen und erste Schritte</Go>
+    {office.length > 0 && <div class="office-team">
+      <h2>Das Büroteam</h2>
+      <Portraits people={office} section="office" />
+      <Go href="/gemeinde#menschen">Menschen bei Apostel</Go>
+    </div>}
+  </section>
+  <div class="parish-story">
+    <section class="wrap parish-spread" id="faqs">
+      <div class="in-copy">
+        <h2>Kirche im Leben</h2>
+        <p>Hier findest du erste Antworten zu Taufe, Konfirmation, Hochzeit, Trauer und Mitgliedschaft. Melde dich gern bei uns, auch wenn du noch nicht genau weißt, was du brauchst.</p>
+        <Go href="#gemeindebuero">Persönlich nachfragen</Go>
+      </div>
+      <div class="topics">
+        <details class="topic" id="taufe">
+          <summary>Taufe<span class="in-plus" aria-hidden="true"></span></summary>
+          <p>Mit der Taufe nehmen wir einen Menschen in die christliche Gemeinde auf. Als Taufspruch kannst du einen Bibelvers wählen, der dich oder dein Kind durchs Leben begleiten soll.</p>
+          <p>Frag im Gemeindebüro, wann eine Taufe in der Petruskirche möglich ist, welche Unterlagen du brauchst und ob Kosten anfallen.</p>
+        </details>
+        <details class="topic" id="konfirmation">
+          <summary>Konfirmation<span class="in-plus" aria-hidden="true"></span></summary>
+          <p>Du möchtest dich konfirmieren lassen? Frag im Gemeindebüro, wann der nächste Kurs beginnt und wie du dich anmelden kannst. Wenn du noch nicht getauft bist, sprich das gern gleich an.</p>
+          <Go href="/angebote/kinder-jugend#konfi">Zum Konfi-Kurs</Go>
+        </details>
+        <details class="topic" id="trauung">
+          <summary>Trauung<span class="in-plus" aria-hidden="true"></span></summary>
+          <p>Ihr möchtet in der Petruskirche heiraten? Fragt im Gemeindebüro, ob euer Wunschtermin frei ist, wer euch trauen kann und welche Unterlagen ihr braucht.</p>
+          <p>Wenn ihr verschiedenen Kirchen angehört oder jemand von euch nicht in der Kirche ist, fragt gern, welche Form des Segens für euch infrage kommt.</p>
+          <p>Für euren Trauspruch könnt ihr gemeinsam überlegen: Welcher Bibelvers drückt aus, was wir uns für unsere Ehe wünschen?</p>
+        </details>
+        <details class="topic" id="trauer">
+          <summary>Trauer und Bestattung<span class="in-plus" aria-hidden="true"></span></summary>
+          <p>Du kannst im Gemeindebüro um ein seelsorgliches Gespräch bitten. Wenn dir die Worte fehlen, kannst du so anfangen: „Ich habe jemanden verloren und möchte mit jemandem reden.“</p>
+          <p>Frag im Gemeindebüro oder beim Bestattungsunternehmen, wer die Trauerfeier leiten kann und wo ihr Abschied nehmen könnt, etwa in einer Friedhofskapelle oder einer Kirche.</p>
+        </details>
+        <details class="topic" id="mitgliedschaft">
+          <summary>Mitgliedschaft<span class="in-plus" aria-hidden="true"></span></summary>
+          <p>Wenn du aus einer anderen evangelischen Gemeinde zu uns wechseln möchtest, frag im Gemeindebüro nach einer Umgemeindung.</p>
+          <p>Du kannst dort auch um ein Gespräch bitten, wenn du wieder in die Kirche eintreten möchtest, einer anderen Kirche angehörst oder über die Taufe nachdenkst.</p>
+        </details>
+      </div>
     </section>
-    <section class="in-side-nav">
-      <h2>Kirche und Gemeindehäuser</h2>
-      <ul role="list">{places.map(place => <li><Go href={place.href}>{place.label}</Go></li>)}</ul>
+
+    <section class="wrap parish-spread" id="orte">
+      <div class="in-copy">
+        <h2>Kirche und Gemeindehäuser</h2>
+        <p>Fehlt dir die Adresse oder hast du Fragen zur Anfahrt oder zum Zugang? Melde dich gern im <a href="#gemeindebuero">Gemeindebüro</a>.</p>
+        <Go href="/besuch">Dein erster Besuch</Go>
+      </div>
+      <div class="in-chapters">
+        <section class="in-copy" id="petruskirche">
+          <h3>Petruskirche</h3>
+          <p>Seit März 2016 feiern wir in der Petruskirche in Kiel-Wik Gottesdienst. Im Kirchenschiff finden auch Konzerte statt.</p>
+          <div class="actions">
+            <Go href="/gottesdienste">Gottesdienste</Go>
+            <Go href={concertSite.href} external>Konzerte auf petruskirche.events</Go>
+          </div>
+          <details class="topic">
+            <summary>Geschichte der Petruskirche<span class="in-plus" aria-hidden="true"></span></summary>
+            <p>Die Petruskirche entstand zwischen 1905 und 1907 als Garnisonkirche für die Marine. Die Architekten Robert Curjel und Karl Moser entwarfen die Backsteinkirche im Jugendstil.</p>
+            <p>Wenn du im Kirchenschiff nach oben schaust, siehst du die Holzbalken des offenen Dachstuhls. Sie prägen auch die Akustik der Kirche. Im Krieg wurde das Dach 1944 schwer beschädigt. 1949 war es wiederhergestellt.</p>
+            <Go href="/gemeinde#geschichte">Wie Apostel in die Wik kam</Go>
+          </details>
+        </section>
+        <section class="in-copy" id="gemeindehaeuser">
+          <h3>Gemeindehaus Mitte und Gemeindehaus Wik</h3>
+          <p>Du bist in eines der Gemeindehäuser eingeladen? Schau in deiner Einladung nach, wo genau ihr euch trefft.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="wrap parish-spread" id="spenden">
+      <div class="in-copy">
+        <h2>Spenden</h2>
+        <p class="in-lead">Danke, dass du unsere Gemeinde unterstützen möchtest.</p>
+      </div>
+      <div class="in-prose">
+        <p>Viele Menschen schenken unserer Gemeinde ihre Zeit. Für manches brauchen wir auch Geld. Dazu gehört die Arbeit mit Kindern und Jugendlichen, vom Kindergottesdienst bis zur Sommerfreizeit.</p>
+        <p>Wenn du gezielt einen Bereich unterstützen möchtest oder eine Spendenbescheinigung brauchst, melde dich gern im Gemeindebüro.</p>
+        <p class="in-meta">Über diese Vorschau kannst du nicht direkt spenden.</p>
+        <div class="actions"><CurrentSiteLink to="donations">Spendeninformationen</CurrentSiteLink><Go href="#gemeindebuero">Zum Gemeindebüro</Go></div>
+      </div>
     </section>
   </div>
 </Interior>
 
 <style>
-  .with-office h1 {
-    grid-column: 1 / -1;
+  header.in-head {
+    align-items: center;
+    padding-bottom: var(--chapter-space);
+    border-bottom: var(--divider);
+  }
+  #gemeindebuero {
+    align-items: start;
+    row-gap: 1rem;
+  }
+  @media (min-width: 52rem) {
+    #gemeindebuero:not(.office-only) .office-details {
+      grid-column: 1;
+    }
+    .office-team {
+      grid-row: 1 / 3;
+    }
   }
   .office-team {
     display: grid;

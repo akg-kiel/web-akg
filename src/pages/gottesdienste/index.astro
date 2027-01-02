@@ -14,6 +14,8 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 const services = await loadServices();
 const [next, ...later] = services.items;
 const months = Array.from(Map.groupBy(later, item => formatMonth(item.start)));
+const selected = Astro.url.searchParams.get('termin');
+const initialMonth = Math.max(0, months.findIndex(([, items]) => items.some(item => item.id === selected)));
 ---
 <Interior title="Gottesdienste" description="Die nächsten Gottesdienste der Apostel-Kirchengemeinde Kiel und Predigten zum Nachhören auf YouTube.">
   <header class="wrap in-head browse-head">
@@ -30,7 +32,7 @@ const months = Array.from(Map.groupBy(later, item => formatMonth(item.start)));
         <ContentState result={services} subject="Gottesdiensttermine">
           <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
         </ContentState>
-        {next && <ServiceDates items={[next]} showCalendar />}
+        {next && <ServiceDates items={[next]} showCalendar inline selected={selected} />}
         <div class="actions">
           <Go href="/besuch">Dein erster Besuch</Go>
           <Go href={youtubeStreams} external>Livestream auf YouTube</Go>
@@ -45,18 +47,18 @@ const months = Array.from(Map.groupBy(later, item => formatMonth(item.start)));
           <p class="in-meta">Ortszeit in Kiel</p>
         </div>
         {months.length > 1 && <div class="month-picker" hidden>
-          <output>{months[0][0]}</output>
+          <output>{months[initialMonth][0]}</output>
           <button type="button" aria-label="Vorheriger Monat mit Terminen"><Arrow /></button>
           <select aria-label="Monat auswählen">
-            {months.map(([month]) => <option>{month}</option>)}
+            {months.map(([month], index) => <option selected={index === initialMonth}>{month}</option>)}
           </select>
           <button type="button" aria-label="Nächster Monat mit Terminen"><Arrow /></button>
         </div>}
       </div>
       {months.map(([month, items], index) => (
-        <details class="month" open={index === 0}>
+        <details class="month" open={index === initialMonth}>
           <summary>{month} <span class="in-plus" aria-hidden="true"></span></summary>
-          <ServiceDates items={items} />
+          <ServiceDates items={items} inline selected={selected} />
         </details>
       ))}
     </section>}

@@ -30,7 +30,7 @@ export default function People({ enabled, children }: { enabled: boolean; childr
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <p className="text-[#50616c]">Wähle den Bereich, den du bearbeiten möchtest.</p>
             <a
-              href="/gemeinde/menschen#kgr"
+              href="/gemeinde#kgr"
               className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#006c9e] hover:underline"
             >
               Auf der Website ansehen <ArrowUpRight aria-hidden="true" className="size-4" />

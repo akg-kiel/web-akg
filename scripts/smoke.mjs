@@ -11,16 +11,19 @@ const routes = [
   '/angebote',
   '/angebote/kinder-jugend',
   '/gemeinde',
-  '/gemeinde/menschen',
   '/kontakt',
-  '/kontakt/kirche-im-leben',
-  '/spenden',
   '/impressum',
   '/datenschutz',
-  '/bildnachweise',
-  '/petruskirche',
-  '/gemeindehaus-mitte',
-  '/gemeindehaus-wik'
+  '/bildnachweise'
+];
+
+const moved = [
+  ['/gemeinde/menschen', '/gemeinde'],
+  ['/kontakt/kirche-im-leben', '/kontakt#faqs'],
+  ['/spenden', '/kontakt#spenden'],
+  ['/petruskirche', '/kontakt#petruskirche'],
+  ['/gemeindehaus-mitte', '/kontakt#gemeindehaeuser'],
+  ['/gemeindehaus-wik', '/kontakt#gemeindehaeuser']
 ];
 
 // Check runtime output, not just a clean public/ tree: stale assets could still be served.
@@ -55,7 +58,6 @@ for (const route of routes) {
       '/',
       '/besuch',
       '/kontakt',
-      '/spenden',
       '/gottesdienste',
       '/aktuelles',
       '/angebote',
@@ -63,6 +65,10 @@ for (const route of routes) {
     ].includes(route)
   ) {
     assert.equal(response.headers.get('cache-control'), 'no-store', route);
+  }
+  if (route === '/gemeinde') {
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    assert.match(response.headers.get('vary'), /cookie/i);
   }
   assert.match(html, /<html[^>]+lang="de"/, `${route}: missing German document language`);
   assert.equal((html.match(/<main\b/g) ?? []).length, 1, `${route}: expected one main landmark`);
@@ -92,6 +98,12 @@ for (const route of routes) {
   }
 }
 
+for (const [from, to] of moved) {
+  const response = await request(from, { redirect: 'manual' });
+  assert.equal(response.status, 302, from);
+  assert.equal(new URL(response.headers.get('location'), origin).href, new URL(to, origin).href);
+  await response.body?.cancel();
+}
 const logo = await request('/images/apostel-logo.png');
 assert.equal(logo.status, 200);
 assertPreviewRobots(logo.headers.get('x-robots-tag'), origin, '/images/apostel-logo.png');
@@ -101,7 +113,7 @@ assert.deepEqual(
   await readFile(new URL('../public/images/apostel-logo.png', import.meta.url)),
   'The deployed wordmark must be the original logo'
 );
-for (const route of ['/nicht-vorhanden', ...removedGalleryPaths]) {
+for (const route of ['/nicht-vorhanden', '/gemeindehaus-unbekannt', ...removedGalleryPaths]) {
   const missing = await request(route, { redirect: 'manual' });
   assert.equal(missing.status, 404, `${route}: must not serve an obsolete or successful page`);
   assertPreviewRobots(missing.headers.get('x-robots-tag'), origin, route);

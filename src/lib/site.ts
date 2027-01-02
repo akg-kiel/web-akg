@@ -11,16 +11,16 @@ const youth = {
   detail: 'Konfi-Kurs & Freizeiten'
 };
 const lifeEvents = {
-  href: '/kontakt/kirche-im-leben',
+  href: '/kontakt#faqs',
   label: 'Kirche im Leben',
   detail: 'Taufe, Hochzeit & Trauer'
 };
 export const topicLinks = [youth, lifeEvents] as const;
 
 export const places = [
-  { href: '/petruskirche', label: 'Petruskirche' },
-  { href: '/gemeindehaus-mitte', label: 'Gemeindehaus Mitte' },
-  { href: '/gemeindehaus-wik', label: 'Gemeindehaus Wik' }
+  { href: '/kontakt#gemeindebuero', label: 'Gemeindebüro' },
+  { href: '/kontakt#petruskirche', label: 'Petruskirche' },
+  { href: '/kontakt#gemeindehaeuser', label: 'Gemeindehäuser' }
 ] as const;
 
 // Confirmed by the parish. The forthcoming building website has no approved URL yet.
@@ -68,8 +68,8 @@ export const navigation = [
     href: '/gemeinde',
     label: 'Gemeinde',
     children: [
-      { href: '/gemeinde/menschen', label: 'Menschen bei Apostel' },
-      { href: '/gemeinde#vision', label: 'Was uns bewegt' },
+      { href: '/gemeinde#kgr', label: 'Kirchengemeinderat' },
+      { href: '/gemeinde#team', label: 'Hauptamtliches Team' },
       { href: '/gemeinde#leitbild', label: 'Unser Leitbild' },
       { href: '/gemeinde#kimosonu', label: 'Kiel und Kimosonu' }
     ]
@@ -80,8 +80,8 @@ export const navigation = [
     children: [
       lifeEvents,
       { href: '/kontakt#gemeindebuero', label: 'Gemeindebüro' },
-      { href: '/gemeinde#orte', label: 'Kirche und Gemeindehäuser' },
-      { href: '/spenden', label: 'Spenden' }
+      { href: '/kontakt#orte', label: 'Kirche und Gemeindehäuser' },
+      { href: '/kontakt#spenden', label: 'Spenden' }
     ]
   }
 ] as const;
@@ -94,6 +94,11 @@ export function currentPage(pathname: string, href: string) {
 
 export function offerPath(id: string) {
   return `/angebote?angebot=${encodeURIComponent(id)}#angebot-${id}`;
+}
+
+export function servicePath(id: string) {
+  const encoded = encodeURIComponent(id);
+  return `/gottesdienste?termin=${encoded}#termin-${encoded}`;
 }
 
 export function detailPath(section: 'gottesdienste' | 'aktuelles', id: string) {

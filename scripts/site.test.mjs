@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import {
   currentPage,
   detailPath,
+  servicePath,
   sourceIdFromPath,
   formatCalendarDay,
   formatMonth,
@@ -27,6 +28,10 @@ test('navigation and stable source identifiers do not depend on titles', () => {
   assert.equal(currentPage('/aktuelles/example', '/aktuelles'), 'location');
   assert.equal(currentPage('/aktuelles-alt', '/aktuelles'), undefined);
   for (const id of ['2:901:2026-10-27T10:00:00.000Z', 'synthetic-post-1']) {
+    const service = new URL(servicePath(id), 'https://example.test');
+    assert.equal(service.pathname, '/gottesdienste');
+    assert.equal(service.searchParams.get('termin'), id);
+    assert.equal(decodeURIComponent(service.hash), '#termin-' + id);
     const path = detailPath('gottesdienste', id);
     assert.equal(sourceIdFromPath(path), id);
     assert.equal(sourceIdFromPath(path + '/'), id);
