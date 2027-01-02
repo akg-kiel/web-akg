@@ -72,7 +72,7 @@ const labels = {
   ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
-    gap: 2rem 1rem;
+    gap: clamp(2rem, 3.5vw, 3.5rem) 1rem;
     margin-block-start: 1.5rem;
     list-style: none;
   }

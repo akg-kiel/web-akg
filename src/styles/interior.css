@@ -131,8 +131,13 @@
 .parish-story {
   background: white;
 }
-.parish-spread {
-  padding-block: var(--space);
+.chapter-tint {
+  background: var(--surface);
+}
+.parish-spread,
+.format-guide {
+  padding-block: clamp(4rem, 7.5vw, 7.5rem);
+  row-gap: 2rem;
 }
 .parish-spread + .parish-spread {
   border-top: var(--divider);
@@ -158,7 +163,7 @@
   margin-bottom: 0.3rem;
 }
 .parish-spread blockquote p + p {
-  margin-top: 1.5rem;
+  margin-top: clamp(1.5rem, 2.25vw, 2.25rem);
 }
 .parish-spread blockquote p:last-child strong {
   font-size: clamp(1.6rem, 2.6vw, 2.25rem);
