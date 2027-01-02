@@ -12,7 +12,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
   <header class="wrap in-head">
     <div class="in-copy">
       <h1>Dein erster Besuch</h1>
-      <p class="in-lead">Vielleicht kennst du noch niemanden bei uns. Komm gern zum Gottesdienst und setz dich dazu. Wenn du magst, kannst du erst einmal in Ruhe zuhören.</p>
+      <p class="in-lead">Du kennst noch niemanden bei uns? Komm gern zum Gottesdienst und setz dich dazu.</p>
       <Go href="/gottesdienste" primary>Gottesdienst finden</Go>
     </div>
     <Picture view="welcome" priority />
@@ -20,8 +20,8 @@ Astro.response.headers.set('Cache-Control', 'no-store');
   <div class="browse">
     <section class="wrap guide-row">
       <div class="in-copy">
-        <h2>Wann und wo feiern wir?</h2>
-        <p>Die Uhrzeit steht beim jeweiligen Gottesdienst. Wenn du wissen möchtest, wo wir feiern oder wie du ins Gebäude kommst, frag gern im Gemeindebüro nach.</p>
+        <h2>Wo feiern wir Gottesdienst?</h2>
+        <p>Meist feiern wir in der Petruskirche in Kiel-Wik. Andere Orte nennen wir direkt beim Termin.</p>
       </div>
       <div class="guide-links">
         <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
@@ -33,30 +33,30 @@ Astro.response.headers.set('Cache-Control', 'no-store');
       <div class="in-chapters">
         <section class="in-prose">
           <h2>Mit Kindern</h2>
-          <p>Ihr möchtet als Familie kommen? Fragt gern vorab, ob die Kinder an diesem Sonntag gemeinsam Kindergottesdienst feiern.</p>
+          <p>Fragt gern vorher im Gemeindebüro, ob an eurem Sonntag Kindergottesdienst ist.</p>
           <Go href="/angebote/kinder-jugend">Kinder &amp; Jugend</Go>
         </section>
         <section class="in-prose">
           <h2>Von zu Hause aus</h2>
-          <p>Auf YouTube kannst du dir schon vor deinem Besuch einen Gottesdienst ansehen oder eine Predigt anhören.</p>
+          <p>Schau dir einen Gottesdienst an oder hör in eine Predigt rein.</p>
           <Go href={youtubeChannel} external>Gottesdienste auf YouTube</Go>
         </section>
         <section class="in-prose">
           <h2>Im Gottesdienst</h2>
-          <p>Du musst die Lieder und Gebete nicht kennen, um mit uns zu feiern. Wenn du nach dem Gottesdienst noch eine Frage hast oder einfach Hallo sagen möchtest, sprich uns gern an.</p>
+          <p>Du musst die Lieder und Gebete nicht kennen. Du kannst auch einfach zuhören.</p>
         </section>
       </div>
       <Picture view="door" />
     </div>
     <section class="wrap guide-row">
       <div class="in-copy">
-        <h2>Leute kennenlernen</h2>
-        <p>Manchmal kommt man in einer kleinen Runde leichter ins Gespräch. Beim Kirchkaffee nach dem Gottesdienst kannst du dich einfach dazusetzen.</p>
+        <h2>Nach dem Gottesdienst</h2>
+        <p>Setz dich beim Kirchkaffee gern zu uns.</p>
       </div>
       <div class="guide-links">
         <CurrentSiteLink to="newcomers">Zum Video „Der blaue Pott“</CurrentSiteLink>
         <Go href="/angebote">Zu den Gruppen</Go>
-        <Go href="/gemeinde">Unser Glaube und unsere Gemeinde</Go>
+        <Go href="/gemeinde">Unsere Gemeinde</Go>
       </div>
     </section>
   </div>

@@ -50,16 +50,13 @@ const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'
         <a href="#mitmachen">Mitmachen</a>
       </nav>
     </div>
-    <div class="in-copy">
-      <p class="in-lead">Suchst du einen Hauskreis oder möchtest du dich ehrenamtlich einbringen? Schau dich in Ruhe um.</p>
-      {groups.items.length > 0 && <form role="search" action="/angebote" method="get" class="in-search">
-        <label for="gruppensuche" class="sr-only">Gruppe oder Thema suchen</label>
-        <div>
-          <input type="search" name="q" id="gruppensuche" maxlength="100" placeholder="Gruppe oder Thema" value={query} />
-          <button type="submit" class="action">Suchen</button>
-        </div>
-      </form>}
-    </div>
+    {groups.items.length > 0 && <form role="search" action="/angebote" method="get" class="in-search">
+      <label for="gruppensuche" class="sr-only">Gruppe oder Thema suchen</label>
+      <div>
+        <input type="search" name="q" id="gruppensuche" maxlength="100" placeholder="Gruppe oder Thema" value={query} />
+        <button type="submit" class="action">Suchen</button>
+      </div>
+    </form>}
   </header>
   <div class="browse">
     <section aria-label="Gruppen finden" class="wrap offer-directory">
@@ -88,11 +85,11 @@ const categories = Array.from(byType).sort(([a], [b]) => a.localeCompare(b, 'de'
       <Picture view="coffee" />
       <div class="in-copy">
         <h2>Mitmachen</h2>
-        <p>Begrüßt du gern neue Leute an der Kirchentür? Oder stehst du lieber hinten am Mischpult? In unseren Teams kannst du mit anderen zusammen etwas für die Gemeinde tun.</p>
+        <p>Begrüßt du gern neue Leute an der Kirchentür? Oder stehst du lieber am Mischpult?</p>
         {teams.length > 0 ? <div class="actions">
           {teams.map(team => <Go href={offerPath(team.id)}>{team.name}</Go>)}
         </div> : <Go href="/kontakt#gemeindebuero">Bei uns nachfragen</Go>}
-        <p>Du möchtest erst einmal bei einem Kaffee ins Gespräch kommen?</p>
+        <p>Lieber erst mal bei einem Kaffee ins Gespräch kommen?</p>
         <Go href={cafeSite.href} external>Zum Café Dreimaster</Go>
       </div>
     </aside>

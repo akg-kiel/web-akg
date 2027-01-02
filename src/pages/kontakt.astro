@@ -30,7 +30,7 @@ const office = db
   <section id="gemeindebuero" class:list={['wrap in-head', { 'office-only': !office.length }]}>
     <div class="in-copy">
       <h2>Gemeindebüro</h2>
-      <p class="in-lead">Du hast eine Frage oder weißt nicht, wen du ansprechen kannst? Melde dich gern bei uns.</p>
+      <p class="in-lead">Ruf uns an oder schreib uns.</p>
       {office.length === 0 && <Go href="/gemeinde#menschen">Menschen bei Apostel</Go>}
     </div>
     <div class="in-copy office-details">
@@ -61,35 +61,35 @@ const office = db
     <section class="wrap parish-spread" id="faqs">
       <div class="in-copy">
         <h2>Kirche im Leben</h2>
-        <p>Hier findest du erste Antworten zu Taufe, Konfirmation, Hochzeit, Trauer und Mitgliedschaft. Melde dich gern bei uns, auch wenn du noch nicht genau weißt, was du brauchst.</p>
+        <p>Du kannst dich auch melden, wenn du noch nicht genau weißt, was du brauchst.</p>
         <Go href="#gemeindebuero">Persönlich nachfragen</Go>
       </div>
       <div class="topics">
         <details class="topic" id="taufe">
           <summary>Taufe<span class="in-plus" aria-hidden="true"></span></summary>
-          <p>Mit der Taufe nehmen wir einen Menschen in die christliche Gemeinde auf. Als Taufspruch kannst du einen Bibelvers wählen, der dich oder dein Kind durchs Leben begleiten soll.</p>
-          <p>Frag im Gemeindebüro, wann eine Taufe in der Petruskirche möglich ist, welche Unterlagen du brauchst und ob Kosten anfallen.</p>
+          <p>Mit der Taufe nehmen wir dich oder dein Kind in die christliche Gemeinde auf. Den Bibelvers für den Taufspruch kannst du selbst aussuchen.</p>
+          <p>Frag im Gemeindebüro nach Taufterminen in der Petruskirche, nötigen Unterlagen und möglichen Kosten.</p>
         </details>
         <details class="topic" id="konfirmation">
           <summary>Konfirmation<span class="in-plus" aria-hidden="true"></span></summary>
-          <p>Du möchtest dich konfirmieren lassen? Frag im Gemeindebüro, wann der nächste Kurs beginnt und wie du dich anmelden kannst. Wenn du noch nicht getauft bist, sprich das gern gleich an.</p>
+          <p>Frag im Gemeindebüro nach Kursbeginn und Anmeldung. Sag gern dazu, wenn du noch nicht getauft bist.</p>
           <Go href="/angebote/kinder-jugend#konfi">Zum Konfi-Kurs</Go>
         </details>
         <details class="topic" id="trauung">
           <summary>Trauung<span class="in-plus" aria-hidden="true"></span></summary>
-          <p>Ihr möchtet in der Petruskirche heiraten? Fragt im Gemeindebüro, ob euer Wunschtermin frei ist, wer euch trauen kann und welche Unterlagen ihr braucht.</p>
-          <p>Wenn ihr verschiedenen Kirchen angehört oder jemand von euch nicht in der Kirche ist, fragt gern, welche Form des Segens für euch infrage kommt.</p>
-          <p>Für euren Trauspruch könnt ihr gemeinsam überlegen: Welcher Bibelvers drückt aus, was wir uns für unsere Ehe wünschen?</p>
+          <p>Fragt im Gemeindebüro, ob die Petruskirche an eurem Wunschtermin frei ist, wer euch trauen kann und welche Unterlagen ihr braucht.</p>
+          <p>Gehört ihr verschiedenen Kirchen an oder ist jemand von euch nicht in der Kirche? Wir besprechen gern, welcher Segen für euch passt.</p>
+          <p>Als Trauspruch könnt ihr einen Bibelvers wählen, der euch als Paar begleitet.</p>
         </details>
         <details class="topic" id="trauer">
           <summary>Trauer und Bestattung<span class="in-plus" aria-hidden="true"></span></summary>
           <p>Du kannst im Gemeindebüro um ein seelsorgliches Gespräch bitten. Wenn dir die Worte fehlen, kannst du so anfangen: „Ich habe jemanden verloren und möchte mit jemandem reden.“</p>
-          <p>Frag im Gemeindebüro oder beim Bestattungsunternehmen, wer die Trauerfeier leiten kann und wo ihr Abschied nehmen könnt, etwa in einer Friedhofskapelle oder einer Kirche.</p>
+          <p>Wer die Trauerfeier leitet und wo ihr Abschied nehmen könnt, klärt ihr mit dem Gemeindebüro oder dem Bestattungsunternehmen.</p>
         </details>
         <details class="topic" id="mitgliedschaft">
           <summary>Mitgliedschaft<span class="in-plus" aria-hidden="true"></span></summary>
-          <p>Wenn du aus einer anderen evangelischen Gemeinde zu uns wechseln möchtest, frag im Gemeindebüro nach einer Umgemeindung.</p>
-          <p>Du kannst dort auch um ein Gespräch bitten, wenn du wieder in die Kirche eintreten möchtest, einer anderen Kirche angehörst oder über die Taufe nachdenkst.</p>
+          <p>Du möchtest aus einer anderen evangelischen Gemeinde zu uns wechseln? Frag im Gemeindebüro nach einer Umgemeindung.</p>
+          <p>Auch zum Wiedereintritt, zum Wechsel aus einer anderen Kirche oder zur Taufe kannst du dort um ein Gespräch bitten.</p>
         </details>
       </div>
     </section>
@@ -98,13 +98,13 @@ const office = db
     <section class="wrap parish-spread" id="orte">
       <div class="in-copy">
         <h2>Kirche und Gemeindehäuser</h2>
-        <p>Fehlt dir die Adresse oder hast du Fragen zur Anfahrt oder zum Zugang? Melde dich gern im <a href="#gemeindebuero">Gemeindebüro</a>.</p>
+        <p>Bei Fragen zu Adresse, Anfahrt oder Zugang hilft dir das <a href="#gemeindebuero">Gemeindebüro</a>.</p>
         <Go href="/besuch">Dein erster Besuch</Go>
       </div>
       <div class="in-chapters">
         <section class="in-copy" id="petruskirche">
           <h3>Petruskirche</h3>
-          <p>Seit März 2016 feiern wir in der Petruskirche in Kiel-Wik Gottesdienst. Im Kirchenschiff finden auch Konzerte statt.</p>
+          <p>In der Petruskirche in Kiel-Wik feiern wir Gottesdienst. Hier finden auch Konzerte statt.</p>
           <div class="actions">
             <Go href="/gottesdienste">Gottesdienste</Go>
             <Go href={concertSite.href} external>Konzerte auf petruskirche.events</Go>
@@ -117,8 +117,8 @@ const office = db
           </details>
         </section>
         <section class="in-copy" id="gemeindehaeuser">
-          <h3>Gemeindehaus Mitte und Gemeindehaus Wik</h3>
-          <p>Du bist in eines der Gemeindehäuser eingeladen? Schau in deiner Einladung nach, wo genau ihr euch trefft.</p>
+          <h3>Gemeindehäuser Mitte und Wik</h3>
+          <p>Den genauen Treffpunkt findest du in deiner Einladung.</p>
         </section>
       </div>
     </section>
@@ -130,8 +130,8 @@ const office = db
         <p class="in-lead">Danke, dass du unsere Gemeinde unterstützen möchtest.</p>
       </div>
       <div class="in-prose">
-        <p>Viele Menschen schenken unserer Gemeinde ihre Zeit. Für manches brauchen wir auch Geld. Dazu gehört die Arbeit mit Kindern und Jugendlichen, vom Kindergottesdienst bis zur Sommerfreizeit.</p>
-        <p>Wenn du gezielt einen Bereich unterstützen möchtest oder eine Spendenbescheinigung brauchst, melde dich gern im Gemeindebüro.</p>
+        <p>Spenden helfen uns zum Beispiel beim Kindergottesdienst und bei der Sommerfreizeit.</p>
+        <p>Du möchtest für etwas Bestimmtes spenden oder brauchst eine Spendenbescheinigung? Melde dich im Gemeindebüro.</p>
         <p class="in-meta">Über diese Vorschau kannst du nicht direkt spenden.</p>
         <div class="actions"><CurrentSiteLink to="donations">Spendeninformationen</CurrentSiteLink><Go href="#gemeindebuero">Zum Gemeindebüro</Go></div>
       </div>

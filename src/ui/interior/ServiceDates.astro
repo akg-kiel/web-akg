@@ -27,8 +27,7 @@ const { items, showCalendar = false, inline = false, selected } = Astro.props;
         </summary>
         <div class="in-prose">
           {showCalendar && <p class="in-meta">Ortszeit in Kiel</p>}
-          <p>Für diesen Gottesdienst ist kein Ort angegeben. Bei Fragen zum Treffpunkt oder zum Ablauf hilft dir das Gemeindebüro.</p>
-          <Go href="/kontakt#gemeindebuero">Zum Gemeindebüro</Go>
+          <Go href="/kontakt#gemeindebuero">Beim Gemeindebüro nachfragen</Go>
         </div>
       </details> : <a class="in-entry-link" href={servicePath(item.id)}>
         {calendar}

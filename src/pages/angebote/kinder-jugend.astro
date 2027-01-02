@@ -17,7 +17,7 @@ const chapters = [
   {
     id: 'kinder',
     title: 'Kinder und Familien',
-    text: 'Spielen, draußen unterwegs sein oder andere Eltern kennenlernen: Was passt gerade zu euch?',
+    text: 'Hier könnt ihr zusammen spielen und andere Familien kennenlernen.',
     offers: [
       'DB83721C-C86E-4715-951D-48A32AC215C2',
       '92D88C5E-3650-4E90-BED1-A49D464FF70B',
@@ -28,13 +28,13 @@ const chapters = [
   {
     id: 'konfi',
     title: 'Konfi-Kurs',
-    text: 'Wie ist Gott? Was glaube ich selbst? Im Konfi-Kurs geht es um deine Fragen, um die Bibel und darum, was die Konfirmation für dich bedeutet.',
+    text: 'Was glaube ich selbst? Im Konfi-Kurs lesen wir in der Bibel und reden über deine Fragen.',
     offers: ['FFF45B52-89C4-4481-A19F-B7490995E80F']
   },
   {
     id: 'jugend',
     title: 'Jugend und junge Erwachsene',
-    text: 'Nach der Schule zusammen lernen oder in den Ferien mit auf Freizeit fahren? Frag uns gern, wie du dazukommen kannst.',
+    text: 'Nach der Schule zusammen lernen oder in den Ferien auf Freizeit fahren?',
     offers: [
       '1A8EA67B-FADE-44AF-9B26-01A89D7A2B6E',
       '2292439A-9C01-4953-8442-4BBCC7D77150'
@@ -43,7 +43,7 @@ const chapters = [
   {
     id: 'mitmachen',
     title: 'Eine Gruppe leiten',
-    text: 'Wie plane ich eine Gruppenstunde? Was mache ich, wenn es Streit gibt? Darauf kannst du dich vorbereiten, bevor du selbst eine Gruppe leitest.',
+    text: 'Du lernst, Gruppenstunden zu planen und mit Streit umzugehen.',
     offers: [
       'DE21FEB3-886A-4BEC-A384-EB3C21D57A59',
       '505153FA-B8C6-449C-B674-51CA1FDB9D36'
@@ -55,7 +55,7 @@ const chapters = [
   <header class="wrap in-head parish-head">
     <div class="in-copy">
       <h1>Kinder &amp; Jugend</h1>
-      <p class="in-lead">Ob du mit deiner Familie zum Gottesdienst kommst oder allein zum Konfi-Kurs, wir freuen uns auf dich. Du musst hier noch niemanden kennen.</p>
+      <p class="in-lead">Du musst hier noch niemanden kennen. Wir freuen uns auf dich.</p>
       <Go href="/gottesdienste#kinder">Mit Kindern in den Gottesdienst</Go>
     </div>
     <Picture view="music" priority />
@@ -69,7 +69,7 @@ const chapters = [
           <div class="in-copy">
             <h2>{chapter.title}</h2>
             <p>{chapter.text}</p>
-            {chapter.id === 'jugend' && youngAdults && <p>Die {youngAdults.name} ist ein Treffpunkt für junge Erwachsene und Studierende. Hier wird zusammen gekocht, gesungen und gebetet.</p>}
+            {chapter.id === 'jugend' && youngAdults && <p>In der Gruppe „{youngAdults.name}“ kochen, singen und beten junge Erwachsene und Studierende zusammen.</p>}
           </div>
           {offers.length > 0 && <ul class="guide-links" role="list">
             {offers.map(offer => <li>

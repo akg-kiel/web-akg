@@ -414,6 +414,7 @@ async function checkVisit(page) {
     );
   assert.equal(await main.locator('form, iframe').count(), 0, 'No contact, booking or map embed');
   const copy = await main.innerText();
+  assert.match(copy, /Petruskirche in Kiel-Wik/, 'Usual venue on the first-visit page');
   assert.doesNotMatch(
     copy,
     /\b24\d{3}\s+Kiel\b|\b\d{1,2}(?:[:.]\d{2})?\s*Uhr\b/iu,
@@ -702,6 +703,7 @@ async function checkNoScriptOffers(offerCount) {
     await goto(page, '/gottesdienste');
     await page.locator('.month > summary').filter({ hasText: 'März 2099' }).press('Enter');
     const service = page.locator('#termin-synthetic-third-service');
+    assert.match(await service.locator('summary').innerText(), /Testgottesdienst am Strand/);
     await service.locator('summary').press('Enter');
     await checkLinks(service, ['/kontakt#gemeindebuero'], 'Inline details without JS');
     assert.equal(new URL(page.url()).pathname, '/gottesdienste');
@@ -908,7 +910,13 @@ try {
       if (route === '/besuch') await checkVisit(page);
       if (route === '/bildnachweise') await checkCredits(page);
       if (fixtures && route === '/gottesdienste') {
-        assert.equal(await page.locator('.in-service').count(), 3);
+        const services = page.locator('.in-service');
+        assert.equal(await services.count(), 3);
+        assert.doesNotMatch(
+          (await services.allTextContents()).join(' '),
+          /Petruskirche|kein Ort angegeben/i,
+          'No default venue or missing-place notice on individual services'
+        );
         assert.ok(await page.locator('#termin-synthetic-second-service > summary').isVisible());
       }
       if (fixtures && route === '/aktuelles')

@@ -71,7 +71,7 @@ const showPortraits = portraits && (portraits.employees.length > 0 || portraits.
       <div class="in-copy">
         {/* The old parish navigation linked to the uppercase fragment. */}
         <h2 id="LEITBILD">Unser Leitbild</h2>
-        <p>Was ist unser Auftrag? Wie wollen wir miteinander leben? Der Kirchengemeinderat hat 2015 die Anregungen aus der Gemeinde aufgegriffen und daraus dieses Leitbild formuliert. 2016 hat er es vorgestellt.</p>
+        <p>Der Kirchengemeinderat hat das Leitbild 2015 aus Anregungen der Gemeinde erarbeitet und 2016 vorgestellt.</p>
         <Picture view="door" />
       </div>
       <blockquote class="in-prose">
@@ -98,14 +98,12 @@ const showPortraits = portraits && (portraits.employees.length > 0 || portraits.
   <div class="wrap parish-spread" id="menschen">
     <section class="in-copy">
       <h2>Menschen bei Apostel</h2>
-      <p>Wir sehen uns nicht nur sonntags zum Gottesdienst. Viele von uns gestalten die Gemeinde ehrenamtlich mit, zum Beispiel in der <a href="/angebote/kinder-jugend">Jugendarbeit</a>.</p>
-      <p>Du kannst bei einer <a href="/angebote">Gruppe vorbeischauen</a> oder selbst <a href="/angebote#mitmachen">mit anpacken</a>.</p>
-      <div id="gemeindebuero"><Go href="/kontakt#gemeindebuero">So erreichst du das Gemeindebüro</Go></div>
+      <p>Wir sehen uns nicht nur sonntags zum Gottesdienst. Schau bei einer <a href="/angebote">Gruppe</a> vorbei oder <a href="/angebote#mitmachen">mach mit</a>, zum Beispiel in der <a href="/angebote/kinder-jugend">Jugendarbeit</a>.</p>
+      <div id="gemeindebuero"><Go href="/kontakt#gemeindebuero">Zum Gemeindebüro</Go></div>
     </section>
     <section id="pastorat" class="in-copy">
-      <h2>Pastorat</h2>
-      <p>Wenn dich etwas belastet oder du über deinen Glauben sprechen möchtest, kannst du im <a href="/kontakt#gemeindebuero">Gemeindebüro</a> um ein seelsorgliches Gespräch bitten.</p>
-      <p>Auch bei einer Taufe, einer Trauung oder einem Abschied begleitet dich das Pastorat.</p>
+      <h2>Pastorat und Seelsorge</h2>
+      <p>Wenn dich etwas belastet, kannst du im <a href="/kontakt#gemeindebuero">Gemeindebüro</a> um ein Gespräch mit dem Pastorat bitten.</p>
       <Go href="/kontakt#faqs">Taufe, Trauung und Abschied</Go>
     </section>
   </div>
@@ -118,20 +116,18 @@ const showPortraits = portraits && (portraits.employees.length > 0 || portraits.
         </div>}
         <header class="in-copy">
           <h2>Kirchengemeinderat</h2>
-          <p>Im Kirchengemeinderat (KGR) leiten Ehrenamtliche und das Pastorat gemeinsam die Gemeinde. Die ehrenamtlichen Mitglieder werden von der Gemeinde gewählt oder vom KGR berufen.</p>
+          <p>Im KGR leiten gewählte und berufene Ehrenamtliche zusammen mit dem Pastorat unsere Gemeinde.</p>
         </header>
         {portraits && <Portraits people={portraits.council} section="council" preview={preview} />}
-        <p>Aus den Anregungen der Gemeinde hat der KGR unser <a href="#leitbild">Leitbild</a> erarbeitet. Du hast selbst eine Idee oder eine Frage an den KGR?</p>
-        <Go href="/kontakt#gemeindebuero">Über das Gemeindebüro Kontakt aufnehmen</Go>
+        <Go href="/kontakt#gemeindebuero">Den KGR über das Gemeindebüro erreichen</Go>
       </section>
       <section id="team" class="in-copy">
         <header class="in-copy">
           <h2>Hauptamtliches Team</h2>
-          <p>Hauptamtliche und Ehrenamtliche gestalten gemeinsam das Leben bei Apostel. Sie begleiten Jugendliche durch die <a href="/angebote/kinder-jugend#konfi">Konfi-Zeit</a>, bereiten den Kindergottesdienst vor oder sorgen am Mischpult dafür, dass man die Predigt auch in der letzten Reihe hört.</p>
+          <p>Zusammen mit Ehrenamtlichen begleitet unser Team Jugendliche durch die <a href="/angebote/kinder-jugend#konfi">Konfi-Zeit</a> und bereitet den Kindergottesdienst vor.</p>
         </header>
         {portraits && <Portraits people={portraits.employees} section="employees" preview={preview} />}
-        <p>Du möchtest eine Gruppe kennenlernen oder selbst mithelfen?</p>
-        <Go href="/angebote">Zu den Angeboten und Gruppen</Go>
+        <Go href="/angebote">Angebote und Gruppen</Go>
       </section>
     </div>
   </div>
@@ -139,17 +135,16 @@ const showPortraits = portraits && (portraits.employees.length > 0 || portraits.
     <div class="wrap parish-spread">
       <section class="in-copy" id="kimosonu">
         <h2>Kiel und Kimosonu</h2>
-        <p>Unsere Partnergemeinde Kimosonu liegt am Mount Meru in Tansania. Wir beten füreinander und erzählen einander, was uns in unseren Gemeinden beschäftigt.</p>
-        <p>2014 haben wir uns zum ersten Mal getroffen. 2016 kamen Gäste aus Kimosonu zu uns nach Kiel. Im selben Jahr haben beide Gemeinden die Partnerschaftsvereinbarung unterschrieben. 2018 waren wir in Kimosonu zu Besuch.</p>
-        <p>Du möchtest mehr über das Gemeindeleben in Kimosonu erfahren oder selbst den Kontakt mitgestalten?</p>
-        <Go href="/angebote?q=Kimosonu">Partnerschaftsgruppe finden</Go>
+        <p>Unsere Partnergemeinde Kimosonu liegt am Mount Meru in Tansania. Wir beten füreinander und besuchen uns.</p>
+        <p>2014 lernten wir uns kennen. 2016 kamen Gäste aus Kimosonu nach Kiel und unsere Gemeinden vereinbarten die Partnerschaft. 2018 folgte unser Gegenbesuch.</p>
+        <Go href="/angebote?q=Kimosonu">Zur Partnerschaftsgruppe</Go>
       </section>
       <section class="in-prose" id="geschichte">
         <h2>Wie Apostel entstand</h2>
         <dl class="in-history">
-          <div><dt>2008</dt><dd>Petrus-Süd in der Wik und Jakobi-West am Wilhelmplatz arbeiten schon lange zusammen. Am 1. Januar schließen sie sich zur Apostel-Kirchengemeinde zusammen.</dd></div>
-          <div><dt>2010</dt><dd>Eine gemeinsame Kirche haben wir noch nicht. Ab Sommer feiern wir sonntags im Wechsel in der St.-Lukas-Kirche und im Gemeindehaus an der Eckernförder Straße.</dd></div>
-          <div><dt>2016</dt><dd>Am 13. März feiern wir den Einzug in die Petruskirche. Nach acht Jahren an verschiedenen Orten haben wir ein gemeinsames Zuhause in der Wik.</dd></div>
+          <div><dt>2008</dt><dd>Am 1. Januar schließen sich Petrus-Süd in der Wik und Jakobi-West am Wilhelmplatz zur Apostel-Kirchengemeinde zusammen.</dd></div>
+          <div><dt>2010</dt><dd>Ab Sommer feiern wir abwechselnd in der St.-Lukas-Kirche und im Gemeindehaus an der Eckernförder Straße Gottesdienst.</dd></div>
+          <div><dt>2016</dt><dd>Am 13. März ziehen wir in die Petruskirche in der Wik ein.</dd></div>
         </dl>
         <div id="orte"><Go href="/kontakt#orte">Kirche und Gemeindehäuser</Go></div>
       </section>
