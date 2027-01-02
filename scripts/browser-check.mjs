@@ -703,14 +703,15 @@ async function checkNoScriptOffers(offerCount) {
     await goto(page, '/gottesdienste');
     await page.locator('.month > summary').filter({ hasText: 'März 2099' }).press('Enter');
     const service = page.locator('#termin-synthetic-third-service');
-    assert.match(await service.locator('summary').innerText(), /Testgottesdienst am Strand/);
-    await service.locator('summary').press('Enter');
-    await checkLinks(service, ['/kontakt#gemeindebuero'], 'Inline details without JS');
-    assert.equal(new URL(page.url()).pathname, '/gottesdienste');
+    assert.ok(
+      await service.getByRole('heading', { name: 'Testgottesdienst am Strand' }).isVisible()
+    );
+    await page.locator('.agenda-footer a').press('Enter');
+    assert.ok(await page.locator('#gemeindebuero:target').isVisible());
     await goto(page, '/gottesdienste/synthetic-third-service');
     assert.ok(
-      await service.locator('a').isVisible(),
-      'Legacy service link opens the correct month without JS'
+      await page.locator('#termin-synthetic-third-service:target time').isVisible(),
+      'Legacy service link targets the correct row and month without JS'
     );
     await goto(page, '/aktuelles');
     await page.locator('.archive > summary').press('Enter');
@@ -910,14 +911,16 @@ try {
       if (route === '/besuch') await checkVisit(page);
       if (route === '/bildnachweise') await checkCredits(page);
       if (fixtures && route === '/gottesdienste') {
-        const services = page.locator('.in-service');
+        const services = page.locator('li.in-service');
         assert.equal(await services.count(), 3);
+        assert.equal(await services.locator('details, summary, a, button, .in-plus').count(), 0);
+        assert.equal(await page.locator('.browse a[href="/kontakt#gemeindebuero"]').count(), 1);
         assert.doesNotMatch(
           (await services.allTextContents()).join(' '),
           /Petruskirche|kein Ort angegeben/i,
           'No default venue or missing-place notice on individual services'
         );
-        assert.ok(await page.locator('#termin-synthetic-second-service > summary').isVisible());
+        assert.ok(await page.locator('#termin-synthetic-second-service h3').isVisible());
       }
       if (fixtures && route === '/aktuelles')
         await checkLinks(
@@ -1026,17 +1029,17 @@ try {
     assert.equal(await months.inputValue(), 'März 2099');
     const march = page.locator('#termin-synthetic-third-service');
     const february = page.locator('#termin-synthetic-second-service');
-    await march.locator('summary').press('Space');
-    assert.ok(await march.locator('a').isVisible());
+    assert.ok(await march.locator('time').isVisible());
+    assert.ok(await march.locator('h3').isVisible());
     assert.ok(!(await february.isVisible()));
     await months.selectOption('Februar 2099');
     assert.ok(await february.isVisible());
     await goto(page, '/gottesdienste/synthetic-third-service');
     assert.equal(await months.inputValue(), 'März 2099');
-    assert.ok(await march.locator('a').isVisible());
+    assert.ok(await page.locator('#termin-synthetic-third-service:target h3').isVisible());
     await goto(page, '/');
     await page.locator('.next-service .in-entry-link').press('Enter');
-    assert.ok(await page.locator('#termin-synthetic-service[open]:target').isVisible());
+    assert.ok(await page.locator('#termin-synthetic-service:target').isVisible());
     await goto(page, '/aktuelles');
     assert.equal(await page.getByRole('article').count(), 5);
     await page.locator('.archive > summary').press('Space');
@@ -1096,8 +1099,13 @@ try {
     assert.ok(offerCount > 0, 'Live offers must reach SSR');
     await goto(page, '/gottesdienste');
     const service = page.locator('.nearest-service .in-service');
-    await service.locator('summary').press('Enter');
-    await checkLinks(service, ['/kontakt#gemeindebuero'], 'Live service details');
+    assert.ok(await service.locator('time').isVisible());
+    assert.ok(await service.locator('h3').isVisible());
+    await checkLinks(
+      page.locator('.agenda-footer'),
+      ['/kontakt#gemeindebuero'],
+      'Calendar contact'
+    );
     await goto(page, '/aktuelles');
     await page.locator('main a[href^="/aktuelles/"]').first().click();
     assert.ok(await page.locator('main article time[datetime]').first().isVisible());

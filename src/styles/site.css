@@ -463,11 +463,11 @@ main:focus {
   align-items: center;
   gap: 1rem;
 }
-.in-entry-link time {
+.in-service time {
   color: var(--muted);
   text-wrap: balance;
 }
-.in-entry-link:has(.calendar-leaf) time {
+.in-service:has(.calendar-leaf) time {
   color: var(--ink);
   font-weight: 550;
   margin-bottom: 0.5rem;

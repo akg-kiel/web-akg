@@ -15,7 +15,7 @@ Prozessumgebung gesetzt sein. Das Skript übernimmt aus der Datei ausschließlic
 diesen Schlüssel, nie `CT_API_TOKEN`. Die Datei nicht per `source` laden.
 
 Astro startet mit automatischem Neuladen auf `127.0.0.1` (Port siehe Log).
-Startseite, `/gottesdienste` mit aufklappbaren Terminen, `/aktuelles` mit Beitragsseiten und
+Startseite, `/gottesdienste` mit direkt lesbaren Terminen je Monat, `/aktuelles` mit Beitragsseiten und
 `/angebote` verwenden dieselben serverseitigen Filter wie der reguläre Worker.
 Nur diese lokale Instanz öffnet beide Freigabeschalter für die Sichtprüfung.
 Für Skripte und Styles greift in dieser Vorschau der Vite-Devserver; der Worker

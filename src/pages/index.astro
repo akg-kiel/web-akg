@@ -51,7 +51,7 @@ const [featuredGroups, featuredNews] = await Promise.all([
     <h2 id="gottesdienste">{next ? 'Nächster Gottesdienst' : 'Gottesdienste'}</h2>
     <div class="next-date">
       <FeedNote result={services} subject="Gottesdiensttermine" />
-      {next && <ServiceDates items={[next]} showCalendar />}
+      {next && <ServiceDates items={[next]} showCalendar linked />}
     </div>
     <Go href="/gottesdienste">{next ? 'Alle Gottesdienste' : 'Termine & Videos'}</Go>
   </section>

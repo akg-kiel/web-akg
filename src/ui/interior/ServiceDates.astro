@@ -2,55 +2,27 @@
 import type { EventItem } from '../../lib/server/churchtools';
 import { formatCalendarDay, formatServiceTime, servicePath } from '../../lib/site';
 import Arrow from '../Arrow.astro';
-import Go from './Go.astro';
 
 interface Props {
   items: EventItem[];
   showCalendar?: boolean;
-  inline?: boolean;
-  selected?: string | null;
+  linked?: boolean;
 }
-const { items, showCalendar = false, inline = false, selected } = Astro.props;
+const { items, showCalendar = false, linked = false } = Astro.props;
 ---
 <ul class="in-directory" role="list">
   {items.map(item => {
-    const calendar = showCalendar && <span class="calendar-leaf" aria-hidden="true">
-      {formatCalendarDay(item.start).map(part => <span>{part}</span>)}
-    </span>;
-    const time = <time datetime={item.start}>{formatServiceTime(item).replaceAll(' Uhr', '\u00a0Uhr')}</time>;
-    return <li>
-      {inline ? <details class="in-service" id={`termin-${item.id}`} open={selected === item.id}>
-        <summary class="in-entry-link">
-          {calendar}
-          <h3>{time}<span>{item.title}</span></h3>
-          <span class="in-plus" aria-hidden="true"></span>
-        </summary>
-        <div class="in-prose">
-          {showCalendar && <p class="in-meta">Ortszeit in Kiel</p>}
-          <Go href="/kontakt#gemeindebuero">Beim Gemeindebüro nachfragen</Go>
-        </div>
-      </details> : <a class="in-entry-link" href={servicePath(item.id)}>
-        {calendar}
-        <div>{time}<h3>{item.title}</h3></div><Arrow />
-      </a>}
+    const entry = <>
+      {showCalendar && <span class="calendar-leaf" aria-hidden="true">
+        {formatCalendarDay(item.start).map(part => <span>{part}</span>)}
+      </span>}
+      <div>
+        <time datetime={item.start}>{formatServiceTime(item).replaceAll(' Uhr', '\u00a0Uhr')}</time>
+        <h3>{item.title}</h3>
+      </div>
+    </>;
+    return <li class="in-service" id={linked ? undefined : `termin-${item.id}`}>
+      {linked ? <a class="in-entry-link" href={servicePath(item.id)}>{entry}<Arrow /></a> : entry}
     </li>;
   })}
 </ul>
-
-<style>
-  .in-service time {
-    font-size: 1rem;
-    font-weight: 400;
-    line-height: 1.55;
-    letter-spacing: normal;
-  }
-  .in-service[open] > summary {
-    border-bottom: none;
-  }
-  .in-service[open] {
-    border-bottom: var(--divider);
-  }
-  .in-service .in-prose {
-    padding-bottom: 1rem;
-  }
-</style>

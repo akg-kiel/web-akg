@@ -29,7 +29,7 @@ const initialMonth = Math.max(0, months.findIndex(([, items]) => items.some(item
         <ContentState result={services} subject="Gottesdiensttermine">
           <CurrentSiteLink to="worship">Infos zum Gottesdienst</CurrentSiteLink>
         </ContentState>
-        {next && <ServiceDates items={[next]} showCalendar inline selected={selected} />}
+        {next && <ServiceDates items={[next]} showCalendar />}
         <div class="actions">
           <Go href="/besuch">Dein erster Besuch</Go>
           <Go href={youtubeStreams} external>Livestream auf YouTube</Go>
@@ -39,10 +39,7 @@ const initialMonth = Math.max(0, months.findIndex(([, items]) => items.some(item
     </section>
     {months.length > 0 && <section class="wrap agenda" aria-labelledby="weitere-termine">
       <div class="agenda-head">
-        <div>
-          <h2 id="weitere-termine">Weitere Gottesdienste</h2>
-          <p class="in-meta">Ortszeit in Kiel</p>
-        </div>
+        <h2 id="weitere-termine">Weitere Gottesdienste</h2>
         {months.length > 1 && <div class="month-picker" hidden>
           <output>{months[initialMonth][0]}</output>
           <button type="button" aria-label="Vorheriger Monat mit Terminen"><Arrow /></button>
@@ -55,10 +52,14 @@ const initialMonth = Math.max(0, months.findIndex(([, items]) => items.some(item
       {months.map(([month, items], index) => (
         <details class="month" open={index === initialMonth}>
           <summary>{month} <span class="in-plus" aria-hidden="true"></span></summary>
-          <ServiceDates items={items} inline selected={selected} />
+          <ServiceDates items={items} />
         </details>
       ))}
     </section>}
+    <div class="wrap actions agenda-footer">
+      {next && <p class="in-meta">Ortszeit in Kiel</p>}
+      <Go href="/kontakt#gemeindebuero">Fragen ans Gemeindebüro</Go>
+    </div>
   </div>
   <div class="chapter-tint">
     <section class="wrap format-guide" id="formate">

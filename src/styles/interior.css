@@ -429,7 +429,9 @@ details[open] > summary > .in-plus::after {
 .nearest-service .in-copy {
   container-type: inline-size;
 }
-.nearest-service .in-entry-link {
+.nearest-service .in-service {
+  display: flex;
+  align-items: center;
   gap: 1.25rem;
 }
 .nearest-service .in-directory {
@@ -449,8 +451,9 @@ details[open] > summary > .in-plus::after {
   justify-content: space-between;
   padding-bottom: 1.5rem;
 }
-.agenda-head .in-meta {
-  margin-top: 0.5rem;
+.browse > .agenda-footer {
+  justify-content: space-between;
+  margin-top: 1rem;
 }
 .month-picker:not([hidden]) {
   max-width: 100%;
@@ -511,7 +514,7 @@ details[open] > summary > .in-plus::after {
   color: var(--blue);
   font-size: var(--lead);
 }
-.month .in-entry-link {
+.month .in-service {
   padding-block: 1.25rem;
   border-bottom: var(--divider);
 }
@@ -519,8 +522,8 @@ details[open] > summary > .in-plus::after {
 .bulletin-board .in-directory > li + li {
   margin-top: 0;
 }
-.month .in-entry-link > h3 {
-  flex: 1;
+.month .in-service:target {
+  background: var(--sky);
 }
 
 /* News */
@@ -586,7 +589,7 @@ details[open] > summary > .in-plus::after {
   .bulletin-board .in-directory {
     grid-template-columns: var(--spread);
   }
-  .month .in-entry-link > h3 {
+  .month .in-service > div {
     display: grid;
     align-items: baseline;
     gap: var(--space);
